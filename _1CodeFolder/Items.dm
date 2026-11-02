@@ -786,6 +786,10 @@ obj/Items/Sword
 		Class="Wooden"
 		TechType="BasicTechnology"
 		SubType=null
+		Puppet_Test_Sword
+			name="Rig Test Sword"
+			icon='Icons/Swords/PuppetTestSword.dmi'
+			Unobtainable=1
 		Legendary
 			LegendaryItem = 1
 			TechType=null
