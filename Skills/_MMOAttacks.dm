@@ -9,139 +9,72 @@ obj/AttackMarker
 	mouse_opacity = 0
 
 	var/mob/owner
-	var/delay = 0
-	var/projectile_type = /obj/Skills/Projectile/ChaosSaberWave/MMOFallbackWave
-	var/fire_dir = null
+	var/obj/Skills/Projectile/template
+	var/fire_dir
 	var/x_spawn_offset = 0
 	var/y_spawn_offset = 0
 
-	New(loc, mob/O, projectile_path = null, custom_delay = 0, custom_dir = null, custom_x_offset = 0, custom_y_offset = 0)
+	New(loc, mob/O, obj/Skills/Projectile/T, delay = 0, dir_ = null, xo = 0, yo = 0)
 		..()
-
 		owner = O
+		template = T
+		fire_dir = dir_
+		x_spawn_offset = xo
+		y_spawn_offset = yo
+		spawn(delay) Fire()
 
-		if(ispath(projectile_path, /obj/Skills/Projectile))
-			projectile_type = projectile_path
+	proc/Fire()
+		if(!loc) return
+		if(owner && owner.loc && owner.z == z && template)
+			var/turf/T = locate(x + x_spawn_offset, y + y_spawn_offset, z)
+			if(!T) T = loc
+			owner.Blast(template, T, GivesMessage = 0, DirOverride = fire_dir || template.DirOverride)
+		Clear()
 
-		delay = custom_delay
-		fire_dir = custom_dir
-
-		var/base_offset = 0
-
-		if(ispath(projectile_path, /obj/Skills/Projectile))
-			var/obj/Skills/Projectile/P = projectile_path
-			base_offset = max(abs(initial(P.XSpawnOffset)), abs(initial(P.YSpawnOffset)))
-
-		if(fire_dir && base_offset)
-			var/list/offsets = O.GetMMOProjectileOffset(fire_dir, base_offset)
-			x_spawn_offset = offsets["x"]
-			y_spawn_offset = offsets["y"]
-		else
-			x_spawn_offset = custom_x_offset
-			y_spawn_offset = custom_y_offset
-
-		spawn(delay)
-			FireMMOAttack()
-
-	proc/FireMMOAttack()
-		if(!src || !loc)
-			return
-
-		if(!owner)
-			del(src)
-			return
-
-		var/path = projectile_type
-
-		if(!ispath(path, /obj/Skills/Projectile))
-			del(src)
-			return
-
-		var/obj/Skills/Projectile/p = new path
-
-		p.adjust(owner)
-		p.SpawnPosition = src
-
-		if(fire_dir)
-			p.DirOverride = fire_dir
-
-		p.XSpawnOffset = x_spawn_offset
-		p.YSpawnOffset = y_spawn_offset
-
-		var/mob/O = owner
-		var/obj/AttackMarker/M = src
-
-		spawn(1)
-			if(O && M && M.loc && p)
-				O.UseProjectile(p)
-
-			if(M)
-				del(M)
-
+	proc/Clear()
+		owner = null
+		template = null
+		loc = null
 
 
 mob/proc/GetMMOProjectileOffset(direction, offset_amount = 4)
 	var/list/offsets = list("x" = 0, "y" = 0)
-
 	switch(direction)
-		if(EAST)
-			offsets["x"] = -offset_amount
-			offsets["y"] = 0
-		if(WEST)
-			offsets["x"] = offset_amount
-			offsets["y"] = 0
-		if(NORTH)
-			offsets["x"] = 0
-			offsets["y"] = -offset_amount
-		if(SOUTH)
-			offsets["x"] = 0
-			offsets["y"] = offset_amount
-
+		if(EAST)  offsets["x"] = -offset_amount
+		if(WEST)  offsets["x"] = offset_amount
+		if(NORTH) offsets["y"] = -offset_amount
+		if(SOUTH) offsets["y"] = offset_amount
 	return offsets
 
 
-mob/proc/SpawnMMOMarkers(projectile_path, Target, list/points, base_delay = 20, delay_step = 1, offset_amount = 4)
-	if(!Target)
-		return FALSE
+mob/proc/MakeMMOTemplate(projectile_path, turf/anchor)
+	if(!ispath(projectile_path, /obj/Skills/Projectile))
+		projectile_path = /obj/Skills/Projectile/ChaosSaberWave/MMOFallbackWave
+	var/obj/Skills/Projectile/P = new projectile_path
+	P.adjust(src)
+	P.SpawnPosition = anchor
+	P.XSpawnOffset = 0
+	P.YSpawnOffset = 0
+	return P
 
-	if(!points || !points.len)
-		return FALSE
 
+mob/proc/SpawnMMOMarkers(projectile_path, Target, list/points, base_delay = 20, delay_step = 0, offset_amount = 4)
+	if(!Target || !points || !points.len) return FALSE
 	var/turf/Center = get_turf(Target)
-	if(!Center)
-		return FALSE
+	if(!Center) return FALSE
 
+	var/obj/Skills/Projectile/T = MakeMMOTemplate(projectile_path, Center)
 	var/count = 0
-
 	for(var/entry in points)
-		if(!islist(entry))
-			continue
-
-		var/dx = entry["x"]
-		var/dy = entry["y"]
+		if(!islist(entry)) continue
+		var/turf/at = locate(Center.x + entry["x"], Center.y + entry["y"], Center.z)
+		if(!at) continue
 		var/fire_dir = entry["dir"]
-
-		var/turf/T = locate(Center.x + dx, Center.y + dy, Center.z)
-		if(!T)
-			continue
-
-		var/marker_delay = base_delay + round(count / 2)
-
-		var/list/offsets = GetMMOProjectileOffset(fire_dir, offset_amount)
-
-		new /obj/AttackMarker(
-			T,
-			src,
-			projectile_path,
-			marker_delay,
-			fire_dir,
-			offsets["x"],
-			offsets["y"]
-		)
-
+		var/list/off = GetMMOProjectileOffset(fire_dir, offset_amount)
+		var/d = base_delay + (delay_step ? count * delay_step : round(count / 2))
+		new /obj/AttackMarker(at, src, T, d, fire_dir, off["x"], off["y"])
 		count++
-
-	return TRUE
+	return count > 0
 
 
 // Patterns

@@ -147,32 +147,18 @@ scaling with potential as well
 	set name = "Give Rare Saiyan"
 	var/mob/p = Ask(src, "Who?", "Give Rare Saiyan", null, "pick", players, 0)
 	if(!p) return
-	if(!p.isRace(/race/saiyan))
-		src << "<font color=red>[p] is not a Saiyan.</font>"
+	if(!p.CanBeHellspawn())
+		src << "<font color=red>[p] is not a Saiyan or a Human with Saiyan ascensions.</font>"
 		return
 	if(p.Secret)
 		src << "[p] has a Secret and cannot become a Rare Variant."
 		return
-	var/choice = Ask(usr, "Which rare saiyan for [p]?", "Give Rare Saiyan", null, "pick", list("Hellspawn", "Heavenborn", "Legendary", "Wrathful", "Cancel"), 1)
+	var/choice = Ask(usr, "Which rare saiyan for [p]?", "Give Rare Saiyan", null, "pick", p.isRace(/race/saiyan) ? list("Hellspawn", "Heavenborn", "Legendary", "Wrathful", "Cancel") : list("Hellspawn", "Cancel"), 1)
 	if(!choice || choice == "Cancel") return
 	switch(choice)
 		if("Hellspawn")
 			p << "You have been given the Hellspawn buff."
-			p.AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/Autonomous/HellbornFury/Stage_One)
-			p.AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/Autonomous/HellbornFury/Stage_Two)
-			p.AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/Autonomous/HellbornFury/Stage_Three)
-			p.AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/Autonomous/HellbornFury/Stage_Four)
-			p.passive_handler.Increase("HellPower", 0.1)
-			p.passive_handler.Increase("Persistence", 2)
-			p.passive_handler.Increase("MaimMastery", 1)
-			p.AddSkill(new/obj/Skills/AutoHit/False_Moon)
-			p.oozaru_type = "Demonic"
-			for(var/transformation/saiyan/ssj in p.race.transformations)
-				p.race.transformations -= ssj
-				del ssj
-			p.race.transformations += new /transformation/saiyan/hellspawn_super_saiyan()
-			p.race.transformations += new /transformation/saiyan/hellspawn_super_saiyan_2()
-			p.race.transformations += new /transformation/saiyan/hellspawn_super_full_power_saiyan_2_limit_breaker()
+			p.MakeHellspawn()
 			p.Secret = "Rare Variant"
 		if("Heavenborn")
 			p << "You are now a Heavenborn Saiyan."
@@ -198,3 +184,35 @@ scaling with potential as well
 			p.AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/Autonomous/Wrathful/Stage_Three)
 			p.AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/Autonomous/Wrathful/Stage_Four)
 			p.Secret = "Rare Variant"
+
+
+mob/proc/CanBeHellspawn()
+	if(isRace(SAIYAN)) return 1
+	if(isRace(HUMAN) && SaiyanNum >= 1) return 1
+	return 0
+
+mob/proc/MakeHellspawn()
+	if(transActive) Revert()
+	AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/Autonomous/HellbornFury/Stage_One)
+	AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/Autonomous/HellbornFury/Stage_Two)
+	AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/Autonomous/HellbornFury/Stage_Three)
+	AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/Autonomous/HellbornFury/Stage_Four)
+	AddSkill(new/obj/Skills/AutoHit/False_Moon)
+	passive_handler.Increase("HellPower", 0.1)
+	passive_handler.Increase("Persistence", 2)
+	passive_handler.Increase("MaimMastery", 1)
+	oozaru_type = "Demonic"
+	for(var/transformation/t in race.transformations.Copy())
+		if(istype(t, /transformation/saiyan) || istype(t, /transformation/human))
+			race.transformations -= t
+			del t
+	race.transformations.Insert(1, new /transformation/saiyan/hellspawn_super_saiyan, new /transformation/saiyan/hellspawn_super_saiyan_2, new /transformation/saiyan/hellspawn_super_full_power_saiyan_2_limit_breaker)
+
+//hellspawn prog is saiyans go by trans unlocked and humans by saiyan ascension ticks
+mob/proc/HellspawnHasSSJ()
+	if(isRace(HUMAN)) return SaiyanNum >= 2
+	return transUnlocked >= 1
+
+mob/proc/HellspawnCalamityTier()
+	if(isRace(HUMAN)) return SaiyanNum >= 2
+	return transUnlocked == 1

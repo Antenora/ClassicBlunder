@@ -1303,7 +1303,7 @@ obj/Skills/Grapple
 		if(SL >= 5)
 			if(p.RebirthHeroType == "Cyan")
 				if(p.FinalHeroChoice == "Roaring Knight")
-					passives["AfterImages"] = 4
+					passives["AfterImages"] = 2
 					passives["AfterImageSkin"] = "Anti"
 					passives["Twisted Sentimentality"] = 1
 				if(p.FinalHeroChoice == "White Pen of Hope")

@@ -3348,24 +3348,10 @@ obj/Items/Gear
 				usr<<"You are already a Demon!"
 				return
 
-			var/isSaiyan = usr.isRace(SAIYAN)
-			if(isSaiyan)
-				usr.AddSkill(new /obj/Skills/Buffs/SlotlessBuffs/Autonomous/HellbornFury/Stage_One)
-				usr.AddSkill(new /obj/Skills/Buffs/SlotlessBuffs/Autonomous/HellbornFury/Stage_Two)
-				usr.AddSkill(new /obj/Skills/Buffs/SlotlessBuffs/Autonomous/HellbornFury/Stage_Three)
-				usr.AddSkill(new /obj/Skills/Buffs/SlotlessBuffs/Autonomous/HellbornFury/Stage_Four)
-				usr.AddSkill(new /obj/Skills/AutoHit/False_Moon)
-				usr.passive_handler.Increase("HellPower", 0.1)
-				usr.passive_handler.Increase("Persistence", 2)
-				usr.passive_handler.Increase("MaimMastery", 1)
-				usr.oozaru_type = "Demonic"
-				for(var/transformation/saiyan/ssj in usr.race.transformations)
-					usr.race.transformations -=ssj
-					del ssj
-				usr.race.transformations += new /transformation/saiyan/hellspawn_super_saiyan()
-				usr.race.transformations += new /transformation/saiyan/hellspawn_super_saiyan_2()
-				usr.race.transformations += new /transformation/saiyan/hellspawn_super_full_power_saiyan_2_limit_breaker()
+			if(usr.CanBeHellspawn())
+				usr.MakeHellspawn()
 				del src
+
 			if(!usr.ChangeRace(DEMON))
 				usr<<"Something went wrong; you remain unchanged."
 				return

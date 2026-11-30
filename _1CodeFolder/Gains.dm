@@ -665,7 +665,7 @@ mob
 						src.Revert()
 						src.LoseEnergy(30)
 						src<<"The strain of Super Saiyan forced you to revert!"
-			if((isRace(SAIYAN) || isRace(HALFSAIYAN))&&transActive>0)
+			if(oozaru_type=="Demonic"&&transActive>0)
 				if(HellspawnBerserk)
 					HellspawnTimer-=1
 				if(TheCalamity&&BioArmor)
@@ -679,6 +679,7 @@ mob
 					if(TheCalamity)
 						Unconscious(src, "finally finding rest.")
 						Health=-1
+			if((isRace(SAIYAN) || isRace(HALFSAIYAN))&&transActive>0)
 
 				var/cut_off = 0
 				var/drain = 0
@@ -784,6 +785,8 @@ mob
 							if(Grabee.Grab==src)
 								Grabee.Grab_Release()
 						dd.returnToOrg(src)*/
+			if(src.TheCalamity || src.TitanSpawns)
+				src.TitanCalamityTick()
 			if(src.passive_handler.Get("The Roaring"))//The Roaring
 				for(var/mob/M in range(100,src))
 					if(!M.passive_handler.Get("Determination"))
@@ -1480,8 +1483,9 @@ mob
 					if(b)
 						b.GainLoop(src)
 						if(b.Afterimages || b.passives["AfterImages"])
-							if(prob((b.Afterimages + b.passives["AfterImages"]) *25))
-								FlashImage(src)
+							if(!(passive_handler.Get("AfterImageSkin") in list("Rainbow", "Anti")))
+								if(prob((b.Afterimages + b.passives["AfterImages"]) *25))
+									FlashImage(src)
 						if(b.DrainAll)
 							var/drainedOut = 0
 							if(ManaAmount>0)
@@ -1581,7 +1585,7 @@ mob
 						if(src.Anger)
 							A.Trigger(src,Override=1)
 					if(A.NeedsSSJ)
-						if(src.isRace(SAIYAN)&&src.transActive==A.NeedsSSJ)
+						if((src.isRace(SAIYAN)||src.oozaru_type=="Demonic")&&src.transActive==A.NeedsSSJ)
 							A.Trigger(src,Override=1)
 					if(A.NeedsAlignment&&!AGLock)
 						if(A.NeedsAlignment=="Evil")
@@ -1654,7 +1658,7 @@ mob
 							A.Trigger(src,Override=1)
 							continue
 					if(A.NeedsSSJ)
-						if(src.isRace(SAIYAN)&&src.transActive!=A.NeedsSSJ)
+						if((src.isRace(SAIYAN)||src.oozaru_type=="Demonic")&&src.transActive!=A.NeedsSSJ)
 							A.Trigger(src,Override=1)
 					if(A.TimerLimit)
 						if(!(A.PauseInRP && src.PureRPMode) && A.Timer>=A.TimerLimit)

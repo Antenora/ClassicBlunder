@@ -315,7 +315,7 @@ mob/proc/Unconscious(mob/P,var/text)
 		CalamityOdds=0
 	if(src.Potential<50)
 		CalamityOdds=0
-	if((src.oozaru_type=="Demonic" && src.TotalInjury>=40&&prob(HellspawnOdds)&&src.transUnlocked<1&&!src.HellspawnBerserk&&!src.HellspawnBerserking)||(src.ForcedHellspawn&&!src.HellspawnBerserk&&!src.HellspawnBerserking))
+	if((src.oozaru_type=="Demonic" && src.TotalInjury>=40&&prob(HellspawnOdds)&&!src.HellspawnHasSSJ()&&!src.HellspawnBerserk&&!src.HellspawnBerserking)||(src.ForcedHellspawn&&!src.HellspawnBerserk&&!src.HellspawnBerserking))
 		src.RPModeSwitch()
 		src.Energy=src.EnergyMax
 		src.HellspawnTimer=360
@@ -334,7 +334,7 @@ mob/proc/Unconscious(mob/P,var/text)
 		src.HellspawnBerserk=1
 		src.SetHealthPct(30)
 		return
-	if((src.oozaru_type=="Demonic" && prob(CalamityOdds)&&src.transUnlocked==1&&!src.TheCalamity&&!src.CalamityCaused&&src.race.transformations[1].mastery==100)||(src.ForcedCalamity&&!src.CalamityCaused))
+	if((src.oozaru_type=="Demonic" && prob(CalamityOdds)&&src.HellspawnCalamityTier()&&!src.TheCalamity&&!src.CalamityCaused&&src.race.transformations[1].mastery==100)||(src.ForcedCalamity&&!src.CalamityCaused))
 		src.Revert()
 		world<<"<font color=red><b>The hearts of all those in creation beat as one. Their breath is stolen away from them. </b></font>"
 		src.RPModeSwitch()

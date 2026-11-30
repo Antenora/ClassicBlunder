@@ -40,7 +40,7 @@ datum/saga_skill_tree_node/Passive/SuperRobotWars
 		max_rank = 2
 		passive_name = "RocketPunchMastery"
 		passive_amount = 1
-		requires = list("photonic_fist")
+		requires = list("photonic_rocket_punch")
 		tree_x = 1122+128
 		tree_y = 700
 
