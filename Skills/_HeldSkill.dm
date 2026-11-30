@@ -54,6 +54,9 @@ globalTracker/var/HELD_BEAM_SPAN_PER_SEC = 0.5
 /obj/Skills/proc/OnHeldTick(mob/p)
 	// Called by ChargeLoop, tick based on FireRate, smaller = faster
 
+/obj/Skills/proc/OnHeldLevelUp(mob/p, level)
+	// occurs when a charge level goes up, used for Tengenkotsu
+
 // This avoids stat changes to skills persisting across use (mostly for projectiles)
 
 /obj/Skills/proc/GetChargePeriodForLevel(var/charge_level)
@@ -657,6 +660,7 @@ globalTracker/var/HELD_BEAM_SPAN_PER_SEC = 0.5
 			if(Z.MaxChargeLevel > 0 && CurrentChargeLevel < Z.MaxChargeLevel)
 				if(hold_ticks >= charge_ticks)
 					CurrentChargeLevel++
+					Z.OnHeldLevelUp(src, CurrentChargeLevel)
 
 					held_charge_start += charge_ticks
 					hold_ticks = world.time - held_charge_start
