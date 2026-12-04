@@ -56,6 +56,9 @@
 			if(usr.transActive || usr.passive_handler.Get("SSJRose") >= 1)
 				usr<<"You can't use this while transformed!"
 				return
+			if(usr.oozaru_type=="Demonic")
+				usr << "You cannot activate HT anymore."
+				return
 			if(!usr.BuffOn(src))
 				usr.Tension=0
 				usr.race.transformations[1].transform(usr, TRUE)

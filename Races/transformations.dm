@@ -22,6 +22,7 @@ mob/proc/Transform(type)
 			if("Weapon")
 				src.WeaponSoul()
 		return*/
+	if(transActive+1 > length(race.transformations)) return
 	FlashTransformMoment(src)
 	race.transformations[transActive+1].transform(src)
 

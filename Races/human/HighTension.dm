@@ -60,6 +60,7 @@
             return;
     canHT()
         if(isMazokuPathHuman()) return 0;
+        if(oozaru_type=="Demonic") return 0;
         if(transActive >= 1) return 0;
         if(KO) return 0;
         if(transUnlocked >= 1 || HumanHTException()) return 1;
@@ -69,6 +70,7 @@
         return 0;
     canHTM()
         if(isMazokuPathHuman()) return 0;
+        if(oozaru_type=="Demonic") return 0;
         if(icon_state=="Meditate") return 0;
         if(!isRace(HUMAN) && !isRace(CELESTIAL)) return 0;
         if(transUnlocked < 2) return 0;
@@ -78,12 +80,14 @@
         return 0;
     canSHT()
         if(isMazokuPathHuman()) return 0;
+        if(oozaru_type=="Demonic") return 0;
         if(transActive != 2) return 0;
         if(KO) return 0;
         if(transUnlocked >= 3) return 1;
         return 0;
     canSHTM()
         if(isMazokuPathHuman()) return 0;
+        if(oozaru_type=="Demonic") return 0;
         if(!isRace(HUMAN) && !isRace(CELESTIAL)) return 0;
         if(KO) return 0;
         if(passive_handler.Get("FullTensionLock") && isRace(CELESTIAL))

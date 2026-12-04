@@ -1,4 +1,9 @@
-//Style
+proc/PassiveAdd(list/L, list/add) // for use with hyperdeath's passive add to avoid desc glitches
+	for(var/k in add)
+		if(isnum(add[k]) && isnum(L[k])) L[k] += add[k]
+		else L[k] = add[k]
+	return L
+
 // Skills
 obj
 	Skills/Buffs/SpecialBuffs
@@ -24,8 +29,8 @@ obj
 			ActiveMessage = "awakens their Hyperdeath state!"
 			OffMessage = "returns to their normal self..."
 			adjust(mob/p)
-				var/ExP = list()
-				var/fP = list()
+				var/list/ExP = list()
+				var/list/fP = list()
 				var/WithYourPowersCombined=0
 				ActiveMessage = "awakens their Hyperdeath state!"
 				if(p.party && p.party.members && p.party.members.len > 0)
@@ -37,27 +42,27 @@ obj
 						WithYourPowersCombined+=1
 						//Extra Passive Zone. Every participant's race give an extra passive for the user. not done yet
 						if(m.isRace(HUMAN))
-							ExP += list("Tenacity" = 2)
+							PassiveAdd(ExP, list("Tenacity" = 2))
 						if(m.isRace(SAIYAN))
-							ExP += list("ZenkaiPower" = 0.5)
+							PassiveAdd(ExP, list("ZenkaiPower" = 0.5))
 						if(m.isRace(NAMEKIAN))
-							ExP += list("TechniqueMastery" = 1)
+							PassiveAdd(ExP, list("TechniqueMastery" = 1))
 						if(m.isRace(MAJIN))
-							ExP += list("ManaGeneration" = 2)
+							PassiveAdd(ExP, list("ManaGeneration" = 2))
 						if(m.isRace(DEMON))
-							ExP += list("PureDamage" = 1)
+							PassiveAdd(ExP, list("PureDamage" = 1))
 						if(m.isRace(ANGEL))
-							ExP += list("PureReduction" = 1)
+							PassiveAdd(ExP, list("PureReduction" = 1))
 						if(m.isRace(WILDER))
-							ExP += list("Fury" = 0.5, "Harden" = 0.5, "Momentum" = 0.5)
+							PassiveAdd(ExP, list("Fury" = 0.5, "Harden" = 0.5, "Momentum" = 0.5))
 						if(m.isRace(NOBODY))
-							ExP += list("CriticalDamage" = 0.25)
+							PassiveAdd(ExP, list("CriticalDamage" = 0.25))
 						if(m.isRace(CHANGELING))
-							ExP += list("Juggernaut" = 0.5)
+							PassiveAdd(ExP, list("Juggernaut" = 0.5))
 						if(m.isRace(ELDRITCH))
-							ExP += list("DeathField" = 1)
+							PassiveAdd(ExP, list("DeathField" = 1))
 						if(m.isRace(POPO))
-							ExP += list("CashCow" = -5) // YOU OWE ME 5$
+							PassiveAdd(ExP, list("CashCow" = -5)) // YOU OWE ME 5$
 					if(party_names.len)
 						var/fullparty = ""
 						if(party_names.len == 1)
@@ -74,9 +79,9 @@ obj
 					else
 						ActiveMessage = "awakens their Hyperdeath state!"
 				if(WithYourPowersCombined > 0)
-					if(ExP)
-						fP += ExP
-					fP += list("OmegaPower" = WithYourPowersCombined)
+					if(ExP.len)
+						PassiveAdd(fP, ExP)
+					PassiveAdd(fP, list("OmegaPower" = WithYourPowersCombined))
 				else
 					passives = list()
 				var/pLv = p.SagaLevel
@@ -85,11 +90,12 @@ obj
 				SpdMult = 1.5 + (0.1 * pLv) + (WithYourPowersCombined * 0.1)
 				EndMult = 1.5 + (0.1 * pLv) + (WithYourPowersCombined * 0.1)
 				RecovMult = 1.5 + (0.1 * pLv) + (WithYourPowersCombined * 0.1)
-				passives = list("TechniqueMastery" = 2, "AfterImages" = 2, "AfterImageSkin" = "Rainbow", "Prismatic" = 1,  "Health Obfuscation" = 1, "PowerUpMastery" = 1+(pLv*1), "FocusShiftRelease" = 3+(pLv*2), "FocusShiftMastery" = 1+(pLv*2), "FocusShiftBurst" = 0.50+(pLv/2)) + fP
+				passives = list("TechniqueMastery" = 2, "AfterImages" = 2, "AfterImageSkin" = "Rainbow", "Prismatic" = 1,  "Health Obfuscation" = 1, "PowerUpMastery" = 1+(pLv*1), "FocusShiftRelease" = 3+(pLv*2), "FocusShiftMastery" = 1+(pLv*2), "FocusShiftBurst" = 0.50+(pLv/2))
+				PassiveAdd(passives, fP)
 				if(pLv >= 2)
-					passives += list("SpiritPower" = 0.10 + ((pLv - 2) * 0.225))
+					PassiveAdd(passives, list("SpiritPower" = 0.10 + ((pLv - 2) * 0.225)))
 				if(pLv >= 4)
-					passives += list("GodKi" = min(max((pLv - 4) * 0.25, 0), 0.5))
+					PassiveAdd(passives, list("GodKi" = min(max((pLv - 4) * 0.25, 0), 0.5)))
 			verb/Hyperdeath_Mode()
 				set category = "Skills"
 				adjust(usr)
