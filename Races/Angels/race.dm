@@ -25,13 +25,14 @@ race
 			var/Choice
 			var/Confirm
 			while(Confirm!="Yes")
+				if(!user.client) return
 				Choice=Ask(user, "Are you a Guardian (insert biblically accurate meme here) or a Mentor (adhere more closely to Dragon Ball Canon)?", "Angel Ascension", null, "pick", list("Guardian", "Mentor"), 0)
 				switch(Choice)
 					if("Guardian")
 						Confirm=Ask(user, "Do you wish to guard the gates to the world beyond?", "Angel Ascension", null, "confirm", null, 1, "Yes", "No")
 						if(Confirm=="Yes")
 							user.Class = "Guardian"
-							user.AddSkill(/obj/Skills/Utility/Recall_Armaments)
+							user.AddSkill(new/obj/Skills/Utility/Recall_Armaments)
 							user.GrantGuardianItem(/obj/Items/Sword/Guardian/Sword_of_the_Saint)
 							user.AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/AngelMagic/Light)
 							user.AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/AngelMagic/Divinity)

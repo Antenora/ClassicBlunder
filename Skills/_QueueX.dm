@@ -8,6 +8,7 @@ obj
 		Queue//Queued skills like GET DUNKED and Axekick.
 			CritEffectiveness=1
 			var/Duration=5//This is how long the queue remains up for.
+			var/tmp/QueueArmCount = 0
 			var/UnarmedOnly=0//Can't use this with a sword.
 			//var/ClassNeeded//Requires a sword class.
 			var/TextColor
@@ -644,6 +645,10 @@ obj
 				ActiveMessage="draws upon the might of the primodial Chaos!"
 				HitMessage="slashes through reality itself!"
 				Cooldown=10800
+				Use(mob/user, noGCD = FALSE)
+					src.MultiHit=round(user.ManaAmount/100,1)
+					src.ManaCost=max(80, user.ManaAmount)
+					return ..()
 				verb/Ragna_Blade()
 					set category="Skills"
 					set hidden = 1
@@ -918,9 +923,11 @@ mob
 			else
 				Q.Cooldown()
 
+			Q.QueueArmCount++
+			var/arm_count = Q.QueueArmCount
 			if(Q.Duration >= 0)
 				spawn(Q.Duration*10)//After the duration...
-					if(AttackQueue&&src.AttackQueue==Q)
+					if(AttackQueue&&src.AttackQueue==Q&&Q.QueueArmCount==arm_count)
 						if(src.AttackQueue.ComboPerformed<1&&src.AttackQueue.InstantStrikesPerformed<1)
 							src.AttackQueue.RanOut=1
 							src.AttackQueue.Hit=0

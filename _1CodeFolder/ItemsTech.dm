@@ -713,8 +713,9 @@ obj/Items/Tech
 		SubType="Any"
 		icon='Tech.dmi'
 		icon_state="FirstAid"
-		desc="This will stablize mortal wounds and treat less serious injuries.  It can be used on yourself."
+		desc="This will stabilize mortal wounds and treat less serious injuries. It can be used on yourself."
 		BeltUsable=1
+		Stackable=1
 		BeltCooldown=60
 		BeltHoldTime=150
 		BeltAlly=1
@@ -775,7 +776,8 @@ obj/Items/Tech
 				usr.Frozen=0
 				Choice.Frozen=0
 				FirstAidEffect(usr, Choice)
-				del(src)
+				src.Using=0
+				usr.BeltConsume(src)
 
 	Medkit
 		Cost=0.5
@@ -879,6 +881,7 @@ obj/Items/Tech
 		icon_state="AVenom"
 		desc="This is used to decrease poison instantly, and it will also provide resistance for a while longer."
 		BeltUsable=1
+		Stackable=1
 		BeltCooldown=30
 		BeltAlly=1
 		proc/AntivenomEffect(mob/user, mob/Choice)
@@ -953,7 +956,7 @@ obj/Items/Tech
 					return
 				if(AntivenomEffect(usr, Choice))
 					src.Using=0
-					del(src)
+					usr.BeltConsume(src)
 					return
 				src.Using=0
 	Cooling_Spray
@@ -965,6 +968,7 @@ obj/Items/Tech
 		icon_state="TRegulator"
 		desc="This is used to decrease burn and chill instantly.  It will also provide some resistance afterwards."
 		BeltUsable=1
+		Stackable=1
 		BeltCooldown=30
 		BeltAlly=1
 		proc/CoolingEffect(mob/user, mob/Choice)
@@ -1040,7 +1044,7 @@ obj/Items/Tech
 					return
 				if(CoolingEffect(usr, Choice))
 					src.Using=0
-					del(src)
+					usr.BeltConsume(src)
 					return
 				src.Using=0
 	Sealing_Spray
@@ -1051,6 +1055,7 @@ obj/Items/Tech
 		icon_state="SSpray"
 		desc="This is used to decrease shatter, shear and cripple instantly.  It will also provide some resistance afterwards."
 		BeltUsable=1
+		Stackable=1
 		BeltCooldown=30
 		BeltAlly=1
 		proc/SealingEffect(mob/user, mob/Choice)
@@ -1127,7 +1132,7 @@ obj/Items/Tech
 					return
 				if(SealingEffect(usr, Choice))
 					src.Using=0
-					del(src)
+					usr.BeltConsume(src)
 					return
 				src.Using=0
 	Focus_Stabilizer
@@ -1138,6 +1143,7 @@ obj/Items/Tech
 		icon_state="FStabilizer"
 		desc="This is used to decrease shock and confusion instantly.  It will also provide some resistance afterwards."
 		BeltUsable=1
+		Stackable=1
 		BeltCooldown=30
 		BeltAlly=1
 		proc/StabilizerEffect(mob/user, mob/Choice)
@@ -1213,7 +1219,7 @@ obj/Items/Tech
 					return
 				if(StabilizerEffect(usr, Choice))
 					src.Using=0
-					del(src)
+					usr.BeltConsume(src)
 					return
 				src.Using=0
 

@@ -228,9 +228,9 @@ client/proc/STloc(dx, dyTop, h = 0)
 	var/py = LS_H - dyTop - h
 	var/ax = dx + st_pan_x
 	var/ay = py + st_pan_y
-	var/axp = ((ax % 32) + 32) % 32
-	var/ayp = ((ay % 32) + 32) % 32
-	return "[st_atx + (ax - axp) / 32]:[axp],[st_aty + (ay - ayp) / 32]:[ayp]"
+	var/axp = ((ax % world.icon_size) + world.icon_size) % world.icon_size
+	var/ayp = ((ay % world.icon_size) + world.icon_size) % world.icon_size
+	return "[st_atx + (ax - axp) / world.icon_size]:[axp],[st_aty + (ay - ayp) / world.icon_size]:[ayp]"
 
 client/proc/OpenStationMenu(kind, obj/LifeSkills/Station/S)
 	if(!mob) return
@@ -265,8 +265,8 @@ client/proc/OpenStationMenu(kind, obj/LifeSkills/Station/S)
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
 	if(isnull(vw)) vw = 20
 	if(isnull(vh)) vh = 15
-	var/mtw = round(LS_W / 32); if(mtw * 32 < LS_W) mtw++
-	var/mth = round(LS_H / 32); if(mth * 32 < LS_H) mth++
+	var/mtw = round(LS_W / world.icon_size); if(mtw * world.icon_size < LS_W) mtw++
+	var/mth = round(LS_H / world.icon_size); if(mth * world.icon_size < LS_H) mth++
 	st_atx = max(1, round((vw - mtw) / 2) + 1)
 	st_aty = max(1, round((vh - mth) / 2) + 1)
 	st_pan_x = getPref("stPanX"); if(isnull(st_pan_x)) st_pan_x = 0
@@ -984,7 +984,7 @@ client/proc/StScrollTrackTo(params)
 	var/row = text2num(yp[1])
 	var/py = text2num(yp[2])
 	if(isnull(row) || isnull(py)) return
-	var/local_h = (row - 1) * 32 + py - (st_aty - 1) * 32 - st_pan_y
+	var/local_h = (row - 1) * world.icon_size + py - (st_aty - 1) * world.icon_size - st_pan_y
 	var/frac = ((LS_H - ST_TRACK_Y) - local_h) / ST_TRACK_H
 	frac = clamp(frac, 0, 1)
 	st_scroll_px = round(frac * maxpx)
@@ -1003,7 +1003,7 @@ client/proc/StClickInBand(params)
 	var/row = text2num(yp[1])
 	var/py = text2num(yp[2])
 	if(isnull(row) || isnull(py)) return 0
-	var/dyTop = LS_H - ((row - 1) * 32 + py - (st_aty - 1) * 32 - st_pan_y)
+	var/dyTop = LS_H - ((row - 1) * world.icon_size + py - (st_aty - 1) * world.icon_size - st_pan_y)
 	return (dyTop >= ST_ROW_Y0 && dyTop <= ST_ROW_Y0 + ST_BAND_H)
 
 client/proc/StRowClick(idx)
@@ -1103,15 +1103,15 @@ client/proc/STPanBounds()
 	var/list/vd = splittext("[view]", "x")
 	var/vw = (vd.len >= 1) ? text2num(vd[1]) : 20
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
-	var/bx = (st_atx - 1) * 32
-	var/by = (st_aty - 1) * 32
+	var/bx = (st_atx - 1) * world.icon_size
+	var/by = (st_aty - 1) * world.icon_size
 	var/minx = -bx
 	if(minx > 0) minx = 0
-	var/maxx = vw * 32 - LS_W - bx
+	var/maxx = vw * world.icon_size - LS_W - bx
 	if(maxx < 0) maxx = 0
 	var/miny = -by
 	if(miny > 0) miny = 0
-	var/maxy = vh * 32 - LS_H - by
+	var/maxy = vh * world.icon_size - LS_H - by
 	if(maxy < 0) maxy = 0
 	return list(minx, maxx, miny, maxy)
 

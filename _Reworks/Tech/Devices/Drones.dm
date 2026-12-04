@@ -214,7 +214,9 @@
 		EmplacementIntent()
 		CCRecovery()
 		if(icon_state != I.DroneState()) icon_state = I.DroneState()
-		if(get_dist(src, P) > DRONE_FOLLOW) step_to(src, P, 1)
+		if(get_dist(src, P) > DRONE_FOLLOW)
+			if(RouteStep(P, 1) < 0)
+				step_to(src, P, 1)
 		var/obj/Items/Gun/gun = EquippedGun()
 		if(!gun || Reloading) return
 		if(gun.Loaded <= 0)

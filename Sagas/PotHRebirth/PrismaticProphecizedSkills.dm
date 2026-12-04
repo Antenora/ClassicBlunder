@@ -537,7 +537,7 @@ obj/Skills/Buffs/SlotlessBuffs/Miracle_of_Dreams
 			var/obj/Skills/Buffs/SlotlessBuffs/Miracle_of_DreamsApply/applyBuff = new
 			var/sl = User.SagaLevel
 			var/OmegaPower=1
-			var/extraP
+			var/list/extraP = list()
 			switch(sl)
 				if(1 to 2)
 					OmegaPower=1

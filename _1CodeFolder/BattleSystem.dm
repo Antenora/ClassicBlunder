@@ -431,29 +431,6 @@ mob/proc/Unconscious(mob/P,var/text)
 				P.HealPct(HealthRecovery/2)
 				src.HealthAnnounce10+=1
 				return
-	if(src.race in list(HUMAN, CELESTIAL) && !src.isMazokuPathHuman())
-		if(src.transActive==1&&src.transUnlocked>=2)
-			src.KO=0
-			src.OMessage(15, "...<b>but [src] evolves one final time, pushing out every last bit of their potential!!!!</b>", "<font color=red>[src]([src.key]) activates Unlimited High Tension!!!")
-			src.SetHealthPct(5)
-			if(src.isRace(HUMAN))
-				src.VaizardHealth+=(P.HealthPct()+P.VaizardHealth)/1.5
-			if(src.isRace(CELESTIAL))
-				src.VaizardHealth+=(P.HealthPct()+P.VaizardHealth)/2
-			src.race.transformations[2].transform(src, TRUE)
-			src.Tension=100
-			return
-		if(src.transActive==2&&src.transUnlocked>=3)
-			src.KO=0
-			src.OMessage(15, "...<b>but [src] evolves one final time, pushing out every last bit of their potential!!!!</b>", "<font color=red>[src]([src.key]) activates Unlimited High Tension!!!")
-			src.SetHealthPct(5)
-			if(src.isRace(HUMAN))
-				src.VaizardHealth+=(P.HealthPct()+P.VaizardHealth)/1.5
-			if(src.isRace(CELESTIAL))
-				src.VaizardHealth+=(P.HealthPct()+P.VaizardHealth)/2
-			src.race.transformations[3].transform(src, TRUE)
-			src.Tension=100
-			return
 	if(src.passive_handler.Get("DoubleHelix")&&src.transActive==4&&src.transUnlocked>=5&&src.CelestialAscension=="Demon")
 		src.KO=0
 		src.OMessage(15, "...<b>but [src] evolves one final time, drawing out the full might of their demonic ancestor!</b>", "<font color=red>[src]([src.key]) activates Unlimited High Tension!!!")
@@ -1620,7 +1597,7 @@ mob/proc/ComboLandingClear(mob/M, direction)
 	if(PmActive())
 		for(var/mob/m in range(1, W))
 			if(m == src || m == M || !m.density) continue
-			if(abs((m.x-W.x)*32 + m.step_x) < 32 && abs((m.y-W.y)*32 + m.step_y) < 32)
+			if(abs((m.x-W.x)*world.icon_size + m.step_x) < world.icon_size && abs((m.y-W.y)*world.icon_size + m.step_y) < world.icon_size)
 				return null
 	return W
 
@@ -1799,6 +1776,8 @@ mob
 							continue
 					dense=1
 					break
+			if(!dense && !Map48EdgeIgnores(src) && Map48EdgeBlocked(get_step(src, 0), get_step(src, src.Knockbacked)))
+				dense=1
 			if(dense)
 				//wall splat: force left in the send = stagger + thud
 				if(src.Knockbacked && src.Knockback >= glob.SPLAT_MIN_REMAINING * world.tick_lag && src.splat_stagger_until < world.time)
@@ -1820,7 +1799,7 @@ mob
 							sender.FlourishArm()
 						src.Earthquake(4, -4,4,-4,4, 0, splat_dir)
 						var/list/spv = FlashDirPx(splat_dir)
-						KenShockwave(src, Size = min(remTiles/5, 1.5), PixelX = glob.FLASH_WORLD ? spv[1]*16 : 0, PixelY = glob.FLASH_WORLD ? spv[2]*16 : 0, Time = 4)
+						KenShockwave(src, Size = min(remTiles/5, 1.5), PixelX = glob.FLASH_WORLD ? spv[1]*world.icon_size/2 : 0, PixelY = glob.FLASH_WORLD ? spv[2]*world.icon_size/2 : 0, Time = 4)
 				src.StopKB(DustBlock)
 	proc/ContinueKB(var/DustBlock=0)
 		set waitfor=0
@@ -1875,11 +1854,11 @@ mob
 	proc/ClashPxDist(mob/M)
 		if(!ismob(M) || M == src || M.z != z || !isturf(loc) || !isturf(M.loc))
 			return 1000000
-		return max(abs((M.x-x)*32 + (M.step_x-step_x)), abs((M.y-y)*32 + (M.step_y-step_y)))
+		return max(abs((M.x-x)*world.icon_size + (M.step_x-step_x)), abs((M.y-y)*world.icon_size + (M.step_y-step_y)))
 	proc/ClashReach(mob/M)
 		if(!M)
 			return 0
-		return (get_dist(src, M) <= 1 || ClashPxDist(M) <= 48)
+		return (get_dist(src, M) <= 1 || ClashPxDist(M) <= world.icon_size * 3 / 2)
 	proc/TryDragonClash(mob/Trg, force_clashable = 0, from_hit = 0)
 		if(!Trg || Trg == src)
 			return
@@ -1927,7 +1906,7 @@ mob
 				tail = 1
 				until = min(until, world.time + glob.TIMING_WINDOW)
 			sleep(world.tick_lag)
-		if(src && Trg && Trg.loc && armed && ClashPxDist(Trg) <= 64)
+		if(src && Trg && Trg.loc && armed && ClashPxDist(Trg) <= world.icon_size * 2)
 			if(glob && glob.DRAGON_CLASH_DEBUG && client) src << "clash-dbg: settling debt at px=[ClashPxDist(Trg)]"
 			TryDragonClash(Trg, clashable, from_hit = 1)
 		else if(glob && glob.DRAGON_CLASH_DEBUG && client)
@@ -1960,8 +1939,8 @@ mob/proc/Grab()
 			src.OMessage(10, "[src] slips [G]'s grip before it closes!", "[src] techs [G]'s grab")
 			G.Grab_Release()
 			if(PmActive())
-				src.PmDashStep(G, 32, away = 1)
-				G.PmDashStep(src, 32, away = 1)
+				src.PmDashStep(G, world.icon_size, away = 1)
+				G.PmDashStep(src, world.icon_size, away = 1)
 			else
 				step_away(src, G, 1)
 				step_away(G, src, 1)
@@ -1979,8 +1958,8 @@ mob/proc/Grab()
 				return
 			if(Secret == "Heavenly Restriction" && secretDatum?:hasImprovement("Grab"))
 				extraTiles += secretDatum?:getBoon(src, "Grab")
-			src.DashTo(src.Target, 2 + passive_handler.Get("Scoop"))
-			if((src.Target in oview(1, src)) || InBodyReach(src.Target))
+			src.DashTo(src.Target, 2 + extraTiles)
+			if((src.Target in oview(1, src)) || InBodyReach(src.Target) || (src.Target && src.Target.z == z && ReachDist(src, src.Target) <= world.icon_size / 2))
 				var/mob/grab_target = src.Target
 				var/grab_free = !grab_target.grabbed
 				src.Grab_Mob(grab_target)

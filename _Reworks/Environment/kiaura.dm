@@ -13,9 +13,8 @@ globalTracker
 		KIRAY_Y = 4 //ray origin above the carrier's center - chest, not feet
 		KIRAY_FACTOR = 0.25 //0..1 length VARIANCE so the aura breathes - NOT a length knob
 		KIRAY_CHURN_TIME = 8000 //ds for one full 0->1000 offset sweep (~1.25 units/s)
-		KIRAY_CORE_ALPHA = 70 //peak alpha of the baked ki core - under BLOOM_THRESHOLD on purpose
 
-var/icon/_fx_kicore_icon //rays need a non-transparent host icon; doubles as the ki haze
+var/icon/_fx_kicore_icon = BAKED_FX_KICORE //rays need a non-transparent host icon; doubles as the ki haze
 var/list/_kiray_objs = list() //every live carrier; swept for orphans
 var/_kiray_boot = _KrBoot()
 
@@ -32,21 +31,6 @@ transformation
 
 //escape hatch for non-transformations (Angel buffs etc); tmp, the owning buff re-applies after reboot
 mob/var/tmp/ki_rays_on = 0
-
-//soft ki haze baked dim so only the rays clear BLOOM_THRESHOLD - carrier alpha would dim the rays too
-proc/_KrBuildIcon()
-	var/pk = glob ? glob.KIRAY_CORE_ALPHA : 70
-	var/icon/K = new('sandstorm.dmi')
-	K.Scale(64, 64)
-	K.DrawBox(rgb(0,0,0,0), 1, 1, 64, 64)
-	for(var/py = 1, py <= 64, py++)
-		for(var/px = 1, px <= 64, px++)
-			var/dx = px - 32.5
-			var/dy = py - 32.5
-			var/d = sqrt(dx * dx + dy * dy) / 31
-			if(d < 1)
-				K.DrawBox(rgb(255, 255, 255, round((1 - d) * (1 - d) * (1 - d) * pk)), px, py, px, py)
-	_fx_kicore_icon = K
 
 /obj/fx_kiaura
 	mouse_opacity = 0
@@ -240,7 +224,6 @@ proc/_KiRaySweep(list/lit)
 
 proc/_KrBoot()
 	spawn(90) //after fxplane's icon build, and after glob exists
-		_KrBuildIcon()
 		_KrLoop()
 	return 1
 

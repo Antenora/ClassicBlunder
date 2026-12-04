@@ -11,7 +11,7 @@ transformation
 			unlock_potential = 30
 			mastery_boons(mob/user)
 				var/list/chippassives = list("Godspeed" = round(user.EnhancedSpeed/6, 1))
-				var/list/basepassives
+				var/list/basepassives = list()
 				if(locate(/obj/Skills/Buffs/SpecialBuffs/MilitaryFrames/Ripper_Mode, user.contents))
 					basepassives = list("LifeSteal" = 20)
 				if(locate(/obj/Skills/Buffs/SpecialBuffs/MilitaryFrames/Overdrive,user.contents))

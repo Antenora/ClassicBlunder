@@ -91,10 +91,10 @@ mob/var/tmp/QuincyBombNagAt = 0
 	if(isnull(iy))
 		iy = 16
 	if(isturf(object))
-		return list((object.x - 1) * 32 + ix, (object.y - 1) * 32 + iy)
+		return list((object.x - 1) * world.icon_size + ix, (object.y - 1) * world.icon_size + iy)
 	if(ismob(object))
 		var/mob/m = object
-		return list((m.x - 1) * 32 + m.step_x + m.pixel_x + ix, (m.y - 1) * 32 + m.step_y + m.pixel_y + iy)
+		return list((m.x - 1) * world.icon_size + m.step_x + m.pixel_x + ix, (m.y - 1) * world.icon_size + m.step_y + m.pixel_y + iy)
 	return null
 
 /proc/QuincyShotGap(obj/Skills/Projectile/_Projectile/P, wx, wy)

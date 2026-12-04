@@ -4,7 +4,7 @@
 
 /obj/Items/Tech/Jammer
 	name = "Jammer"
-	desc = "A pocket jammer. Click it to switch it on: while you carry it, communicators, scouters, beacons, alarms and tracker tags within 5 tiles stop working, yours included. It spends 1 charge a minute; a Power Pack recharges it."
+	desc = "A pocket jammer. Switched on, it stops communicators, scouters, beacons, alarms and tracker tags within 5 tiles while you carry it, yours included. It spends 1 charge a minute; a Power Pack recharges it."
 	icon = 'device.dmi'
 	icon_state = "electropack0"
 	TechType = "Telecommunications"

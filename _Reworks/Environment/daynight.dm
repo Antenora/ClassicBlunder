@@ -10,14 +10,13 @@ globalTracker
 		DN_CYCLE_MINUTES = 120 //full day length in real minutes
 		//multiply-reveal: darkness moves into the lighting buffer and the relay multiplies it back; off = classic additive
 		MULTIPLY_REVEAL = TRUE
-		LIGHT_CAVE_COLOR = "#2b2b33" //opaque cave base under multiply-reveal
-		INDOOR_DIM = 0.6 //how far non-sky, non-cave areas follow the clock (0 = never dim = the old glowing-rectangle behaviour, 1 = as dark as outdoors)
+		LIGHT_CAVE_COLOR = "#2e2b29" //opaque cave base under multiply-reveal
+		INDOOR_DIM = 1 //how far non-sky, non-cave areas follow the clock (0 = never dim = the old glowing-rectangle behaviour, 1 = as dark as outdoors)
 		//full-moon cold override
 		MOON_EVENT = TRUE
-		MOON_GRADE_COLOR = "#7898e8" //strong silver-blue ambient lift over the ordinary #566294 night
 		MOON_FILL_COLOR = "#8fb9ff" //subtle additive outdoor fill, applied client-side below combat FX
-		MOON_FILL_ALPHA = 24
-		MOON_LIGHT_DIM = 0.45 //full moon: outdoor lamp render strength drops by this much at peak
+		MOON_FILL_ALPHA = 12
+		MOON_LIGHT_DIM = 0.15 //full moon: outdoor lamp render strength drops by this much at peak
 		MOON_EVENT_PHASE = 0.64 //DnPhase the natural moon waits for - keeps the event inside the night plateau (0.58-0.88)
 		MOON_EVENT_RAMP = 1200 //ds; matches the MoonWarning->MoonTrigger gap so the sky lands with Oozaru and other moon procs
 		MOON_EVENT_HOLD = 6000
@@ -82,14 +81,17 @@ area
 var/_dn_offset = 0
 var/_moon_event_from = 0 //world.time the ramp-in started
 var/_moon_event_until = 0 //world.time deadline - the ONLY moon-event state. 0 or past = inactive
-var/icon/_env_white
 var/_dn_boot = _DnBoot()
 
+var/env_white_tile
+
 proc/EnvWhiteIcon()
-	if(!_env_white)
-		_env_white = new('sandstorm.dmi')
-		_env_white.DrawBox("#ffffff", 1, 1, 32, 32)
-	return _env_white
+	if(!env_white_tile)
+		var/icon/I = icon('HUD/build_white.png')
+		if(I.Width() != world.icon_size || I.Height() != world.icon_size)
+			I.Scale(world.icon_size, world.icon_size)
+		env_white_tile = fcopy_rsc(I)
+	return env_white_tile
 
 proc/_DnBoot()
 	spawn(50)
@@ -114,7 +116,8 @@ proc/_DnSetup()
 
 //how dark a managed interior goes relative to the open sky
 proc/DnIndoorColor(skycol)
-	return DnLerp("#ffffff", skycol, glob ? glob.INDOOR_DIM : 0.6)
+	return PerditionSkyIndoorColor(skycol)
+
 
 //set every managed area up for the current MR mode: off = classic plane-0 multiply, on = opaque base in the lighting buffer
 proc/_DnApplyMode()
@@ -156,6 +159,7 @@ proc/_DnApplyMode()
 			A.plane = 0
 			A.layer = A._dn_orig_layer
 			A.blend_mode = BLEND_DEFAULT
+	PerditionSkyFeathersSync(0)
 
 proc/DnManageArea(area/A, sky)
 	if(!A)
@@ -181,6 +185,7 @@ proc/DnManageArea(area/A, sky)
 		A.plane = 0
 		A.layer = DN_BLANKET_LAYER
 		A.blend_mode = BLEND_MULTIPLY
+	PerditionSkyFeathersBuild()
 
 proc/DnRegisterNewArea(area/A)
 	if(!A || !_dn_setup_done)
@@ -201,6 +206,7 @@ proc/DnRegisterNewArea(area/A)
 			A.plane = BASE_LIGHTING_PLANE
 			A.layer = DN_BASE_LAYER
 			A.blend_mode = BLEND_OVERLAY
+		PerditionSkyFeathersBuild()
 		return
 	if(!A.icon && !A.dn_no_dim)
 		DnManageArea(A, 0)
@@ -212,12 +218,8 @@ proc/DnPhase()
 
 //piecewise palette: long day, short dusk, long night, short dawn
 proc/DnPhaseColor(p)
-	if(p < 0.42) return "#ffffff"
-	if(p < 0.50) return DnLerp("#ffffff", "#d98f66", (p-0.42)/0.08)
-	if(p < 0.58) return DnLerp("#d98f66", "#566294", (p-0.50)/0.08)
-	if(p < 0.88) return "#566294" //deep moonlit blue (~39% brightness) so warm lights read
-	if(p < 0.94) return DnLerp("#566294", "#e8bfa8", (p-0.88)/0.06)
-	return DnLerp("#e8bfa8", "#ffffff", (p-0.94)/0.06)
+	return PerditionSkyPhaseColor(p)
+
 
 proc/_DnClockColor()
 	return DnPhaseColor(DnPhase())
@@ -226,7 +228,7 @@ proc/_DnClockColor()
 proc/DnColorNow()
 	var/c = _DnClockColor()
 	var/k = MoonEventK()
-	return k > 0 ? DnLerp(c, glob.MOON_GRADE_COLOR, k) : c
+	return k > 0 ? DnLerp(c, glob.PERDITION_SKY_FULL_MOON, k) : c
 
 //0 = broad daylight, 1 = deep night (used by the light-glow system in fxplane.dm)
 proc/DnDarknessAt(p)
@@ -249,10 +251,8 @@ proc/DnFixedPhase(mode)
 
 proc/DnAreaSkyColor(area/A, skycol)
 	if(!A || !glob || !glob.DAY_NIGHT) return skycol
-	if(A.zone_moon) return glob.MOON_GRADE_COLOR
-	if(A.dn_fixed == "indoor") return "#ffffff"
-	var/p = DnFixedPhase(A.dn_fixed)
-	return (p < 0) ? skycol : DnPhaseColor(p)
+	if(perdition_sky_skylights[A]) return DnIndoorColor(skycol)
+	return PerditionSkyOpenColor(A, skycol)
 
 proc/MoonKFor(area/A)
 	if(A && A.zone_moon && glob && glob.DAY_NIGHT) return 1
@@ -340,6 +340,7 @@ proc/_DnLoop()
 			var/intarget = glob.INDOOR_DIM > 0 ? DnIndoorColor(target) : "#ffffff"
 			for(var/area/A in _dn_indoor_areas)
 				animate(A, color = intarget, time = 100)
+			PerditionSkyFeathersSync(100)
 		else
 			for(var/area/A in _dn_sky_areas)
 				if(A.color != "#ffffff")
@@ -348,6 +349,7 @@ proc/_DnLoop()
 				if(A.color != "#ffffff")
 					animate(A, color = "#ffffff", time = 10)
 		Hd2dSunTick() //wall shadows re-aim + shaft sun state, same cadence as the sky
+		Map48LightsClock()
 		sleep(100)
 
 /mob/Admin2/verb/Day_Night_Toggle()

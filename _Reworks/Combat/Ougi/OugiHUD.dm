@@ -1,10 +1,3 @@
-/atom/movable/shud/ougi_gauge
-	mouse_opacity = 0
-
-/atom/movable/shud/ougi_gauge/Click()
-	if(usr && usr.client && usr.client.ougi_gauge_mode == "full")
-		usr.UseOugi()
-
 mob/proc/OugiGaugeFrac()
 	var/cap = max(getTensionCap(), 1)
 	return clamp(Tension / cap, 0, 1)
@@ -39,7 +32,9 @@ mob/proc/OugiGaugeFrac()
 		if(usr.client.skinfo_skill == skill) usr.client.CloseSkillInfo()
 		else usr.client.ShowSkillInfo(skill)
 		return
-	if(usr.OugiEquip(skill)) usr.client.BuildSkillMenuGrid()
+	if(usr.OugiEquip(skill))
+		usr.client.BuildSkillMenuGrid()
+		usr.client.GameUIHudSlots()
 
 /atom/movable/shud/skmenu_icon/ougi/MouseDrop(atom/over_object, atom/src_location, atom/over_location, src_control, over_control, params)
 	return
@@ -170,131 +165,6 @@ client/proc/AqBuildOugiTab()
 				E.right_col = AQ_C_NOFUND
 				E.lock_reason = why
 
-client/InitGuardBar()
-	..()
-	InitOugiGauge()
-
-client/ResetGuardBar()
-	ResetOugiGauge()
-	..()
-
-client/PositionGuardBar()
-	..()
-	PositionOugiGauge()
-
-client/UpdateGuardBar()
-	..()
-	UpdateOugiGauge()
-
-client/proc/InitOugiGauge()
-	ResetOugiGauge()
-	ougi_track = new /atom/movable/shud/ougi_gauge
-	ougi_track.icon = FIN_TRACK_RSC
-	ougi_track.layer = MCARD_LAYER
-	ougi_track.filters = filter(type="outline", size=1, color=glob.OUGI_GAUGE_EDGE)
-	ougi_fill = new /atom/movable/shud/ougi_gauge
-	ougi_fill.icon = OUGI_FILL_GOLD_ART
-	ougi_fill.layer = MCARD_LAYER + 0.01
-	ougi_fill.filters = filter(type="alpha", icon=FIN_MASK_RSC, x=-FIN_TRACKW)
-	screen += ougi_track
-	screen += ougi_fill
-	ougi_sparkles = list()
-	for(var/st in list("a", "b", "c"))
-		var/atom/movable/shud/ougi_gauge/K = new
-		K.icon = OUGI_SPARKLE_ART
-		K.icon_state = st
-		K.blend_mode = BLEND_ADD
-		K.layer = MCARD_LAYER + 0.02
-		ougi_sparkles += K
-		screen += K
-	ougi_gauge_last = 0
-	HideOugiGauge()
-
-client/proc/ResetOugiGauge()
-	for(var/atom/movable/o in list(ougi_track, ougi_fill) + (ougi_sparkles ? ougi_sparkles : list()))
-		if(o)
-			screen -= o
-			del o
-	ougi_track = null
-	ougi_fill = null
-	ougi_sparkles = null
-	ougi_gauge_shown = 0
-	ougi_gauge_mode = null
-
-client/proc/HideOugiGauge()
-	ougi_gauge_shown = 0
-	OugiGaugeGlow(0)
-	ougi_gauge_mode = null
-	for(var/atom/movable/o in list(ougi_track, ougi_fill))
-		if(!o) continue
-		o.alpha = 0
-		o.screen_loc = null
-		o.mouse_opacity = 0
-	OugiSparkles(0)
-
-client/proc/PositionOugiGauge()
-	if(!ougi_track || !ougi_gauge_shown) return
-	var/sl = "CENTER:[FIN_CX],SOUTH:[glob.OUGI_GAUGE_SOUTH]"
-	ougi_track.screen_loc = sl
-	ougi_fill.screen_loc = sl
-	OugiSparkles(ougi_gauge_mode == "full")
-
-client/proc/OugiSparkles(on)
-	if(!ougi_sparkles) return
-	var/list/spots = list(list(214, 6), list(120, 12), list(46, 6))
-	for(var/i = 1 to ougi_sparkles.len)
-		var/atom/movable/shud/ougi_gauge/K = ougi_sparkles[i]
-		if(!K) continue
-		if(on && ougi_gauge_shown)
-			var/list/sp = spots[i]
-			K.screen_loc = "CENTER:[FIN_CX + sp[1] - 27],SOUTH:[glob.OUGI_GAUGE_SOUTH + 20 - sp[2] - 27]"
-			K.alpha = 230
-		else
-			K.alpha = 0
-			K.screen_loc = null
-
-client/proc/OugiGaugeGlow(on)
-	if(!ougi_track) return
-	if(on)
-		ougi_track.filters = list(filter(type="outline", size=1, color=glob.OUGI_GAUGE_EDGE), filter(type="drop_shadow", size=2, color=glob.OUGI_GAUGE_GLOW, x=0, y=0), filter(type="drop_shadow", size=2, color=glob.OUGI_GAUGE_GLOW, x=0, y=0))
-		var/atom/movable/T = ougi_track
-		spawn(1)
-			if(T && T.filters.len >= 3)
-				for(var/n = 2 to 3)
-					animate(T.filters[n], size = 5, time = 9, loop = -1)
-					animate(size = 2, time = 9)
-	else
-		ougi_track.filters = filter(type="outline", size=1, color=glob.OUGI_GAUGE_EDGE)
-
-client/proc/UpdateOugiGauge()
-	if(!mob || !ougi_track) return
-	var/obj/Skills/Ougi/O = mob.OugiEquipped()
-	if(!O || cutscene_active)
-		if(ougi_gauge_shown) HideOugiGauge()
-		return
-	if(!ougi_gauge_shown)
-		ougi_gauge_shown = 1
-		ougi_track.alpha = 255
-		ougi_fill.alpha = 255
-		PositionOugiGauge()
-	var/frac = mob.OugiGaugeFrac()
-	var/px = frac ? FIN_FILL_X + round(FIN_SPAN * frac) : 0
-	if(px != ougi_gauge_last)
-		var/tm = OrbAnimTime(ougi_gauge_last, px)
-		if(tm) animate(ougi_fill.filters[1], x = px - FIN_TRACKW, time = tm, easing = SINE_EASING)
-		else ougi_fill.filters = filter(type="alpha", icon=FIN_MASK_RSC, x = px - FIN_TRACKW)
-		ougi_gauge_last = px
-	var/mode = "fill"
-	if(mob.tempTensionLock || mob.HasTensionLock()) mode = "locked"
-	else if(frac >= 1) mode = "full"
-	if(mode == ougi_gauge_mode) return
-	ougi_gauge_mode = mode
-	ougi_fill.icon = (mode == "locked") ? OUGI_FILL_LOCKED_ART : OUGI_FILL_GOLD_ART
-	OugiGaugeGlow(mode == "full")
-	OugiSparkles(mode == "full")
-	ougi_track.mouse_opacity = (mode == "full") ? 2 : 0
-	ougi_fill.mouse_opacity = (mode == "full") ? 2 : 0
-
 globalTracker/var/tmp/OUGI_CHAIN_BADGE_GAP = 4
 
 /obj/ougi_screen/chain_badge
@@ -305,7 +175,7 @@ proc/OugiChainBadgeRender(obj/ougi_screen/chain_badge/B, count, cat)
 	if(!B) return
 	var/title = "CHAIN [count]"
 	var/bw = OugiPlateWidth(title)
-	var/fw = OUGI_FRAME_TILES * world.icon_size
+	var/fw = OUGI_FRAME_TILES * 32
 	B.icon = OugiPlateIcon(OugiPlateColor(cat), bw)
 	B.screen_loc = "1:[round((fw - bw) / 2)],1:[fw - glob.OUGI_PLATE_TOP_GAP - OUGI_PLATE_H * 2 - glob.OUGI_CHAIN_BADGE_GAP]"
 	B.maptext_width = bw

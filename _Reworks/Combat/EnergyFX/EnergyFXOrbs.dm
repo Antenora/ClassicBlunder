@@ -265,6 +265,7 @@ proc/EnergyFXOrbMasters(client/C)
 			C.energyfx_orb_screen += new p
 		for(var/p in typesof(/obj/energyfx_relay/orb) - /obj/energyfx_relay/orb)
 			C.energyfx_orb_screen += new p
+	if(!energyfx_awake) return
 	for(var/obj/O in C.energyfx_orb_screen)
 		if(!(O in C.screen)) C.screen += O
 
@@ -416,7 +417,7 @@ var/datum/energyfx_look/orbs/energyfx_orb_look = new
 /datum/energyfx_orbshot/proc/Center()
 	if(!P || !P.loc) return null
 	if(P.KickPath && !isnull(P.kick_px)) return list(P.kick_px, P.kick_py)
-	return list((P.x - 1) * 32 + P.step_x + 16 + P.vhb_ax, (P.y - 1) * 32 + P.step_y + 16 + P.vhb_ay)
+	return list((P.x - 1) * world.icon_size + P.step_x + 16 + P.vhb_ax, (P.y - 1) * world.icon_size + P.step_y + 16 + P.vhb_ay)
 
 /datum/energyfx_orbshot/proc/SetP(k, list/c)
 	if(k < 0 || !c) return
@@ -611,8 +612,8 @@ var/datum/energyfx_look/orbs/energyfx_orb_look = new
 	var/py = a[2] + 2 * (a[2] - b[2]) - P.vhb_ay
 	var/mob/T = P.Homing
 	if(T.proj_immune_until > world.time + 2 * world.tick_lag || T.Airborne) return 0
-	var/tx = floor(px / 32) + 1
-	var/ty = floor(py / 32) + 1
+	var/tx = floor(px / world.icon_size) + 1
+	var/ty = floor(py / world.icon_size) + 1
 	var/r = max(1, P.Radius)
 	return abs(T.x - tx) <= r && abs(T.y - ty) <= r
 
@@ -691,7 +692,7 @@ var/datum/energyfx_look/orbs/energyfx_orb_look = new
 			O.alpha = 0
 			O.efxo_kf = null
 			objs[key] = O
-		if(!O.loc || abs(sp[EO_X] - O.fx_bx) > 48 || abs(sp[EO_Y] - O.fx_by) > 48)
+		if(!O.loc || abs(sp[EO_X] - O.fx_bx) > world.icon_size * 3 / 2 || abs(sp[EO_Y] - O.fx_by) > world.icon_size * 3 / 2)
 			if(!EnergyFXPlace(O, sp[EO_X], sp[EO_Y], zz))
 				EFXOFree(O)
 				objs -= key
@@ -834,6 +835,7 @@ proc/EFXOIcon(list/s)
 	for(var/key in objs)
 		EFXOFree(objs[key])
 	objs = list()
+	DropClientFX()
 	for(var/m in chars)
 		var/datum/bfx_char/C = chars[m]
 		if(C) C.Drop()
@@ -927,16 +929,6 @@ proc/EFXORoundHalfEven(x)
 	if(d < 0.5) return f
 	return (f % 2) ? f + 1 : f
 
-proc/EFXOWakeFrame(list/tbl, life40, n, k, v)
-	var/o = v - 2 * k
-	if(o < 0) return -1
-	var/ex = (o >= life40) ? -1 : floor(o * n / life40)
-	var/i = k * EFXO_WAKE_O + o
-	if(o < EFXO_WAKE_O && k < EFXO_TBL_K && EFXOBit(tbl, i))
-		if(ex < 0) return n - 1
-		ex -= 1
-	return ex
-
 /datum/energyfx_orbs/proc/Heading(datum/energyfx_orbshot/O, f)
 	var/list/a = O.DrawnAt(max(0, f - 1))
 	var/list/b = O.DrawnAt(f)
@@ -957,39 +949,11 @@ proc/EFXODir8(ang)
 	var/n = 6
 	var/life40 = 10
 	var/ik
-	var/list/tbl
 
 /datum/energyfx_orbwake/proc/Spawn(k, x, y, ang, step)
 	dist += step
 	var/ph = EFXORoundHalfEven(dist / L) % N
 	segs[++segs.len] = list(k, x - cos(ang) * L, y - sin(ang) * L, ang, ph)
-
-/datum/energyfx_orbwake/var/list/kc
-/datum/energyfx_orbwake/var/kpre
-/datum/energyfx_orbwake/var/list/stc
-
-/datum/energyfx_orbwake/proc/Sprites(datum/energyfx_orbs/S, list/out, v, pre, kp, kl, list/lm, lay)
-	if(!kc || kpre != pre)
-		kc = list()
-		kpre = pre
-	while(kc.len < segs.len * 2)
-		var/ki = round(kc.len / 2) + 1
-		kc[++kc.len] = "[pre][ki]p"
-		kc[++kc.len] = "[pre][ki]l"
-	if(!stc) stc = list()
-	for(var/i = 1 to segs.len)
-		var/list/g = segs[i]
-		var/fi = EFXOWakeFrame(tbl, life40, n, g[1], v)
-		if(fi < 0) continue
-		while(stc.len < g[5] + 1)
-			stc[++stc.len] = list()
-		var/list/sp = stc[g[5] + 1]
-		while(sp.len < 2 * (fi + 1))
-			var/fj = round(sp.len / 2)
-			sp[++sp.len] = "[g[5]]_[fj]_0"
-			sp[++sp.len] = "[g[5]]_[fj]_1"
-		S.Rec(out, kc[2 * i - 1], kp, ik, sp[2 * fi + 1], g[2], g[3], g[4], 1, 1, 1, null, lay)
-		S.Rec(out, kc[2 * i], kl, ik, sp[2 * fi + 2], g[2], g[3], g[4], 1, 1, 1, lm, 0)
 
 /datum/energyfx_orbwake/proc/Alive(v)
 	for(var/list/g in segs)
@@ -1020,29 +984,8 @@ proc/EFXODir8(ang)
 		var/dy = G.U(-30, 30)
 		var/tw = G.U(9, 16)
 		parts[++parts.len] = list(t0 + tj, x + cos(ad) * r0 * rx, y + sin(ad) * r0 * ry, cos(ad) * sp, sin(ad) * sp, life, sc, spin, rot, cell, dx, dy, tw, "[cell]")
-
-/datum/energyfx_orbsparkles/var/list/kc
-/datum/energyfx_orbsparkles/var/kpre
-
-/datum/energyfx_orbsparkles/proc/Sprites(datum/energyfx_orbs/S, list/out, t, pre, kind, list/lm)
-	if(!kc || kpre != pre)
-		kc = list()
-		kpre = pre
-	while(kc.len < parts.len)
-		var/kn = kc.len + 1
-		kc += "[pre][kn]"
-	for(var/i = 1 to parts.len)
-		var/list/p = parts[i]
-		var/age = t - p[1]
-		if(age < 0 || age >= p[6]) continue
-		var/q = age / p[6]
-		var/kk = age * (1 - 0.75 * min(1, age / p[6]))
-		var/x = p[2] + p[4] * kk + 0.5 * p[11] * age * age
-		var/y = p[3] + p[5] * kk + 0.5 * p[12] * age * age
-		var/tw = 0.75 + 0.25 * sin((6.283185307 * p[13] * age + p[10]) * 57.29577951)
-		var/al = min(1, age / 0.03) * (1 - EFXOSstep(0.55, 1, q)) * tw
-		var/sc = p[7] * (1 - 0.4 * q)
-		S.Rec(out, kc[i], kind, ik, p[14], x, y, p[9] + p[8] * age, sc, sc, al, lm, 0)
+	if(!cfx_pend) cfx_pend = list()
+	cfx_pend[++cfx_pend.len] = list(t0, x, y, n)
 
 /datum/energyfx_orbsparkles/proc/Alive(t)
 	for(var/list/p in parts)
@@ -1117,7 +1060,6 @@ proc/EFXODir8(ang)
 	W.n = EFXO_SB_WAKE_F
 	W.life40 = EFXO_SB_WAKE_LIFE40
 	W.ik = "SpiritWake"
-	W.tbl = EFXO_SB_WAKE_TBL
 	O.vars_["wake"] = W
 	var/datum/energyfx_orbsparkles/K = new
 	K.ik = "SpiritSparkle"
@@ -1472,6 +1414,7 @@ proc/EFXOTvGtMinus(v, k, c)
 	S.Rec(out, "[pre]sl", lkind, ground_ik, "scorch_[si]_1", x, y, 0, dsc, dsc, 1, LMS2(), 0)
 
 /datum/energyfx_orbblast3/proc/Particles(datum/energyfx_orbs/S, list/out, list/smoke_out, t, pre, lkind = "XL", skind = "SM")
+	if(EFXOClientFX(S)) return ClientParticles(S, smoke_out, t, lkind, skind)
 	var/age0 = t - kh * EFXO_TICK
 	if(age0 < 0) return
 	for(var/i = 1 to sparks.len)
@@ -1533,16 +1476,6 @@ proc/EFXOTvGtMinus(v, k, c)
 		var/wd = G.U(0.45, 0.8)
 		parts[++parts.len] = list(t0 + tj, a * 57.29577951, r0, life, ln, wd)
 
-/datum/energyfx_orbconverge/proc/Sprites(datum/energyfx_orbs/S, list/out, t, cx, cy, r_surf, pre, kind, list/lm)
-	for(var/i = 1 to parts.len)
-		var/list/p = parts[i]
-		var/age = t - p[1]
-		if(age < 0 || age >= p[4]) continue
-		var/q = age / p[4]
-		var/r = p[3] + (r_surf - p[3]) * (q * q)
-		var/al = min(1, age / 0.04) * (1 - EFXOSstep(0.75, 1, q))
-		S.Rec(out, "[pre][i]", kind, ik, "x", cx + cos(p[2]) * r, cy + sin(p[2]) * r, p[2] + 180, p[5] * (0.6 + 0.8 * q), p[6], al, lm, 0)
-
 /datum/energyfx_orbconverge/proc/Alive(t)
 	for(var/list/p in parts)
 		if(t - p[1] < p[4]) return 1
@@ -1597,7 +1530,6 @@ proc/EFXOArcs(datum/energyfx_orbs/S, list/out, datum/bfx_rng/G, x, y, r, pre, ki
 	wake.n = EFXO_BB_WAKE_F
 	wake.life40 = EFXO_BB_WAKE_LIFE40
 	wake.ik = "BigBangWake"
-	wake.tbl = EFXO_BB_WAKE_TBL
 
 /datum/energyfx_orbs/bigbang/AddShot(obj/Skills/Projectile/_Projectile/P, datum/energyfx_row/R)
 	var/datum/energyfx_orbshot/O = ..()
@@ -1821,7 +1753,6 @@ proc/EFXOArcs(datum/energyfx_orbs/S, list/out, datum/bfx_rng/G, x, y, r, pre, ki
 	wake.n = EFXO_SGM_WAKE_F
 	wake.life40 = EFXO_SGM_WAKE_LIFE40
 	wake.ik = "SGMWake"
-	wake.tbl = EFXO_SGM_WAKE_TBL
 
 /datum/energyfx_orbs/sgm/Scale(datum/energyfx_orbshot/O, t)
 	return 0.3 + 0.7 * EFXOEaseOut(max(0, (t - O.k_spawn * EFXO_TICK) / 0.1))
@@ -1916,7 +1847,6 @@ proc/EFXOH20(v)
 	wake.n = EFXO_OM_WAKE_F
 	wake.life40 = EFXO_OM_WAKE_LIFE40
 	wake.ik = "OmegaWake"
-	wake.tbl = EFXO_OM_WAKE_TBL
 
 /datum/energyfx_orbs/omega/AddShot(obj/Skills/Projectile/_Projectile/P, datum/energyfx_row/R)
 	var/datum/energyfx_orbshot/O = ..()
@@ -2157,7 +2087,6 @@ proc/EFXOCeil40(k)
 	W.n = EFXO_JT_WAKE_F
 	W.life40 = EFXO_JT_WAKE_LIFE40
 	W.ik = "JechtWake"
-	W.tbl = EFXO_JT_WAKE_TBL
 	O.vars_["wake"] = W
 	var/datum/energyfx_orbsparkles/K = new
 	K.ik = "JechtStars"
@@ -2188,8 +2117,8 @@ proc/EFXOCeil40(k)
 	if(!a || !b) return
 	var/mob/T = P.Homing
 	if(T.proj_immune_until > world.time + 2 * world.tick_lag || T.Airborne) return
-	var/tcx = (T.x - 1) * 32 + T.step_x + 16
-	var/tcy = (T.y - 1) * 32 + T.step_y + 16
+	var/tcx = (T.x - 1) * world.icon_size + T.step_x + 16
+	var/tcy = (T.y - 1) * world.icon_size + T.step_y + 16
 	var/d1 = EFXOHyp(a[1] + (a[1] - b[1]) - tcx, a[2] + (a[2] - b[2]) - tcy)
 	var/d2 = EFXOHyp(a[1] + 2 * (a[1] - b[1]) - tcx, a[2] + 2 * (a[2] - b[2]) - tcy)
 	if(d2 <= 16 && d1 > 16)
@@ -2256,8 +2185,8 @@ proc/EFXOCeil40(k)
 		var/big = (n <= B.len) ? B[n] : 0
 		var/h = HeadT(O, kh * EFXO_TICK)
 		var/list/pb = O.DrawnAt(2 * kh)
-		var/tcx = (T && T.loc) ? (T.x - 1) * 32 + T:step_x + 16 : (pb ? pb[1] : 0)
-		var/tcy = (T && T.loc) ? (T.y - 1) * 32 + T:step_y + 16 : (pb ? pb[2] : 0)
+		var/tcx = (T && T.loc) ? (T.x - 1) * world.icon_size + T:step_x + 16 : (pb ? pb[1] : 0)
+		var/tcy = (T && T.loc) ? (T.y - 1) * world.icon_size + T:step_y + 16 : (pb ? pb[2] : 0)
 		var/hx = tcx - 9 * cos(h)
 		var/hy = tcy - 9 * sin(h)
 		var/datum/energyfx_orbstar4/S4 = new(Stream("st4h[O.idx]_[H.len]"), hx, hy, big ? 0.7 : 0.36, EFXO_SB_RAYS_OX)
@@ -2487,24 +2416,6 @@ proc/EFXOCoolK(al)
 		var/sc = G.U(0.35, 0.75)
 		parts[++parts.len] = list(t0 + tj, cx + nx * r0, cy + ny * r0, u, s, dx * v, dy * v, life, seq, sc)
 
-/datum/energyfx_orbsparks3d/proc/Sprites(datum/energyfx_orbs/S, list/back, list/front, tv, pre, list/edge, list/lc, list/lcore)
-	for(var/i = 1 to parts.len)
-		var/list/p = parts[i]
-		var/age = tv - p[1]
-		if(age < 0 || age >= p[8]) continue
-		var/q = age / p[8]
-		var/k = age * (1 - 0.9 * age)
-		var/x = p[2] + p[6] * k
-		var/y = p[3] + p[7] * k
-		var/ang = (p[5] > 0.001) ? EFXOAtan2(p[7], p[6]) : 0
-		var/sx = p[10] * (0.3 + 0.7 * p[5]) * (1 - 0.35 * EFXOSstep(0.55, 1, q))
-		var/al = min(1, age / 0.025) * (1 - EFXOSstep(0.7, 1, q))
-		var/isfront = p[4] >= -0.2
-		var/lal = al * (isfront ? 1 : 0.6)
-		var/list/out = isfront ? front : back
-		S.Rec(out, "[pre]p[i]", isfront ? "WP" : "UP", "DeathBallSpark", "[p[9]]_0", x, y, ang, sx, 1, al, EFXOPaintK(EFXOCoolK(al), edge), isfront ? 5.3 : 4.7)
-		S.Rec(out, "[pre]l[i]", isfront ? "WL" : "UL", "DeathBallSpark", "[p[9]]_1", x, y, ang, sx, 1, lal, EFXOLightK(EFXOCoolK(lal), lc, lcore), 0)
-
 /datum/energyfx_orbsparks3d/proc/Alive(tv)
 	for(var/list/p in parts)
 		if(tv - p[1] < p[8]) return 1
@@ -2523,13 +2434,6 @@ proc/EFXOCoolK(al)
 		var/sc = G.U(0.95, 1.4) * Rad / 62
 		var/flip = (G.R() < 0.5) ? 1 : -1
 		items[++items.len] = list(k0, cx + cos(a) * r, cy + sin(a) * r, tang, life, seq, sc, flip)
-
-/datum/energyfx_orbbolts/proc/Sprites(datum/energyfx_orbs/S, list/out, v, pre, list/lc, list/lcore)
-	for(var/i = 1 to items.len)
-		var/list/b = items[i]
-		if(EFXOTvLt(v, b[1]) || !EFXOAgeF(v, b[1], "lt", b[5])) continue
-		S.Rec(out, "[pre]p[i]", "WP", "DeathBallFork", "[b[6]]_0", b[2], b[3], b[4], b[7], b[7] * b[8], 1, null, 5.6)
-		S.Rec(out, "[pre]l[i]", "WL", "DeathBallFork", "[b[6]]_1", b[2], b[3], b[4], b[7], b[7] * b[8], 1, EFXOLightK(1, lc, lcore), 0)
 
 /datum/energyfx_orbbolts/proc/Alive(tv)
 	for(var/list/b in items)
@@ -2620,7 +2524,7 @@ proc/EFXOCoolK(al)
 	blast.smoke_ik = "B3SmokeDB"
 	OnBoom()
 
-/datum/energyfx_orbs/deathball/TickWork(k)
+/datum/energyfx_orbs/deathball/proc/EmitTick(k)
 	var/datum/energyfx_orbshot/O = Shot()
 	if(!O || !Anchor(O)) return
 	Boom(O)
@@ -2707,14 +2611,6 @@ proc/EFXOCoolK(al)
 		var/list/sm = list()
 		blast.Particles(src, list(), sm, t, "b", "ZL", "YP")
 		out += sm
-	var/sparks_on = EFXOTvGe(v, O.k_spawn) && (isnull(kb) || EFXOAgeM(v, kb, "lt", 0.6))
-	if(sparks_on)
-		var/list/back = list()
-		var/list/front = list()
-		sparks.Sprites(src, back, front, tv, "s", EFXO_DB_FX_EDGE, EFXO_DB_FX_LC, EFXO_DB_FX_LCORE)
-		bolts.Sprites(src, front, v, "f", EFXO_DB_FX_LC, EFXO_DB_FX_LCORE)
-		out += back
-		out += front
 	if(blast)
 		blast.Body(src, out, d, "b")
 		blast.Particles(src, out, null, t, "b", "ZL", "YP")
@@ -2833,8 +2729,8 @@ proc/EFXORampAdd(I, list/pal)
 	var/mob/T = P.Homing
 	if(T.proj_immune_until > world.time + 2 * world.tick_lag || T.Airborne || !T.density) return
 	var/list/B = BodyInkRectL(BodyInkProbe(T))
-	var/fl = 1 + (P.x - 1) * 32 + P.step_x + 16 + P.vhb_ox - P.vhb_w / 2
-	var/fb = 1 + (P.y - 1) * 32 + P.step_y + 16 + P.vhb_oy - P.vhb_h / 2
+	var/fl = 1 + (P.x - 1) * world.icon_size + P.step_x + 16 + P.vhb_ox - P.vhb_w / 2
+	var/fb = 1 + (P.y - 1) * world.icon_size + P.step_y + 16 + P.vhb_oy - P.vhb_h / 2
 	var/vx = a[1] - b[1]
 	var/vy = a[2] - b[2]
 	var/ns = max(1, P.pm_substep)
@@ -2897,18 +2793,8 @@ proc/EFXOE4Mats(key, list/pal)
 		var/spin = G.U(-600, 600)
 		var/cell = G.RandRange(ncell)
 		parts[++parts.len] = list(t0 + tj, x + cos(a0) * Rh * 0.8, y + sin(a0) * Rh * 0.8, cos(back) * v, sin(back) * v, life, sc, rot, spin, cell)
-
-/datum/energyfx_orbsputter/proc/Sprites(datum/energyfx_orbs/S, list/out, t, pre, kind, list/lm)
-	for(var/i = 1 to parts.len)
-		var/list/p = parts[i]
-		var/age = t - p[1]
-		if(age < 0 || age >= p[6]) continue
-		var/q = age / p[6]
-		var/x = p[2] + p[4] * age * (1 - 0.5 * q)
-		var/y = p[3] + p[5] * age * (1 - 0.5 * q)
-		var/al = min(1, age / 0.02) * (1 - EFXOSstep(0.5, 1, q))
-		var/sc = p[7] * (1 - 0.5 * q)
-		S.Rec(out, "[pre][i]", kind, ik, "[p[10]]", x, y, p[8] + p[9] * age, sc, sc, al, lm, 0)
+	if(!cfx_pend) cfx_pend = list()
+	cfx_pend[++cfx_pend.len] = list(t0, x, y, heading, n, Rh)
 
 /datum/energyfx_orbsputter/proc/Alive(t)
 	for(var/list/p in parts)
@@ -2937,7 +2823,6 @@ proc/EFXOE4Mats(key, list/pal)
 	wake.n = EFXO_TB_WAKE_F
 	wake.life40 = EFXO_TB_WAKE_LIFE40
 	wake.ik = "TrackWake"
-	wake.tbl = EFXO_TB_WAKE_TBL
 	sput = new
 	sput.ncell = EFXO_TB_NCELL
 
@@ -3108,7 +2993,6 @@ proc/EFXONovaBolts(datum/energyfx_orbs/S, list/out, datum/bfx_rng/G, x, y, sc, R
 	wake.n = EFXO_DN_WAKE_F
 	wake.life40 = EFXO_DN_WAKE_LIFE40
 	wake.ik = "NovaWake"
-	wake.tbl = EFXO_DN_WAKE_TBL
 
 /datum/energyfx_orbs/nova/PreBoom()
 	b_dome = "B3E4_32DN"
@@ -3244,15 +3128,7 @@ proc/EFXOFree(obj/energyfx/O)
 		var/sc = G.U(0.35, 0.75)
 		var/ang = 90 + G.U(-6, 6)
 		parts[++parts.len] = list(t0 + tj, x + dx, y + dy, vx, vy, life, sc, ang)
-
-/datum/energyfx_orbembers/proc/Sprites(datum/energyfx_orbs/S, list/out, t, pre, kind, list/lm)
-	for(var/i = 1 to parts.len)
-		var/list/p = parts[i]
-		var/age = t - p[1]
-		if(age < 0 || age >= p[6]) continue
-		var/q = age / p[6]
-		var/al = min(1, age / 0.04) * (1 - EFXOSstep(0.5, 1, q))
-		S.Rec(out, "[pre][i]", kind, ik, "x", p[2] + p[4] * age, p[3] + p[5] * age * (1 - 0.35 * q), p[8] - 90, p[7], p[7] * (1 + 0.6 * (1 - q)), al, lm, 0)
+	if(!cfx_xy) cfx_xy = list(x, y)
 
 /datum/energyfx_orbembers/proc/Alive(t)
 	for(var/list/p in parts)
@@ -3488,8 +3364,8 @@ proc/EFXOFMod(x, m)
 	bx = round(mx, 1)
 	by = round(my, 1)
 	if(struck)
-		var/tcx = (struck.x - 1) * 32 + struck.step_x + 16
-		var/tcy = (struck.y - 1) * 32 + struck.step_y + 16
+		var/tcx = (struck.x - 1) * world.icon_size + struck.step_x + 16
+		var/tcy = (struck.y - 1) * world.icon_size + struck.step_y + 16
 		bdir = EFXODir8(EFXOAtan2(my - tcy, mx - tcx))
 	blast = new(Stream("b3"), b_re, bx, by, kb, null, b_dome, b_ground, lm, EFXO_LM_SCORCH)
 	blast.e4 = b_dome
@@ -3626,7 +3502,6 @@ proc/EFXOHeatDark(datum/energyfx_orbcolors/C)
 	wake.n = EFXO_CO_WAKE_F
 	wake.life40 = EFXO_CO_WAKE_LIFE40
 	wake.ik = "CatacWake"
-	wake.tbl = EFXO_CO_WAKE_TBL
 
 /datum/energyfx_orbs/catac/Accepts(obj/Skills/Projectile/_Projectile/P, datum/energyfx_row/R)
 	if(!R.extra["bit"] || P.Owner != caster || !carrier) return 0
@@ -4067,8 +3942,8 @@ proc/EFXOHeatDark(datum/energyfx_orbcolors/C)
 	by = round(p[2], 1)
 	hd = SunHeadV(O, round(2 * ke, 1))
 	if(struck)
-		var/tcx = (struck.x - 1) * 32 + struck.step_x + 16
-		var/tcy = (struck.y - 1) * 32 + struck.step_y + 16
+		var/tcx = (struck.x - 1) * world.icon_size + struck.step_x + 16
+		var/tcy = (struck.y - 1) * world.icon_size + struck.step_y + 16
 		bdir = EFXODir8(EFXOAtan2(by - tcy, bx - tcx))
 	blast = new(Stream("b3"), b_re, bx, by, kb, b_g0, b_dome, b_ground, lm, EFXO_LM_SCORCH)
 	pre_q = null
@@ -4092,8 +3967,8 @@ proc/EFXOHeatDark(datum/energyfx_orbcolors/C)
 		if(s[1] == k) return
 	var/list/c = O.Center()
 	if(!c) return
-	var/px = (other.x - 1) * 32 + other.step_x + 16 + other.vhb_ax
-	var/py = (other.y - 1) * 32 + other.step_y + 16 + other.vhb_ay
+	var/px = (other.x - 1) * world.icon_size + other.step_x + 16 + other.vhb_ax
+	var/py = (other.y - 1) * world.icon_size + other.step_y + 16 + other.vhb_ay
 	var/th = (abs(px - c[1]) + abs(py - c[2]) > 0.001) ? EFXOAtan2(py - c[2], px - c[1]) : 0
 	strikes[++strikes.len] = list(k, th)
 	if(parity) OL("E [O.idx] strike [k] [EnergyFXOrbN(th)]")
@@ -4102,7 +3977,7 @@ proc/EFXOHeatDark(datum/energyfx_orbcolors/C)
 	if(!counter || blast) return 0
 	var/k = Now()
 	var/list/c = O.Center()
-	var/list/pc = list((counter.x - 1) * 32 + counter.step_x + 16 + counter.vhb_ax, (counter.y - 1) * 32 + counter.step_y + 16 + counter.vhb_ay)
+	var/list/pc = list((counter.x - 1) * world.icon_size + counter.step_x + 16 + counter.vhb_ax, (counter.y - 1) * world.icon_size + counter.step_y + 16 + counter.vhb_ay)
 	if(!c) return 0
 	var/datum/energyfx_orbcounter/E = new
 	E.idx = counters.len + 1
@@ -4362,7 +4237,7 @@ proc/EFXOE4Set(re)
 	var/rs = EFXOE4Set(Re)
 	var/ek = (rs == 48) ? "B3E4_48TB" : "B3E4_[rs]G"
 	var/gk = "B3Ground[rs]"
-	blast = new(Stream("b3"), Re, (T.x - 1) * 32 + 16 + px, (T.y - 1) * 32 + 16 + py, kb, null, ek, EnergyFXBurstArt(gk), cols.LM("hl"), EFXO_LM_SCORCH)
+	blast = new(Stream("b3"), Re, (T.x - 1) * world.icon_size + 16 + px, (T.y - 1) * world.icon_size + 16 + py, kb, null, ek, EnergyFXBurstArt(gk), cols.LM("hl"), EFXO_LM_SCORCH)
 	blast.e4 = EnergyFXBurstArt(ek)
 	blast.e4m = EFXOE4Mats(ek, cols.pal)
 	blast.flash_ik = EnergyFXBurstArt("B3Flash")
@@ -4472,7 +4347,7 @@ proc/EFXOGk(age, a, b, c)
 
 /datum/energyfx_orbs/proc/Glow(list/out, key, x, y, r, strength, list/col)
 	if(strength <= 0.002 || !col || !EFXOGlowOK()) return
-	var/turf/T = locate(floor(x / 32) + 1, floor(y / 32) + 1, zz)
+	var/turf/T = locate(floor(x / world.icon_size) + 1, floor(y / world.icon_size) + 1, zz)
 	if(!T) return
 	var/list/amb = LightAmbientRGB(T)
 	var/ceil = LightPaintCeiling(amb)
@@ -4527,7 +4402,7 @@ proc/EFXOGk(age, a, b, c)
 			var/list/e = O.hits[i]
 			var/mob/T = e[2]
 			if(!ismob(T)) continue
-			Glow(out, "h[O.idx]_[i]", (T.x - 1) * 32 + T.step_x + 16 - 9, (T.y - 1) * 32 + T.step_y + 16, 56, 0.6 * EFXOGk((v - 2 * e[1]) / EFXO_FPS, 0.08, 0.25, 0.075), EFXO_JT_TL)
+			Glow(out, "h[O.idx]_[i]", (T.x - 1) * world.icon_size + T.step_x + 16 - 9, (T.y - 1) * world.icon_size + T.step_y + 16, 56, 0.6 * EFXOGk((v - 2 * e[1]) / EFXO_FPS, 0.08, 0.25, 0.075), EFXO_JT_TL)
 
 /datum/energyfx_orbs/bigbang/var/glow_key = "bp"
 /datum/energyfx_orbs/bigbang/var/glow_dy = -8

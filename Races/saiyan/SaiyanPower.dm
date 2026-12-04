@@ -20,7 +20,7 @@
         var/mag = passive_handler.Get("MagnifiedSSJ[typeSSJ]");
         . = passive_handler.Get("SaiyanPower[typeSSJ]");
 
-        if(typeSSJ==1) . *= (race.transformations[1].mastery/100)//unique to SSJ1
+        if(typeSSJ==1 && length(race.transformations)) . *= (race.transformations[1].mastery/100)//unique to SSJ1
 
         if(mag) . += mag;
     getSSJ1Power()

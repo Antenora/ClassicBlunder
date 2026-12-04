@@ -27,6 +27,7 @@ mob/var/tmp/GargantaCrossing = 0
 	layer = 2.5
 	pixel_x = 0
 	pixel_y = 0
+	Lifetime = -1
 	var/tmp/obj/GargantaAnchor/target
 	var/tmp/mob/opener
 

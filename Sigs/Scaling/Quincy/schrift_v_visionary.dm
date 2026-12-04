@@ -61,8 +61,8 @@ var/list/VisionaryStrikeCache
 	proc/CardLoc(i, n)
 		var/total = n * src.card_w + (n - 1) * src.card_gap
 		var/dx = src.card_nudge - round(total / 2) + (i - 1) * (src.card_w + src.card_gap)
-		var/rows = -round(-(src.card_top + src.card_h) / 32)
-		var/dy = rows * 32 - src.card_top - src.card_h
+		var/rows = -round(-(src.card_top + src.card_h) / world.icon_size)
+		var/dy = rows * world.icon_size - src.card_top - src.card_h
 		return "CENTER:[dx],TOP-[rows - 1]:[dy]"
 
 	proc/CardFrame(f)
@@ -217,6 +217,7 @@ var/list/VisionaryStrikeCache
 		cards += c
 	src.VisionaryCards = cards
 	src.client.screen += cards
+	src.client.GameUIHudMeters()
 	VisionaryFlip(deal)
 	VisionaryExpire(deal)
 	return deal
@@ -243,6 +244,8 @@ var/list/VisionaryStrikeCache
 	var/list/L = src.VisionaryCards
 	src.VisionaryCards = null
 	src.VisionaryDealLive = 0
+	if(src.client)
+		src.client.GameUIHudMeters()
 	if(!L || !L.len)
 		return
 	var/ticks = 1

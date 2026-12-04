@@ -247,10 +247,10 @@ mob/proc/ApplyIrooni(mob/target, obj/Skills/Irooni/skill)
 	ind.icon_state = "red"
 	var/icon/I = icon(target.icon, target.icon_state, target.dir)
 	var/h = I.Height()
-	if(!h) h = world.icon_size
+	if(!h) h = 32
 	var/w = I.Width()
 	ind.pixel_y = h
-	ind.pixel_x = (w - world.icon_size) / 2
+	ind.pixel_x = (w - 32) / 2
 	target.vis_contents += ind
 	target.IroniIndicator = ind
 	spawn() target.IrooniLoop(src, skill)
@@ -464,13 +464,13 @@ mob/Players/proc/KageoniEnterShadow(obj/Effects/Shadowbringer_Shadow/shadow)
 mob/Players/proc/KageoniSinkAnimation()
 	KageoniSavedPixelY = pixel_y
 	KageoniSavedAlpha = alpha
-	animate(src, pixel_y = pixel_y - world.icon_size, alpha = 0, time = 7, easing = SINE_EASING)
+	animate(src, pixel_y = pixel_y - 32, alpha = 0, time = 7, easing = SINE_EASING)
 	sleep(7)
 
 mob/Players/proc/KageoniRise()
 	invisibility = 0
 	var/restoreAlpha = KageoniSavedAlpha ? KageoniSavedAlpha : 255
-	pixel_y = KageoniSavedPixelY - world.icon_size
+	pixel_y = KageoniSavedPixelY - 32
 	alpha = 0
 	animate(src, pixel_y = KageoniSavedPixelY, alpha = restoreAlpha, time = 9, easing = SINE_EASING)
 	sleep(9)

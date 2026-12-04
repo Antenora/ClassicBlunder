@@ -530,8 +530,8 @@ client/DeviceDropTarget(atom/over, obj/Items/I)
 	var/tmp/mech_watching = 0
 
 	ApplyPixelBounds()
-		bound_width = 32
-		bound_height = 32
+		bound_width = world.icon_size
+		bound_height = world.icon_size
 		bound_x = 0
 		bound_y = 0
 

@@ -60,10 +60,10 @@
 	while(live && C.live && C.hand)
 		var/list/p = OugiChargePoint(C)
 		if(p)
-			OugiScenePlace(C.hand, p[1], p[2], world.icon_size, world.icon_size)
+			OugiScenePlace(C.hand, p[1], p[2], 32, 32)
 			if(C.core)
-				var/icon/I = icon(C.core_icon)
-				OugiScenePlace(C.core, p[1], p[2], I.Width(), I.Height())
+				var/list/cs = OugiIconSize(C.core_icon)
+				OugiScenePlace(C.core, p[1], p[2], cs[1], cs[2])
 		sleep(world.tick_lag)
 
 /datum/ougi_scene/proc/OpCharge(list/a)
@@ -88,17 +88,17 @@
 		var/list/p = OugiChargePoint(C)
 		if(!p) return
 		C.hand = new
-		if(!OugiScenePlace(C.hand, p[1], p[2], world.icon_size, world.icon_size))
+		if(!OugiScenePlace(C.hand, p[1], p[2], 32, 32))
 			del C.hand
 			return
 		temp_atoms += C.hand
 		var/ramp = Ds(ArgNum(a, "time", 10))
 		C.streaks = EnergyFXStreaksOn(C.hand, C.colors, ramp, 0)
-		var/k = C.radius / (world.icon_size / 2)
+		var/k = C.radius / 16
 		var/reach_k = 1
 		var/reach = ArgNum(a, "reach", 0)
 		if(reach > 0) reach_k = clamp(reach, OUGI_CHARGE_REACH_MIN, OUGI_CHARGE_REACH_MAX) / OUGI_CHARGE_REACH_BASE
-		C.comets = EFX92CometStart(C.hand, C.colors, ramp, "over", 0, list(0, 0, k, k, 0, world.icon_size, world.icon_size), reach_k, sqrt(reach_k))
+		C.comets = EFX92CometStart(C.hand, C.colors, ramp, "over", 0, list(0, 0, k, k, 0, 32, 32), reach_k, sqrt(reach_k))
 		OugiChargeFollow(C)
 		return
 	if(!C) return
@@ -132,7 +132,7 @@
 	if(C.core || !C.core_icon) return
 	var/list/p = OugiChargePoint(C)
 	if(!p) return
-	var/icon/I = icon(C.core_icon)
+	var/list/cs = OugiIconSize(C.core_icon)
 	var/obj/Effects/OugiFX/scene_piece/O = new
 	O.icon = C.core_icon
 	O.icon_state = C.core_state
@@ -141,7 +141,7 @@
 	if(C.core_tint)
 		var/list/tm = EFX92CometTint(C.colors)
 		O.color = tm[2]
-	if(!OugiScenePlace(O, p[1], p[2], I.Width(), I.Height()))
+	if(!OugiScenePlace(O, p[1], p[2], cs[1], cs[2]))
 		del O
 		return
 	temp_atoms += O

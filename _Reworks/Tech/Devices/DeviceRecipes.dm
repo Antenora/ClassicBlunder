@@ -3,7 +3,7 @@ var/_dev_audit_boot = DeviceAuditBoot()
 proc/DeviceAuditBoot()
 	spawn(0)
 		if(TECH_AUDIT_EXCLUDE)
-			TECH_AUDIT_EXCLUDE[/obj/Items/Tech/Emitter] = "abstract parent of the five emitters, brief 20"
+			TECH_AUDIT_EXCLUDE[/obj/Items/Tech/Emitter] = "abstract parent of the five emitters"
 	return 1
 
 /datum/craft_recipe/lifecraft/tech/handheld/alarm

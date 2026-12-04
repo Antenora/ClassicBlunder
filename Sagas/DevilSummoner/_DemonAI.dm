@@ -114,7 +114,8 @@
 			var/d = get_dist(src, target)
 			if(d > 1)
 				var/old_loc = src.loc
-				step_to(src, target, 1)
+				if(RouteStep(target, 1) < 0)
+					step_to(src, target, 1)
 				// If step_to put us on target tile, undo
 				if(src.loc == target.loc)
 					src.loc = old_loc
@@ -134,7 +135,8 @@
 		if(get_dist(src, ai_owner) >= 3)
 			if(ai_owner.z != src.z)
 				loc = locate(ai_owner.x, ai_owner.y, ai_owner.z)
-			step_to(src, ai_owner, 1)
+			if(RouteStep(ai_owner, 1) < 0)
+				step_to(src, ai_owner, 1)
 			if(loc == ai_owner.loc) step_away(src, ai_owner)
 
 	proc/DemonMeleeAttack(mob/target)

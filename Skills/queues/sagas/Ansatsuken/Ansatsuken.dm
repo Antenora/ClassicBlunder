@@ -33,6 +33,10 @@ obj
 					DamageMult = damage
 					HitMessage = hitMessage
 					Cooldown = cooldown
+				Use(mob/user, noGCD = FALSE)
+					resetVars()
+					activate(user)
+					return ..()
 				verb/Shoryuken()
 					set category="Skills"
 					resetVars()
@@ -50,6 +54,8 @@ obj
 				ManaCost = 25
 				HitMessage = "unleashes the power of the Dragon with an overpowering uppercut!"
 				proc/activate(mob/p)
+					Shattering = initial(Shattering)
+					GoshoryukenEffect = initial(GoshoryukenEffect)
 					var/sagaLevel = p.SagaLevel
 					if(p.AnsatsukenPath == "Shoryuken")
 						DamageMult = 6 + (4*sagaLevel)
@@ -60,6 +66,10 @@ obj
 					if(p.AnsatsukenAscension=="Satsui")
 						Shattering *= 2
 						GoshoryukenEffect=1
+
+				Use(mob/user, noGCD = FALSE)
+					activate(user)
+					return ..()
 
 				verb/EX_Shoryuken()
 					set category="Skills"
@@ -79,6 +89,10 @@ obj
 				Duration=10
 				Rapid=1
 				HitStep=/obj/Skills/Queue/Shinryureppa_chain
+				Use(mob/user, noGCD = FALSE)
+					if(user.ManaAmount == 0)
+						return 0
+					return ..()
 				verb/Shinryureppa()
 					set category="Skills"
 					if(usr.ManaAmount == 0) // just in case ?

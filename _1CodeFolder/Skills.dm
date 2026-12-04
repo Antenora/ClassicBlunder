@@ -1099,6 +1099,7 @@ obj/Turfs/Click(obj/Turfs/T)
 
 
 turf/Click(turf/T)
+	LoadQuietMove(usr)
 
 	if(usr.Admin >= 4 && usr.AdminOverwatchActive)
 		usr.loc = src

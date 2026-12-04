@@ -146,7 +146,7 @@ proc/EnergyFXFeintRun(datum/beamfx/feint/F)
 	var/datum/energyfx_colors/C = EnergyFXSkillColors(src, R)
 	beamfx_seed++
 	var/seed = (round(world.time, 1) * 7 + beamfx_seed * 131) % 30000
-	var/datum/beamfx/feint/F = new(BeamFXDirText(p.dir), (T.x - 1) * 32 + 16 + p.step_x, (T.y - 1) * 32 + 16 + p.step_y, T.z, 1, seed, C, null, null)
+	var/datum/beamfx/feint/F = new(BeamFXDirText(p.dir), (T.x - 1) * world.icon_size + 16 + p.step_x, (T.y - 1) * world.icon_size + 16 + p.step_y, T.z, 1, seed, C, null, null)
 	F.fx_row = R
 	F.owner = p
 	F.caster_mob = p

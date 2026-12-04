@@ -170,20 +170,11 @@ proc/EFXBMod(a, b)
 	var/list/bshots = list()
 	var/datum/energyfx_blastcolors/cols
 	var/setname
-	var/replay = 0
-	var/list/rdata
-	var/mob/target
 	var/caster_dir = EAST
-	var/list/tgt_off
-	var/list/cdir_at
 	var/list/sparks
 	var/list/bigs
 	var/list/erupt
 	var/vs = 0
-	var/pb = 0
-
-/datum/energyfx_blasts/Q(fi)
-	return fi
 
 /datum/energyfx_blasts/proc/RowOf(datum/energyfx_row/R)
 	return EFXB_ROWS[R.extra["row"]]
@@ -197,7 +188,6 @@ proc/EFXBMod(a, b)
 	..()
 	SetupColors(R)
 	caster_dir = P.Owner ? P.Owner.dir : EAST
-	if(hascall(src, "PBOn")) pb = call(src, "PBOn")(R)
 
 /datum/energyfx_blasts/proc/InitCharge(mob/M, obj/Skills/Z, datum/energyfx_row/R, datum/energyfx_look/L)
 	look = L
@@ -210,7 +200,6 @@ proc/EFXBMod(a, b)
 	parity = glob && glob.ENERGYFX_ORB_LOG
 	SetupColors(R)
 	caster_dir = M.dir
-	if(hascall(src, "PBOn")) pb = call(src, "PBOn")(R)
 	if(parity) OL("G [energyfx_orb_log_tag] [R.extra["kind"]] [K0]")
 
 /datum/energyfx_blasts/proc/T(k)
@@ -688,7 +677,8 @@ proc/EFXBMod(a, b)
 			if(isnull(sh.t_hit) || tw <= sh.t_hit + 0.0000001) tw = t
 			var/aw = tw - o["t0"]
 			if(!isnull(sh.t_hit) && tw > sh.t_hit + 0.0000001) aw += sh.R("drain_k", 1.5) * (tw - sh.t_hit)
-			if(aw >= o["life"] - 0.0000001 || aw < 0) return 1
+			if(aw < 0) return 1
+			if(aw >= o["life"] - 0.0000001) return 0
 			i = min(nw - 1, EFXBIntT(aw / o["life"] * (nw - 1)))
 		else
 			i = min(nw - 1, sh.Tie("wk[o["id"]]", v, EFXORoundHalfEven(age / o["life"] * (nw - 1))))
@@ -915,7 +905,7 @@ proc/EFXBMod(a, b)
 /datum/energyfx_blasts/var/list/spk_live
 
 /datum/energyfx_blasts/proc/Specks(datum/energyfx_blastshot/sh, kind, t, list/P, n, ang)
-	if(replay || !P || n <= 0) return
+	if(!P || n <= 0) return
 	if(!spk_q) spk_q = list()
 	spk_q[++spk_q.len] = list(t, P[1], P[2], n)
 
@@ -969,12 +959,7 @@ proc/EFXBMod(a, b)
 			keep[++keep.len] = e
 		spk_live = keep
 
-/datum/energyfx_blasts/DrawTick(k)
-	if(pb) return call(src, "PBTick")(k)
-	return ..()
-
 /datum/energyfx_blasts/Cleanup()
-	if(pb) call(src, "PBCleanup")()
 	for(var/list/e in spk_live)
 		var/obj/energyfx/emit/O = e[1]
 		O.particles = null
@@ -998,18 +983,6 @@ proc/EFXBLayerRank(layer)
 
 /datum/energyfx_blasts/proc/LayM(layer, datum/energyfx_blastshot/sh)
 	return EFXBLayerRank(layer) * 65536 + clamp(sh.idx2, 0, 511)
-
-/datum/energyfx_blasts/Draw(fi, v_unused)
-	var/list/out = list()
-	if(erupt) EruptDraw(out, fi)
-	for(var/list/b in bigs) BigGround(out, b, fi)
-	for(var/datum/energyfx_blastshot/sh in bshots)
-		var/vq = Qs(sh, fi)
-		sh.t_twos = EFXBFtime(fi - (fi % 2))
-		ShotSprites(out, sh, EFXBFtime(vq), vq)
-	for(var/list/b in bigs) BigBody(out, b, fi)
-	if(sparks) SparksDraw(out, fi)
-	return out
 
 /datum/energyfx_blasts/proc/BigGround(list/out, list/b, fi)
 	var/datum/energyfx_blastshot/sh = b[1]
@@ -1038,14 +1011,8 @@ proc/EFXBLayerRank(layer)
 	var/k = erupt[4] / 44
 	Rec(out, "er", "GL", "BLErupt", "[de]", erupt[2], erupt[3], 0, k, k, 1, LightM("BLErupt"), 0)
 
-/datum/energyfx_blasts/proc/TgtOff(fi)
-	if(!tgt_off) return list(0, 0)
-	var/list/o = tgt_off["[fi]"]
-	return o ? o : list(0, 0)
-
 /datum/energyfx_blasts/proc/SparksDraw(list/out, fi)
 	var/tf = EFXBFtime(fi)
-	var/list/io = TgtOff(fi)
 	var/ns = EFXB_ART["BLVdImpact:ns"]
 	var/nvv = EFXB_ART["BLVdImpact:nv"]
 	for(var/i = 1 to sparks.len)
@@ -1054,77 +1021,20 @@ proc/EFXBLayerRank(layer)
 		var/j = EFXBIntT((tf - sp["t"]) / EFXB_FR)
 		if(j >= ns) continue
 		var/st = "[EFXBMod(sp["v"], nvv)]_[j]"
-		var/x = sp["bx"] + io[1]
-		var/y = sp["by"] + io[2] + sp["jy"]
+		var/x = sp["bx"]
+		var/y = sp["by"] + sp["jy"]
 		var/mob/SM = sp["mob"]
 		if(SM)
 			if(!SM.loc) continue
 			var/list/RB = BodyInkRectL(BodyInkProbe(SM))
 			var/cd = cos(sp["dir"])
 			if(abs(cd) < 0.38) x = RB[1] - 1 + RB[3] / 2
-			else x = (SM.x - 1) * 32 + SM.step_x + ((cd > 0) ? 7 : 25)
+			else x = (SM.x - 1) * world.icon_size + SM.step_x + ((cd > 0) ? 7 : 25)
 			y = RB[2] - 1 + 12 + sp["jy"]
 		Rec(out, "vi[i]", "XP", "BLVdImpact", "[st]b", x, y, sp["dir"], 1, sp["flip"], 1, null, EFXBLayerRank(6) * 65536 + i)
 		Rec(out, "vi[i]a", "XS", "BLVdImpact", "[st]a", x, y, sp["dir"], 1, sp["flip"], 1, null, 0)
 
-/datum/energyfx_blasts/proc/HitK(fi)
-	var/k = 0
-	for(var/datum/energyfx_blastshot/sh in bshots)
-		var/vq = Qs(sh, fi)
-		var/t = EFXBFtime(vq)
-		if(isnull(sh.t_hit) || sh.ground) continue
-		if(!isnull(sh.t_contact))
-			if(vq < sh.Thr("contact", sh.t_contact)) continue
-			var/q = t - sh.t_hit
-			var/pulse = 0.82 + 0.18 * cos(360 * (t - sh.t_contact) / EFXB_TICK)
-			var/kk = EFXOEaseOut((t - sh.t_contact) / 0.06) * ((vq < sh.Thr("hit", sh.t_hit)) ? pulse : 1) * (1 - EFXOSstep(0.24, 0.4, max(0, q)))
-			k = max(k, 0.6 * kk)
-			continue
-		if(vq < sh.Thr("hit", sh.t_hit)) continue
-		var/q2 = t - sh.t_hit
-		var/hold = sh.R("hit_hold", 0.14) + 0.25
-		var/kk2 = EFXOEaseOut(q2 / 0.08) * (1 - EFXOSstep(hold * 0.6, hold, q2))
-		k = max(k, kk2 * sh.R("hit", 0.55) / 0.55)
-	return min(1, k)
-
-/datum/energyfx_blasts/proc/MuzzleK(fi)
-	var/k = 0
-	for(var/datum/energyfx_blastshot/sh in bshots)
-		var/vq = Qs(sh, fi)
-		var/t = EFXBFtime(vq)
-		if(!sh.from_hand || isnull(sh.t_launch)) continue
-		var/q = t - sh.t_launch
-		if(vq >= sh.Thr("mk0", sh.t_launch - 0.02) && vq < sh.Thr("mk1", sh.t_launch + 0.2))
-			k = max(k, EFXOEaseOut((q + 0.02) / 0.05) * (1 - EFXOSstep(0.06, 0.2, q)))
-	return k
-
-/datum/energyfx_blasts/Chars(k)
-	var/dk0 = 0.46 * HitK(2 * k)
-	var/dk1 = 0.46 * HitK(2 * k + 1)
-	var/th = EFXBFtime(2 * k)
-	var/rp = 0.72 + 0.1 * sin(360 * th / 0.33)
-	var/rm0 = rp * HitK(2 * k)
-	var/rm1 = rp * HitK(2 * k + 1)
-	var/list/tl = EFXOLitColor(cols)
-	if(target)
-		CharFX(target, EFXBDirName(caster_dir), tl, dk0, dk1, rm0, rm1, 1)
-	if(caster)
-		CasterFX(caster, MuzzleK(2 * k), MuzzleK(2 * k + 1), tl)
-
 /datum/energyfx_blasts/var/datum/bfx_char/crig
-
-/datum/energyfx_blasts/proc/CasterFX(mob/M, mk0, mk1, list/tl)
-	if(!M || !M.loc || M.z != zz) return
-	if(!crig)
-		crig = new(M, 1)
-		chars[M] = crig
-	var/d = EFXBDirName(M.dir)
-	var/list/above = null
-	var/list/hp = EFXBHandPx(d)
-	if(d == "S" || d == "SE" || d == "SW") above = list(hp[1], hp[2])
-	crig.BlastRefresh(d, "[d]|[M.icon_state]", above, list(hp[1], hp[2]), tl)
-	EnergyFXOrbAnimAlpha(crig.rims, round(clamp(mk0, 0, 1) * 255, 1), round(clamp(mk1, 0, 1) * 255, 1))
-	if(parity) OL("K [last_k] [M.x] [M.y] [d] [EnergyFXOrbN(mk0)] [EnergyFXOrbN(mk1)]")
 
 proc/EFXBHandPx(d)
 	switch(d)
@@ -1163,32 +1073,10 @@ proc/EFXBDirName(d)
 	var/list/dv = BeamFXDirVec(d)
 	BeamFXRimBuild(M, "*[id]", -dv[1], -dv[2], tl, 1.45, 0.3, rims.len / 2, palm, rims)
 
-/datum/energyfx_blasts/TickWork(k)
-	for(var/datum/energyfx_blastshot/sh in bshots)
-		TickShot(sh, k)
-	if(spk_q || spk_live) SpeckTick(k)
-
-/datum/energyfx_blasts/Sample(k)
-	if(replay) return
-	..()
-
 /datum/energyfx_blasts/AllEnded()
-	if(replay) return rdata && last_k >= rdata["ticks"] - 1
 	for(var/datum/energyfx_blastshot/sh in bshots)
 		if(isnull(sh.k_end)) return 0
 	return 1
-
-/datum/energyfx_blasts/Busy(k)
-	if(pb) return call(src, "PBBusy")(k)
-	if((spk_q && spk_q.len) || (spk_live && spk_live.len)) return 1
-	for(var/datum/energyfx_blastshot/sh in bshots)
-		if(sh.objs.len) return 1
-	for(var/list/b in bigs)
-		var/datum/energyfx_orbblast3/B = b[2]
-		var/datum/energyfx_blastshot/s2 = b[1]
-		var/v = 2 * k + 1
-		if(B.Alive(v / 40, v - 2 * s2.t_hit / EFXB_TICK)) return 1
-	return 0
 
 /datum/energyfx_blastcolors
 	parent_type = /datum/energyfx_orbcolors
@@ -1226,7 +1114,7 @@ var/list/EFXB_FEED_WIN = list("stream" = 0.5, "barrage" = 0.5, "burst" = 0.5, "r
 
 /datum/energyfx_blasts/live/proc/CasterC()
 	if(!caster || !caster.loc) return null
-	return list((caster.x - 1) * 32 + caster.step_x + 16, (caster.y - 1) * 32 + caster.step_y + 16)
+	return list((caster.x - 1) * world.icon_size + caster.step_x + 16, (caster.y - 1) * world.icon_size + caster.step_y + 16)
 
 /datum/energyfx_blasts/live/proc/Palm(d)
 	var/list/c = CasterC()
@@ -1368,7 +1256,7 @@ var/list/EFXB_FEED_WIN = list("stream" = 0.5, "barrage" = 0.5, "burst" = 0.5, "r
 	var/slot = fire_slots.len ? fire_slots[orb.rng.RandRange(fire_slots.len) + 1] : 12
 	fire_slots -= slot
 	var/mob/T = caster ? caster.Target : null
-	var/list/tc = (ismob(T) && T.z == zz) ? list((T.x - 1) * 32 + T.step_x + 16, (T.y - 1) * 32 + T.step_y + 16) : null
+	var/list/tc = (ismob(T) && T.z == zz) ? list((T.x - 1) * world.icon_size + T.step_x + 16, (T.y - 1) * world.icon_size + T.step_y + 16) : null
 	var/datum/energyfx_blastshot/fs = NewShot(k)
 	fs.r = rf
 	fs.virtual = 1
@@ -1449,10 +1337,10 @@ var/list/EFXB_FEED_WIN = list("stream" = 0.5, "barrage" = 0.5, "burst" = 0.5, "r
 	if(!P) return 0
 	var/mob/T = ismob(P.Homing) ? P.Homing : null
 	if(!T && caster && caster.Target && ismob(caster.Target)) T = caster.Target
-	var/rng_left = max(0, P.Distance) * 32
+	var/rng_left = max(0, P.Distance) * world.icon_size
 	if(T && T.z == sh.zz && sh.dir0)
-		var/tx = (T.x - 1) * 32 + T.step_x + 16 - c[1]
-		var/ty = (T.y - 1) * 32 + T.step_y + 16 - c[2]
+		var/tx = (T.x - 1) * world.icon_size + T.step_x + 16 - c[1]
+		var/ty = (T.y - 1) * world.icon_size + T.step_y + 16 - c[2]
 		var/along = tx * sh.dir0[1] + ty * sh.dir0[2]
 		var/lat = abs(-tx * sh.dir0[2] + ty * sh.dir0[1])
 		if(along > 0 && lat < 24) return min(rng_left, max(0, along - sh.R("contact", 10)))
@@ -1485,7 +1373,7 @@ var/list/EFXB_FEED_WIN = list("stream" = 0.5, "barrage" = 0.5, "burst" = 0.5, "r
 		var/u = clamp(dtr / max(1, dtr + rem), 0, 1)
 		var/lat = -sh.vx * sh.dir0[2] + sh.vy * sh.dir0[1]
 		var/off = lat * (sh.lat0 + (1 - sh.lat0) * u) + sh.bulge * 2 * u * (1 - u)
-		var/spd = sh.P ? max(1, sh.P.step_size) : 32
+		var/spd = sh.P ? max(1, sh.P.step_size) : world.icon_size
 		var/fwd = (sh.spd_f - 1) * dtr * (1 - u) - spd * (sh.delay / EFXB_TICK) * (1 - u)
 		fwd = max(-dtr, fwd)
 		return list(x + nx * off + sh.dir0[1] * fwd, y + ny * off + sh.dir0[2] * fwd, z)
@@ -1535,7 +1423,7 @@ var/list/EFXB_FEED_WIN = list("stream" = 0.5, "barrage" = 0.5, "burst" = 0.5, "r
 			var/spd = max(1, sh.P.step_size)
 			var/rem = Remaining(sh, c)
 			var/mob/T = ismob(sh.P.Homing) ? sh.P.Homing : (caster ? caster.Target : null)
-			if(ismob(T) && rem < max(0, sh.P.Distance) * 32 && rem <= 2 * spd)
+			if(ismob(T) && rem < max(0, sh.P.Distance) * world.icon_size && rem <= 2 * spd)
 				sh.t_pred = T(k + max(1, ceil(rem / spd)))
 
 /datum/energyfx_blasts/live/OnTick(datum/energyfx_orbshot/O)
@@ -1592,7 +1480,7 @@ var/list/EFXB_FEED_WIN = list("stream" = 0.5, "barrage" = 0.5, "burst" = 0.5, "r
 	if(sh.R("variant") == "laser" && sh.hand && sh.R("pierce"))
 		sh.pierce_pts = list()
 		for(var/mob/M in hitmobs)
-			var/list/mc = list((M.x - 1) * 32 + M.step_x + 16, (M.y - 1) * 32 + M.step_y + 16)
+			var/list/mc = list((M.x - 1) * world.icon_size + M.step_x + 16, (M.y - 1) * world.icon_size + M.step_y + 16)
 			sh.pierce_pts[++sh.pierce_pts.len] = list(mc[1] - cos(sh.ang0) * 8, mc[2] - sin(sh.ang0) * 8)
 	Feed(sh)
 	var/ex = sh.R("explode", 0)
@@ -1657,17 +1545,6 @@ var/list/EFXB_FEED_WIN = list("stream" = 0.5, "barrage" = 0.5, "burst" = 0.5, "r
 	if(last_k == k && !done) DrawTick(k)
 	return 1
 
-/datum/energyfx_blasts/live/Chars(k)
-	if(caster) CasterFX(caster, MuzzleK(2 * k), MuzzleK(2 * k + 1), EFXOLitColor(cols))
-	if(!hitmobs.len) return
-	var/list/tl = EFXOLitColor(cols)
-	var/th = EFXBFtime(2 * k)
-	var/rp = 0.72 + 0.1 * sin(360 * th / 0.33)
-	for(var/mob/M in hitmobs)
-		var/h0 = HitKFor(M, 2 * k)
-		var/h1 = HitKFor(M, 2 * k + 1)
-		CharFX(M, EFXBDirName(caster_dir), tl, 0.46 * h0, 0.46 * h1, rp * h0, rp * h1, 1)
-
 /datum/energyfx_blasts/live/proc/HitKFor(mob/M, fi)
 	var/k = 0
 	for(var/datum/energyfx_blastshot/sh in bshots)
@@ -1700,111 +1577,6 @@ var/list/EFXB_FEED_WIN = list("stream" = 0.5, "barrage" = 0.5, "burst" = 0.5, "r
 /datum/bfx_rng/replay/RandRange(n)
 	ri++
 	return (ri <= vals.len) ? vals[ri] : 0
-
-/datum/energyfx_blasts/proc/PtOff(list/p)
-	if(!p) return null
-	return list(p[1] + rdata["off"][1], p[2] + rdata["off"][2])
-
-/datum/energyfx_blasts/proc/InitReplay(list/D, mob/C, mob/T, obj/Skills/Z)
-	replay = 1
-	rdata = D
-	look = energyfx_blast_look
-	row = EnergyFXRowOf(Z.type)
-	extra = row.extra
-	caster = C
-	target = T
-	from = Z
-	zz = C.z
-	K0 = EnergyFXNow()
-	parity = 1
-	SetupColors(row)
-	caster_dir = C.dir
-	var/ox = D["off"][1]
-	var/oy = D["off"][2]
-	var/list/rows = EFXB_ROWS
-	for(var/list/s in D["shots"])
-		var/datum/energyfx_blastshot/sh = new
-		sh.S = src
-		sh.r = rows[s["row"]]
-		sh.sid = s["sid"]
-		sh.rng = new /datum/bfx_rng(s["seed"])
-		sh.seq = sh.rng.RandRange(16)
-		sh.idx = bshots.len
-		sh.idx2 = s["idx2"]
-		sh.ord = s["ord"]
-		sh.t_spawn = s["t_spawn"]
-		sh.t_launch = s["t_launch"]
-		sh.t_hit = s["t_hit"]
-		sh.t_end = s["t_end"]
-		sh.t_contact = s["t_contact"]
-		sh.t_arrive = s["t_arrive"]
-		sh.t_sky = s["t_sky"]
-		sh.from_hand = s["from_hand"]
-		sh.ang0 = s["ang0"]
-		sh.size_k = s["size_k"]
-		sh.first_volley = s["first_volley"]
-		sh.merge_k = s["merge_k"]
-		sh.merge_skip = s["merge_skip"]
-		sh.ground = s["ground"]
-		sh.kv = s["kv"]
-		sh.vi = s["vi"]
-		sh.flip = s["flip"]
-		sh.ci = s["ci"]
-		sh.L = s["L"]
-		sh.thr = s["thr"]
-		sh.ties = s["ties"]
-		sh.splash_draws = s["splash"]
-		sh.feeds = s["feeds"]
-		sh.feed_angs = s["feed_angs"]
-		if(s["hand"]) sh.hand = list(s["hand"][1] + ox, s["hand"][2] + oy)
-		if(s["hit_pt"]) sh.hit_pt = list(s["hit_pt"][1] + ox, s["hit_pt"][2] + oy)
-		if(s["end_pt"]) sh.end_pt = list(s["end_pt"][1] + ox, s["end_pt"][2] + oy)
-		if(s["contact_pt"]) sh.contact_pt = list(s["contact_pt"][1] + ox, s["contact_pt"][2] + oy)
-		if(s["charge_pt"]) sh.charge_pt = list(s["charge_pt"][1] + ox, s["charge_pt"][2] + oy)
-		if(s["pierce_pts"])
-			sh.pierce_pts = list()
-			for(var/list/pp in s["pierce_pts"]) sh.pierce_pts[++sh.pierce_pts.len] = list(pp[1] + ox, pp[2] + oy)
-		for(var/list/e in s["log"]) sh.lg[++sh.lg.len] = list(e[1], e[2] + ox, e[3] + oy, e[4])
-		if(s["seq"] != sh.seq) OL("X seq [sh.sid] mock [s["seq"]] dm [sh.seq]")
-		shots += sh
-		bshots += sh
-	var/list/byid = list()
-	for(var/datum/energyfx_blastshot/sh in bshots) byid["[sh.sid]"] = sh
-	for(var/list/s in D["shots"])
-		if(!isnull(s["lead"]))
-			var/datum/energyfx_blastshot/a = byid["[s["sid"]]"]
-			a.lead = byid["[s["lead"]]"]
-	if(D["bigs"])
-		bigs = list()
-		for(var/list/b in D["bigs"])
-			var/datum/energyfx_blastshot/bs = byid["[b["sid"]]"]
-			var/datum/bfx_rng/replay/G = new(1)
-			G.vals = b["draws"]
-			var/rs = EFXOE4Set(b["Re"])
-			var/dome = BigDome(b["Re"])
-			var/datum/energyfx_orbblast3/B = new(G, b["Re"], bs.hit_pt[1], bs.hit_pt[2], bs.t_hit / EFXB_TICK, null, dome, "B3Ground[rs]", cols.LM("hl"), EFXO_LM_SCORCH)
-			if(findtext(dome, "E4"))
-				B.e4 = dome
-				B.e4m = EFXOE4Mats(dome, cols.pal)
-			B.lm_flash = cols.LM("flash")
-			B.fl_kinds = list("XP", "XS", "XL")
-			bigs[++bigs.len] = list(bs, B)
-	if(D["erupt"])
-		var/list/e = D["erupt"]
-		erupt = list(byid["[e[1]]"], e[2] + ox, e[3] + oy, e[4])
-	if(D["sparks"])
-		sparks = list()
-		for(var/list/sp in D["sparks"])
-			var/list/sp2 = sp.Copy()
-			sp2["bx"] = sp["bx"] + ox
-			sp2["by"] = sp["by"] + oy
-			sparks[++sparks.len] = sp2
-	tgt_off = D["tgt_off"]
-	cdir_at = D["cdir_at"]
-	look.scenes += src
-	OL("G replay [D["row"]] [K0]")
-
-/datum/energyfx_blasts/replay
 
 /datum/energyfx_blasts/burst
 

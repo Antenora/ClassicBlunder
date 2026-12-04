@@ -1,6 +1,3 @@
-var/list/EFXPB_ROWS = list("Crash_Burst" = 1)
-var/EFXPB_HOST = 1
-var/EFXPB_REC = 1
 var/list/EFXPB_WICON = list()
 var/list/EFXPB_WSIG = list()
 var/list/EFXPB_FB = list("0b", "1b", "2b", "3b", "4b", "5b", "6b", "7b", "8b", "9b", "10b", "11b", "12b", "13b", "14b", "15b")
@@ -43,6 +40,7 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 
 /datum/efxpb_wk
 	var/ok = 0
+	var/wave = 0
 	var/ik
 	var/nw
 	var/ox
@@ -55,11 +53,11 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 /datum/energyfx_blasts/live/var/list/pbs
 /datum/energyfx_blasts/live/var/list/pbr
 /datum/energyfx_blasts/live/var/pb_end = -1
-/datum/energyfx_blasts/live/var/pb_rim_end = -1
 /datum/energyfx_blasts/live/var/pb_rim = 0
+/datum/energyfx_blasts/live/var/pb_raf = -1
+/datum/energyfx_blasts/live/var/list/pb_ra
 /datum/energyfx_blasts/live/var/pb_bk = -1
 /datum/energyfx_blasts/live/var/list/pb_tl
-/datum/energyfx_blasts/live/var/list/pb_rimv
 /datum/energyfx_blasts/live/var/obj/energyfx/pbhost/pb_host
 /datum/energyfx_blasts/live/var/pb_hbx = 0
 /datum/energyfx_blasts/live/var/pb_hby = 0
@@ -67,6 +65,10 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 /datum/energyfx_blasts/live/var/pb_dk = -1
 /datum/energyfx_blasts/live/var/pb_fk = 0
 /datum/energyfx_blasts/live/var/list/pb_lm
+/datum/energyfx_blasts/live/var/pb_erf = -2
+/datum/energyfx_blasts/live/var/pb_erg = -1
+/datum/energyfx_blasts/live/var/list/pb_bigk
+/datum/energyfx_blasts/live/var/list/pb_spk
 
 /datum/energyfx_blastshot/var/pb_d = 0
 /datum/energyfx_blastshot/var/list/pb_keys
@@ -81,13 +83,13 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 /datum/energyfx_blastshot/var/pb_kc = 0
 /datum/energyfx_blastshot/var/datum/efxpb_wk/pb_w
 /datum/energyfx_blastshot/var/pb_wg = -1
-
-/datum/energyfx_blasts/live/proc/PBOn(datum/energyfx_row/R)
-	if(replay || !R || !R.extra) return 0
-	return EFXPB_ROWS[R.extra["row"]] ? 1 : 0
+/datum/energyfx_blastshot/var/pb_nc = 0
+/datum/energyfx_blastshot/var/pb_tk = 0
+/datum/energyfx_blastshot/var/pb_tq = 0
+/datum/energyfx_blastshot/var/list/pb_wkeys
 
 /datum/energyfx_blasts/live/LightM(ik, tag = "hl", al = 1)
-	if(!pb || al != 1) return ..()
+	if(al != 1) return ..()
 	if(!pb_lm) pb_lm = list()
 	var/kk = "[ik]|[tag]"
 	var/list/m = pb_lm[kk]
@@ -96,7 +98,7 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 		pb_lm[kk] = m
 	return m
 
-/datum/energyfx_blasts/live/proc/PBTick(k)
+/datum/energyfx_blasts/live/DrawTick(k)
 	if(done || k < last_k) return
 	var/fresh = k > last_k
 	last_k = k
@@ -107,7 +109,7 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 	PBDue(k)
 	PBScan(k)
 	PBChars(k)
-	idle = PBBusy(k) ? 0 : idle + 1
+	idle = Busy(k) ? 0 : idle + 1
 
 /datum/energyfx_blasts/live/proc/PBTickWork(k)
 	for(var/datum/energyfx_blastshot/sh in bshots)
@@ -163,21 +165,129 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 			sh.pb_done = 1
 			continue
 		if(c)
-			if(closed) sh.pb_d = 1
+			if(closed)
+				if(sh.pb_tk)
+					sh.pb_tk = 1
+					sh.pb_tq = 0
+				else sh.pb_d = 1
 			if(c & 2)
 				if(!nh) nh = list()
 				nh += sh
-			if(c & 4) pb_rim = 1
 		if(!closed) PBBody(sh, k)
+		else if(sh.pb_tk == 1) PBCrowdTick(sh, k)
 		if(sh.objs.len) PBWakes(sh, k)
 	if(nh)
 		for(var/datum/energyfx_blastshot/s2 in nh)
 			if(!s2.hit_pt) continue
 			for(var/datum/energyfx_blastshot/sh in bshots)
-				if(sh == s2 || isnull(sh.t_hit) || !sh.hit_pt || sh.pb_bh <= 2 * k) continue
-				if(EFXOHyp(s2.hit_pt[1] - sh.hit_pt[1], s2.hit_pt[2] - sh.hit_pt[2]) < 20) sh.pb_d = 1
+				if(sh == s2 || isnull(sh.t_hit) || !sh.hit_pt || sh.pb_done || sh.pb_bh <= 2 * k) continue
+				if(EFXOHyp(s2.hit_pt[1] - sh.hit_pt[1], s2.hit_pt[2] - sh.hit_pt[2]) >= 20) continue
+				sh.pb_nc++
+				if(sh.pb_nc < 2)
+					sh.pb_d = 1
+					continue
+				sh.pb_d = 0
+				if(sh.pb_tk != 1)
+					sh.pb_tk = 1
+					sh.pb_tq = 0
+					PBCrowdTick(sh, k)
 	for(var/datum/energyfx_blastshot/sh in bshots)
-		if(sh.pb_d) PBShotCompile(sh, k)
+		if(!sh.pb_d) continue
+		if(sh.pb_tk) sh.pb_d = 0
+		else PBShotCompile(sh, k)
+	PBExtras(k)
+
+/datum/energyfx_blasts/live/proc/PBExtras(k)
+	if(erupt)
+		var/datum/energyfx_blastshot/e = erupt[1]
+		PBHolds(e)
+		var/tl = isnull(e.t_launch) ? -1 : e.t_launch
+		if(pb_erg != e.pb_hg || pb_erf != tl)
+			pb_erg = e.pb_hg
+			pb_erf = tl
+			PBEruptLay(k)
+	if(bigs && bigs.len) PBBigTick(k)
+	else if(pb_bigk)
+		for(var/key in pb_bigk) PBFree(key)
+		pb_bigk = null
+	if(sparks && sparks.len) PBSparks(k)
+	else if(pb_spk)
+		for(var/key in pb_spk) PBFree(key)
+		pb_spk = null
+
+/datum/energyfx_blasts/live/proc/PBEruptLay(k)
+	var/f0 = 2 * k
+	var/list/F = list()
+	var/last = 0
+	var/quiet = 0
+	for(var/fi = f0, fi < f0 + 2 * EFXPB_CLOSED_CAP, fi++)
+		var/list/out = list()
+		EruptDraw(out, fi)
+		F.len += 1
+		if(out.len)
+			F[F.len] = out[1]
+			last = F.len
+			quiet = 0
+		else if(last)
+			quiet++
+			if(quiet >= 4) break
+	if(!last)
+		PBFree("er")
+		return
+	F.len = last
+	PBLay("er", F, f0)
+
+/datum/energyfx_blasts/live/proc/PBBigTick(k)
+	var/f = 2 * k
+	var/list/D0 = list()
+	var/list/D1 = list()
+	for(var/list/b in bigs)
+		BigGround(D0, b, f)
+		BigGround(D1, b, f + 1)
+	for(var/list/b in bigs)
+		BigBody(D0, b, f)
+		BigBody(D1, b, f + 1)
+	var/list/m0 = list()
+	var/list/m1 = list()
+	var/list/keys = list()
+	for(var/list/s in D0)
+		m0[s[EO_KEY]] = s
+		keys[s[EO_KEY]] = 1
+	for(var/list/s in D1)
+		m1[s[EO_KEY]] = s
+		keys[s[EO_KEY]] = 1
+	var/list/live = list()
+	for(var/key in keys)
+		if(PBIssue(key, m0[key], m1[key], f)) live += key
+	if(pb_bigk)
+		for(var/key in pb_bigk)
+			if(!(key in live)) PBFree(key)
+	pb_bigk = live
+	if(live.len) pb_bk = k
+
+/datum/energyfx_blasts/live/proc/PBSparks(k)
+	var/f = 2 * k
+	var/list/D0 = list()
+	var/list/D1 = list()
+	SparksDraw(D0, f)
+	SparksDraw(D1, f + 1)
+	var/list/m0 = list()
+	var/list/m1 = list()
+	var/list/keys = list()
+	for(var/list/s in D0)
+		m0[s[EO_KEY]] = s
+		keys[s[EO_KEY]] = 1
+	for(var/list/s in D1)
+		m1[s[EO_KEY]] = s
+		keys[s[EO_KEY]] = 1
+	var/list/live = list()
+	for(var/key in keys)
+		if(PBIssue(key, m0[key], m1[key], f)) live += key
+	if(pb_spk)
+		for(var/key in pb_spk)
+			if(!(key in live)) PBFree(key)
+	pb_spk = live
+	if(live.len) pb_bk = k
 
 /datum/energyfx_blasts/live/proc/PBHolds(datum/energyfx_blastshot/sh)
 	var/list/g = sh.pb_hs
@@ -257,6 +367,8 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 	if(!PBPut(O, sp[EO_X], sp[EO_Y]))
 		PBFree(key)
 		return 0
+	O.fx_due = 0
+	if(pbr && pbr[key]) pbr -= key
 	if(O.layer != sp[EO_LAY]) O.layer = sp[EO_LAY]
 	var/list/sb = s1 ? s1 : s0
 	var/f0 = ic[1]
@@ -287,9 +399,6 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 	if(al0 != al1 || st0 != st1 || c0 != c1 || f0 != f1 || (t1 != t0 && (t0.a != t1.a || t0.b != t1.b || t0.c != t1.c || t0.d != t1.d || t0.e != t1.e || t0.f != t1.f)))
 		animate(transform = t1, alpha = al1, color = c1, icon = f1, icon_state = st1, time = 0.25, easing = JUMP_EASING | EASE_IN, flags = ANIMATION_LINEAR_TRANSFORM)
 		energyfx_anim_n++
-	if(EFXPB_REC)
-		if(!pbr) pbr = list()
-		pbr[key] = list(f, list(s0, s1), 0, 0, 0, O.fx_bx, O.fx_by)
 	return 1
 
 /datum/energyfx_blasts/live/proc/PBSkyK(datum/energyfx_blastshot/sh)
@@ -392,7 +501,7 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 		Muzzle(out, sh, tm, mang, s, v)
 
 /datum/energyfx_blasts/live/TickShot(datum/energyfx_blastshot/sh, k)
-	if(!pb || !isnull(sh.t_contact)) return ..()
+	if(!isnull(sh.t_contact)) return ..()
 	var/datum/efxpb_sky/K = sh.pb_k
 	if(!K)
 		if(sh.pb_kc) return ..()
@@ -441,6 +550,8 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 	var/H = EFXPB_CLOSED_CAP
 	var/n = 0
 	var/quiet = 0
+	var/seen = recs.len
+	var/fs0 = isnull(sh.t_spawn) ? f0 : max(f0, sh.Thr("spawn", sh.t_spawn))
 	for(var/kk = k, kk < k + H, kk++)
 		var/pv = -1000000
 		var/list/pout
@@ -469,8 +580,9 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 				F[fi - f0 + 1] = s
 				any = 1
 		n = kk - k + 1
+		if(any) seen = 1
 		quiet = any ? 0 : quiet + 1
-		if(quiet >= 2) break
+		if(quiet >= 2 && (seen || 2 * kk > fs0 + 4)) break
 	var/list/old = sh.pb_keys
 	sh.pb_keys = list()
 	var/bh = f0 + 2 * n
@@ -484,6 +596,48 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 		for(var/key in old)
 			if(!(key in recs)) PBFree(key)
 	sh.pb_bh = bh
+
+/datum/energyfx_blasts/live/proc/PBCrowdTick(datum/energyfx_blastshot/sh, k)
+	PBHolds(sh)
+	var/f = 2 * k
+	var/list/m0 = list()
+	var/list/m1 = list()
+	var/list/keys = list()
+	var/pv = -1000000
+	var/list/pout
+	for(var/j = 0 to 1)
+		var/fi = f + j
+		var/v = PBQs(sh, fi)
+		var/list/out
+		if(v == pv)
+			out = pout
+		else
+			out = list()
+			sh.t_twos = EFXBFtime(fi - (fi % 2))
+			var/t = EFXBFtime(v)
+			if(sh.pb_k && isnull(sh.t_end)) PBSky(out, sh, sh.pb_k, t, v)
+			else PBFlight(out, sh, t, v)
+			PBHitPart(out, sh, t, v)
+		pv = v
+		pout = out
+		var/list/m = j ? m1 : m0
+		for(var/list/s in out)
+			m[s[EO_KEY]] = s
+			keys[s[EO_KEY]] = 1
+	var/list/live = list()
+	for(var/key in keys)
+		if(PBIssue(key, m0[key], m1[key], f)) live += key
+	if(sh.pb_keys)
+		for(var/key in sh.pb_keys)
+			if(!(key in live)) PBFree(key)
+	sh.pb_keys = live
+	if(live.len)
+		sh.pb_tq = 0
+		sh.pb_bh = max(sh.pb_bh, f + 2)
+		pb_bk = k
+		return
+	if(2 * k > (isnull(sh.t_spawn) ? -1 : sh.Thr("spawn", sh.t_spawn)) + 4) sh.pb_tq++
+	if(sh.pb_tq >= 2) sh.pb_tk = 2
 
 /datum/energyfx_blasts/live/proc/PBHitFast(datum/energyfx_blastshot/sh, k, list/recs)
 	var/vr = sh.R("variant", "ball")
@@ -635,7 +789,12 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 	if(isnull(sh.t_spawn) || v < sh.Thr("spawn", sh.t_spawn)) return
 	var/s = RSize(sh)
 	var/vr = sh.R("variant", "ball")
-	if(vr == "void" || vr == "timeskip") return
+	if(vr == "void")
+		Void(out, sh, t, v, s)
+		return
+	if(vr == "timeskip")
+		Timeskip(out, sh, t, v, s)
+		return
 	var/f = Frame16(sh, v, t)
 	var/hit = !isnull(sh.t_hit) && v >= sh.Thr("hit", sh.t_hit)
 	var/ended = !isnull(sh.t_end) && v >= sh.Thr("end", sh.t_end) && !hit
@@ -696,8 +855,41 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 	if(hit) Hit(out, sh, t, v, s, sh.R("ghost", 1))
 	if(ended && vr == "laser" && sh.end_pt && sh.hand) Laser(out, sh, t, v, s, sh.R("ghost", 1), 1)
 
+/datum/energyfx_blasts/live/proc/PBWaveTick(datum/energyfx_blastshot/sh, k)
+	PBHolds(sh)
+	var/f = 2 * k
+	var/list/m0 = list()
+	var/list/m1 = list()
+	var/list/keys = list()
+	for(var/j = 0 to 1)
+		var/fi = f + j
+		var/v = PBQs(sh, fi)
+		sh.t_twos = EFXBFtime(fi - (fi % 2))
+		var/list/out = list()
+		var/list/alive = list()
+		for(var/list/o in sh.objs)
+			if(ObjRec(out, sh, o, EFXBFtime(v), v)) alive[++alive.len] = o
+		sh.objs = alive
+		var/list/m = j ? m1 : m0
+		for(var/list/s in out)
+			m[s[EO_KEY]] = s
+			keys[s[EO_KEY]] = 1
+	var/list/live = list()
+	for(var/key in keys)
+		if(PBIssue(key, m0[key], m1[key], f)) live += key
+	if(sh.pb_wkeys)
+		for(var/key in sh.pb_wkeys)
+			if(!(key in live)) PBFree(key)
+	sh.pb_wkeys = live
+	if(live.len) pb_bk = k
+
 /datum/energyfx_blasts/live/proc/PBWakes(datum/energyfx_blastshot/sh, k)
 	var/f = 2 * k
+	var/datum/efxpb_wk/W = sh.pb_w
+	if(!W) W = PBWakeK(sh)
+	if(W.wave)
+		PBWaveTick(sh, k)
+		return
 	PBHolds(sh)
 	var/list/L = sh.objs
 	if(sh.pb_wg != sh.pb_hg)
@@ -705,7 +897,12 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 		var/list/keep = list()
 		for(var/list/o in L)
 			var/fe = o["pbf"]
-			if(!isnull(fe) && fe <= f) continue
+			if(!isnull(fe) && fe <= f)
+				if(EFXBFtime(PBQs(sh, f)) - o["t0"] >= o["life"] - 0.0000001) continue
+				o["pbq"] = null
+				PBWake(sh, o, k)
+				keep[++keep.len] = o
+				continue
 			if(isnull(fe))
 				if(o["kind"] != "wake" || !PBWakeFlip(sh, o, k)) PBWake(sh, o, k)
 			else if(o["pbg"] != sh.pb_hg)
@@ -733,7 +930,10 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 /datum/energyfx_blasts/live/proc/PBWakeK(datum/energyfx_blastshot/sh)
 	var/datum/efxpb_wk/W = new
 	sh.pb_w = W
-	if(!EFXPB_WSIG.len || sh.R("wake_kind") == "wavebody" || sh.R("beam") == "godot") return W
+	if(sh.R("wake_kind") == "wavebody" || sh.R("beam") == "godot")
+		W.wave = 1
+		return W
+	if(!EFXPB_WSIG.len) return W
 	W.ik = WakeKey(sh)
 	W.nw = EFXB_ART["[W.ik]:nw"]
 	W.ox = EFXB_ART["[W.ik]:ox"]
@@ -802,27 +1002,11 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 	var/kl = "[kb]l"
 	var/lay = W.layb + clamp(o["id"], 0, 511)
 	var/n = q.len
-	var/list/A
-	var/list/B
-	var/list/rb
-	var/list/rl
-	if(EFXPB_REC)
-		A = new /list(n)
-		B = new /list(n)
-		var/pi = -1
-		for(var/i = 1 to n)
-			if(q[i] != pi)
-				pi = q[i]
-				rb = list(kb, "NP", W.ik, "[pre]_[pi]b", x, y, ang, sxw, syw, 1, null, lay, 0)
-				rl = list(kl, "ML", W.ik, "[pre]_[pi]l", x, y, ang, sxw, syw, 1, W.lm, 0, 0)
-			A[i] = rb
-			B[i] = rl
-	else
-		rb = list(kb, "NP", W.ik, null, x, y, ang, sxw, syw, 1, null, lay, 0)
-		rl = list(kl, "ML", W.ik, null, x, y, ang, sxw, syw, 1, W.lm, 0, 0)
-	if(!PBFlip(kb, rb, A, f0, n, fc[1], fc[3], null))
+	var/list/rb = list(kb, "NP", W.ik, null, x, y, ang, sxw, syw, 1, null, lay, 0)
+	var/list/rl = list(kl, "ML", W.ik, null, x, y, ang, sxw, syw, 1, W.lm, 0, 0)
+	if(!PBFlip(kb, rb, f0, n, fc[1], fc[3], null))
 		return 0
-	if(!PBFlip(kl, rl, B, f0, n, fc[2], fc[4], W.lm))
+	if(!PBFlip(kl, rl, f0, n, fc[2], fc[4], W.lm))
 		PBFree(kb)
 		return 0
 	o["pbk"] = list(kb, kl)
@@ -832,9 +1016,9 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 	o["pb0"] = f0
 	return 1
 
-/datum/energyfx_blasts/live/proc/PBFlip(key, list/r, list/F, f0, n, list/ic, st, list/col)
+/datum/energyfx_blasts/live/proc/PBFlip(key, list/r, f0, n, list/ic, st, list/col)
 	var/obj/energyfx/O = pbo ? pbo[key] : null
-	if(O && (O.loc || O.fx_car) && O.fx_free == pbs[key])
+	if(O && O.fx_free == pbs[key])
 		animate(O)
 	else
 		O = EnergyFXGet(EFXO_PATHS[r[EO_KIND]], row ? row.path : "blast")
@@ -862,7 +1046,7 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 		Keep(ic[1], st, O)
 		pb_fk = 1
 	if(!pbr) pbr = list()
-	pbr[key] = list(f0, F, 0, 0, 0, O.fx_bx, O.fx_by, 1)
+	pbr[key] = list(f0, null, 0, 0, 0, O.fx_bx, O.fx_by, 1)
 	var/fe = f0 + n
 	pb_end = max(pb_end, fe + 1)
 	PBDueAdd(ceil(fe / 2), key, f0)
@@ -1028,7 +1212,7 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 	var/f0 = 2 * k
 	var/list/recs = list()
 	var/n = 0
-	if(o["kind"] == "wake" && sh.R("wake_kind") != "wavebody" && sh.R("beam") != "godot")
+	if(o["kind"] == "wake")
 		var/ik = WakeKey(sh)
 		var/nw = EFXB_ART["[ik]:nw"]
 		var/life = o["life"]
@@ -1101,7 +1285,7 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 
 /datum/energyfx_blasts/live/proc/PBObj(key)
 	var/obj/energyfx/O = pbo ? pbo[key] : null
-	if(O && ((!O.loc && !O.fx_car) || O.fx_free != pbs[key])) O = null
+	if(O && O.fx_free != pbs[key]) O = null
 	return O
 
 /datum/energyfx_blasts/live/proc/PBFree(key)
@@ -1113,13 +1297,10 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 	if(pbr) pbr -= key
 
 /datum/energyfx_blasts/live/proc/PBPut(obj/energyfx/O, x, y)
-	if(!EFXPB_HOST)
-		if(!O.loc || abs(x - O.fx_bx) > 48 || abs(y - O.fx_by) > 48) return EnergyFXPlace(O, x, y, zz)
-		return 1
 	if(O.fx_car) return 1
 	if(!pb_host || !pb_host.loc)
-		var/tx = floor(x / 32) + 1
-		var/ty = floor(y / 32) + 1
+		var/tx = floor(x / world.icon_size) + 1
+		var/ty = floor(y / world.icon_size) + 1
 		if(tx < 1 || ty < 1 || tx > world.maxx || ty > world.maxy) return 0
 		var/turf/T = locate(tx, ty, zz)
 		if(!T) return 0
@@ -1127,8 +1308,8 @@ var/list/EFXPB_FL = list("0l", "1l", "2l", "3l", "4l", "5l", "6l", "7l", "8l", "
 		if(!H) return 0
 		H.loc = T
 		pb_host = H
-		pb_hbx = (tx - 1) * 32
-		pb_hby = (ty - 1) * 32
+		pb_hbx = (tx - 1) * world.icon_size
+		pb_hby = (ty - 1) * world.icon_size
 		if(!keeper) keeper = new
 		if(!keeper.loc) keeper.loc = T
 	O.loc = null
@@ -1282,7 +1463,7 @@ proc/EFXPBSameXf(list/a, list/b)
 		if(!pb_tl) pb_tl = EFXOLitColor(cols)
 		crig.BlastRefresh(d, "[d]|[caster.icon_state]", above, list(hp[1], hp[2]), pb_tl)
 		if(crig.app != oa || crig.fkey != ofk) pb_rim = 1
-	if(pb_rim) PBCasterRims(k)
+		PBCasterRims(k)
 	if(hitmobs.len)
 		var/list/tl = EFXOLitColor(cols)
 		var/th = EFXBFtime(2 * k)
@@ -1306,47 +1487,40 @@ proc/EFXPBSameXf(list/a, list/b)
 	return k
 
 /datum/energyfx_blasts/live/proc/PBCasterRims(k)
-	pb_rim = 0
 	if(!crig || !crig.rims.len) return
-	var/f0 = 2 * k
-	var/fend = f0 + 2
-	for(var/datum/energyfx_blastshot/sh in bshots)
-		if(!sh.from_hand || isnull(sh.t_launch)) continue
-		fend = max(fend, sh.Thr("mk1", sh.t_launch + 0.2) + EFXPB_HOLD_LAG)
-	fend = min(fend, f0 + EFXPB_RIM_CAP)
-	var/list/vs = list()
-	var/list/ds = list()
-	var/list/raw = list()
-	for(var/f = f0, f < fend, f++)
-		var/a = round(clamp(PBMuzzleK(f), 0, 1) * 255, 1)
-		raw += a
-		if(vs.len && vs[vs.len] == a) ds[ds.len] += 0.25
-		else
-			vs += a
-			ds += 0.25
-	for(var/obj/O in crig.rims)
-		for(var/i = 1 to vs.len)
-			if(i == 1) animate(O, alpha = vs[i], time = ds[i], easing = JUMP_EASING | EASE_IN)
-			else animate(alpha = vs[i], time = ds[i], easing = JUMP_EASING | EASE_IN)
-	energyfx_anim_n += vs.len * crig.rims.len
-	pb_rim_end = max(pb_rim_end, ceil(fend / 2))
-	pb_rimv = list(f0, raw)
+	var/a0 = round(clamp(PBMuzzleK(2 * k), 0, 1) * 255, 1)
+	var/a1 = round(clamp(PBMuzzleK(2 * k + 1), 0, 1) * 255, 1)
+	var/list/old = pb_ra
+	pb_raf = 2 * k
+	pb_ra = list(a0, a1)
+	if(!pb_rim && old && old[2] == a0 && a1 == a0) return
+	pb_rim = 0
+	EnergyFXOrbAnimAlpha(crig.rims, a0, a1)
+	energyfx_anim_n += crig.rims.len * ((a1 != a0) ? 2 : 1)
 
-/datum/energyfx_blasts/live/proc/PBBusy(k)
+/datum/energyfx_blasts/live/Busy(k)
 	if((spk_q && spk_q.len) || (spk_live && spk_live.len)) return 1
-	if(2 * k < pb_end || k < pb_rim_end || pb_bk >= k) return 1
+	if(2 * k < pb_end || pb_bk >= k) return 1
 	for(var/datum/energyfx_blastshot/sh in bshots)
 		if(sh.objs.len) return 1
+	for(var/list/b in bigs)
+		var/datum/energyfx_orbblast3/B = b[2]
+		var/datum/energyfx_blastshot/s2 = b[1]
+		var/v = 2 * k + 1
+		if(B.Alive(v / 40, v - 2 * s2.t_hit / EFXB_TICK)) return 1
 	return 0
 
-/datum/energyfx_blasts/live/proc/PBCleanup()
+/datum/energyfx_blasts/live/Cleanup()
 	for(var/key in pbo)
 		var/obj/energyfx/O = pbo[key]
-		if(O && (O.loc || O.fx_car) && O.fx_free == pbs[key]) EFXOFree(O)
+		if(O && O.fx_free == pbs[key]) EFXOFree(O)
 	pbo = null
 	pbs = null
 	pbr = null
 	pb_dr = null
+	pb_bigk = null
+	pb_spk = null
 	if(pb_host)
 		EnergyFXFree(pb_host)
 		pb_host = null
+	..()

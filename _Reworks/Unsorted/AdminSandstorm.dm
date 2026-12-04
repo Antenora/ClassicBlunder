@@ -26,8 +26,8 @@ var/datum/sandstorm_controller/admin_sandstorm_active = null
 
 	New()
 		..()
-		var/icon/I = new('sandstorm.dmi')
-		I.DrawBox("#c49848", 1, 1, 32, 32)
+		var/icon/I = new(EnvWhiteIcon())
+		I.DrawBox("#c49848", 1, 1, world.icon_size, world.icon_size)
 		icon = I
 		GfxFitSharedScreenOverlay(src)
 

@@ -48,45 +48,48 @@ mob
 				else
 					Confirm=Ask(src, "[Choice] [Choice.desc] Is this where you want to hail from?", "Choose Spawn ([Choice])", null, "confirm", null, 1, "Yes", "No")
 
-			if(Choice.EconomyChange!=1)
-				src.EconomyMult*=Choice.EconomyChange
-				src << "Due to growing up in [Choice], you are \..."
-				if(Choice.EconomyChange>1)
-					src << "better at earning money."
-				else
-					src << "worse at earning money."
-			if(Choice.LearningChange!=1)
-				src.RPPMult*=Choice.LearningChange
-				src << "Due to growing up in [Choice], you are \..."
-				if(Choice.LearningChange>1)
-					src << "better at learning new skills."
-				else
-					src << "worse at learning new skills."
-			if(Choice.IntelligenceChange!=1)
-				src.Intelligence*=Choice.IntelligenceChange
-				src << "Due to growing up in [Choice], you are \..."
-				if(Choice.IntelligenceChange>1)
-					src << "better at thinking logically."
-				else
-					src << "worse at thinking logically."
-			if(Choice.ImaginationChange!=1)
-				src.Imagination*=Choice.ImaginationChange
-				src << "Due to growing up in [Choice], you are \..."
-				if(Choice.ImaginationChange>1)
-					src << "better at understanding belief."
-				else
-					src << "worse at understanding belief."
+			ApplySpawnChoice(Choice)
 
-			src.Spawn=Choice.name
-			src << "Your native location is [src.Spawn]."
-			src.SpawnArea = Choice.SpawnLocation
-			src << "Your native location displays as [src.SpawnArea]."
-			if(src.Spawn == "Soul Society" || src.Spawn == "Hueco Mundo" || Choice.Afterlife == 1)
-				src.Dead = 1
-				src.KeepBody = 1
-				src << "Because you're spawning in an Afterlife, you are dead!"
-			MoveToSpawn(src)
-			src.loc = locate(Choice.gotoX, Choice.gotoY, Choice.gotoZ)
+		ApplySpawnChoice(obj/Special/Spawn/Choice)
+			if(Choice.EconomyChange!=1)
+				src.EconomyMult*=Choice.EconomyChange
+				src << "Due to growing up in [Choice], you are \..."
+				if(Choice.EconomyChange>1)
+					src << "better at earning money."
+				else
+					src << "worse at earning money."
+			if(Choice.LearningChange!=1)
+				src.RPPMult*=Choice.LearningChange
+				src << "Due to growing up in [Choice], you are \..."
+				if(Choice.LearningChange>1)
+					src << "better at learning new skills."
+				else
+					src << "worse at learning new skills."
+			if(Choice.IntelligenceChange!=1)
+				src.Intelligence*=Choice.IntelligenceChange
+				src << "Due to growing up in [Choice], you are \..."
+				if(Choice.IntelligenceChange>1)
+					src << "better at thinking logically."
+				else
+					src << "worse at thinking logically."
+			if(Choice.ImaginationChange!=1)
+				src.Imagination*=Choice.ImaginationChange
+				src << "Due to growing up in [Choice], you are \..."
+				if(Choice.ImaginationChange>1)
+					src << "better at understanding belief."
+				else
+					src << "worse at understanding belief."
+
+			src.Spawn=Choice.name
+			src << "Your native location is [src.Spawn]."
+			src.SpawnArea = Choice.SpawnLocation
+			src << "Your native location displays as [src.SpawnArea]."
+			if(src.Spawn == "Soul Society" || src.Spawn == "Hueco Mundo" || Choice.Afterlife == 1)
+				src.Dead = 1
+				src.KeepBody = 1
+				src << "Because you're spawning in an Afterlife, you are dead!"
+			MoveToSpawn(src)
+			src.loc = locate(Choice.gotoX, Choice.gotoY, Choice.gotoZ)
 
 
 proc
@@ -100,6 +103,7 @@ proc
 			m << "You do not have a spawn that exists in the world. The admins have been notified."
 			Log("Admin", "[ExtractInfo(m)]'s currently listed spawn ([m.Spawn]) does not exist in the world! Assign a new spawn name to them.")
 		else
+			LoadBeforeMove(m)
 			m.loc = locate(Found.gotoX, Found.gotoY, Found.gotoZ)
 
 	AddRace(var/Race, var/obj/Special/Spawn/S)

@@ -7,10 +7,9 @@ globalTracker
 	var/tmp
 		//tmp on purpose - glob is saved at shutdown, a non-tmp debug flag would boot back ON
 		PIXEL_DEBUG = FALSE //log pixel-collision contact decisions + draw hitbox/hurtbox overlays
-		PM_CLIENT_FPS = 40 //client fps while in a pixel-movement build; live-tunable
-		PM_DASH_MAX_PX = 64 //smoothness ceiling for pixel dashes (px/tick); lower = smoother/slower, higher = faster/chunkier
-		PIXEL_MOB_BOUNDS = 0 //sub-tile mob collision (shelved for now, off by default)
-		MOB_BOUND_SCALE = 1.0 //tightness of the body box: 1.0 = hugs the opaque body exactly (mobs touch, never overlap); <1 = a little body overlap for tighter packing
+		PM_DASH_MAX_PX = TILE_PX * 2 //smoothness ceiling for pixel dashes (px/tick); lower = smoother/slower, higher = faster/chunkier
+		PIXEL_MOB_BOUNDS = 1 //sub-tile mob collision (shelved for now, off by default)
+		MOB_BOUND_SCALE = 0.75 //tightness of the body box: 1.0 = hugs the opaque body exactly (mobs touch, never overlap); <1 = a little body overlap for tighter packing
 		PIXEL_MOB_HURTBOX = 1 //mob-vs-mob stops on the measured body, turfs/objs not affected 0 = off
 		MOB_HURT_SCALE = 1.0 //1.0 = bodies touch exactly; <1 lets bodies overlap a little
 		MOB_REACH_PAD = 2 //px of melee past the body edge; 2 covers float truncation, 32 = old full-tile reach
@@ -31,12 +30,66 @@ proc/MatrixScaleY(matrix/m)
 	if(!m) return 1
 	return sqrt(m.b*m.b + m.e*m.e)
 
+proc/ReachRect(atom/A)
+	if(!istype(A, /atom/movable) || ismob(A))
+		return list(0, 0, world.icon_size, world.icon_size)
+	var/atom/movable/O = A
+	return list(O.bound_x, O.bound_y, O.bound_width, O.bound_height)
+
+proc/ReachBox(atom/A)
+	var/list/r = ReachRect(A)
+	var/l = (A.x - 1) * world.icon_size + r[1]
+	var/b = (A.y - 1) * world.icon_size + r[2]
+	if(istype(A, /atom/movable))
+		var/atom/movable/O = A
+		l += O.step_x
+		b += O.step_y
+	return list(l, b, r[3], r[4])
+
+proc/ReachDist(atom/A, atom/B)
+	var/list/a = ReachBox(A)
+	var/list/b = ReachBox(B)
+	var/dx = max(b[1] - a[1] - a[3], a[1] - b[1] - b[3])
+	var/dy = max(b[2] - a[2] - a[4], a[2] - b[2] - b[4])
+	return max(dx, dy)
+
+proc/ReachCenterX(atom/A)
+	var/list/r = ReachBox(A)
+	return r[1] + r[3] / 2
+
+proc/ReachCenterY(atom/A)
+	var/list/r = ReachBox(A)
+	return r[2] + r[4] / 2
+
+proc/ReachOverlaps(atom/Ref)
+	var/list/out = list()
+	for(var/atom/movable/O in range(1, Ref))
+		if(O != Ref && ReachDist(O, Ref) < 0)
+			out += O
+	return out
+
+mob/var/tmp/standing_layer_y
+
+mob/proc/RefreshStandingLayer()
+	if(!standing || !isturf(loc))
+		return
+	var/ly = LowerY()
+	if(ly == standing_layer_y)
+		return
+	standing_layer_y = ly
+	UpdateStandingLayer()
+
+obj/MapProp
+	density = 1
+	standing = TRUE
+	layer = MOB_LAYER
+
 //size the engine collision box to the measured opaque body so mobs stop at visible contact, not tile edges
 mob/proc/ApplyPixelBounds()
 	if(!PmActive() || !glob || !glob.PIXEL_MOB_BOUNDS)
-		if(bound_width != 32 || bound_height != 32 || bound_x || bound_y) //feature off: restore full-tile blocking
-			bound_width = 32
-			bound_height = 32
+		if(bound_width != world.icon_size || bound_height != world.icon_size || bound_x || bound_y) //feature off: restore full-tile blocking
+			bound_width = world.icon_size
+			bound_height = world.icon_size
 			bound_x = 0
 			bound_y = 0
 		return
@@ -56,11 +109,10 @@ mob/proc/ApplyPixelBounds()
 	var/rx = rect[1]
 	var/ry = rect[2]
 	var/rw = rect[3]
-	var/rh = rect[4]
 	var/w = max(4, round(rw * tx * f))
-	var/h = max(4, round(rh * ty * f))
+	var/h = max(4, round(world.icon_size / 4))
 	var/bx = round(pixel_x + cw/2 + (rx + rw/2 - cw/2) * tx - w/2) //box hugs the ink; transform scales about the icon center
-	var/by = round(pixel_y + ch/2 + (ry + rh/2 - ch/2) * ty - h/2)
+	var/by = round(pixel_y + ch/2 + (ry - ch/2) * ty)
 	if(bound_width == w && bound_height == h && bound_x == bx && bound_y == by) return
 	bound_width = w
 	bound_height = h
@@ -72,28 +124,28 @@ mob/proc/MoveBudgetMult()
 
 mob/proc/PmDashPx(mult = 1.25)
 	var/delay = glob.BASE_LOOP_DELAY + MovementSpeed()
-	return max(2, round(mult * 32 * glob.PLAYER_SPEED_MULT / max(1, -round(-delay))))
+	return max(2, round(mult * world.icon_size * glob.PLAYER_SPEED_MULT / max(1, -round(-delay))))
 
 //one glided dash step per tick toward Trg (away=1 flips it); returns px actually stepped, 0 if blocked
-mob/proc/PmDashStep(atom/Trg, px, away = 0)
+mob/proc/PmDashStep(atom/Trg, px, away = 0, stop_gap = world.icon_size)
 	var/d = src.PmDashDirection(Trg, away)
 	if(!d)
 		return 0
 	var/use = max(1, min(px, glob.PM_DASH_MAX_PX))
 	if(!away && ismob(Trg))
-		var/gap = ClashPxDist(Trg) - 32
+		var/gap = ClashPxDist(Trg) - stop_gap
 		if(gap < use)
 			use = round(max(gap, 0))
 		if(use <= 0)
 			return 0
-	var/bx = (x-1)*32 + step_x //measure real displacement - Move()'s return can't tell moved from blocked here
-	var/by = (y-1)*32 + step_y
+	var/bx = (x-1)*world.icon_size + step_x //measure real displacement - Move()'s return can't tell moved from blocked here
+	var/by = (y-1)*world.icon_size + step_y
 	var/oss = step_size
 	step_size = use
 	glide_size = use //actual per-tick px so the dash doesn't rubber-band
 	step(src, d)
 	step_size = oss
-	return max(abs((x-1)*32 + step_x - bx), abs((y-1)*32 + step_y - by))
+	return max(abs((x-1)*world.icon_size + step_x - bx), abs((y-1)*world.icon_size + step_y - by))
 
 var/HURT_REACH_MAX = 2 //broad-phase radius, tiles; global because a big body's loc can sit tiles away and still overlap you
 
@@ -101,10 +153,10 @@ var/HURT_REACH_MAX = 2 //broad-phase radius, tiles; global because a big body's 
 mob/proc/PmDashDirection(atom/Trg, away=0)
 	if(!Trg)
 		return src.dir
-	var/src_px = (src.x-1)*32 + src.step_x
-	var/src_py = (src.y-1)*32 + src.step_y
-	var/trg_px = (Trg.x-1)*32
-	var/trg_py = (Trg.y-1)*32
+	var/src_px = (src.x-1)*world.icon_size + src.step_x
+	var/src_py = (src.y-1)*world.icon_size + src.step_y
+	var/trg_px = (Trg.x-1)*world.icon_size
+	var/trg_py = (Trg.y-1)*world.icon_size
 	if(istype(Trg, /atom/movable))
 		var/atom/movable/M = Trg
 		trg_px += M.step_x
@@ -360,7 +412,7 @@ mob/proc/HurtAdoptSpans()
 var/HURT_REACH_GEN = 0 //bumped on any change, so the watcher can tell nobody grew while it re-derived
 
 mob/proc/HurtSetReach()
-	var/nr = max(1, round((max(abs(hurt_ox + body_px) + hurt_w, abs(hurt_oy + body_py) + hurt_h) + 32) / 32) + 1)
+	var/nr = max(1, round((max(abs(hurt_ox + body_px) + hurt_w, abs(hurt_oy + body_py) + hurt_h) + world.icon_size) / world.icon_size) + 1)
 	if(nr != hurt_reach)
 		HURT_REACH_GEN++
 		if(nr > 2) HURT_WIDE |= src
@@ -405,10 +457,10 @@ proc/HurtRangeMobs(mob/center, min_r, extra = 0)
 		if(d > r && d <= r + m.hurt_reach - 2) . += m
 
 mob/proc/HurtL()
-	return 1 + (x-1)*32 + step_x + body_px + hurt_ox
+	return 1 + (x-1)*world.icon_size + step_x + body_px + hurt_ox
 
 mob/proc/HurtB()
-	return 1 + (y-1)*32 + step_y + body_py + hurt_oy
+	return 1 + (y-1)*world.icon_size + step_y + body_py + hurt_oy
 
 //"next to it" for melee: body vs body, since a giant's loc tile is just one corner of its art
 //abstains for 32x32 bases - this must never widen normal PvP range
@@ -443,11 +495,21 @@ mob/proc/InBodyReach(mob/O, extra = 0)
 		return HurtInkTouch(O, al, ab, ar - al, at - ab)
 	return (al < O.HurtL() + O.hurt_w) && (O.HurtL() < ar) && (ab < O.HurtB() + O.hurt_h) && (O.HurtB() < at)
 
+mob/proc/PmBodyEdgeGap(mob/O)
+	if(!HurtboxOn() || !ismob(O) || O == src) return null
+	if(O.z != z || !isturf(loc) || !isturf(O.loc)) return null
+	ApplyHurtbox()
+	O.ApplyHurtbox()
+	if(hurt_w <= 0 || O.hurt_w <= 0) return null
+	var/dx = abs((O.HurtL() + O.hurt_w / 2) - (HurtL() + hurt_w / 2)) - (hurt_w + O.hurt_w) / 2
+	var/dy = abs((O.HurtB() + O.hurt_h / 2) - (HurtB() + hurt_h / 2)) - (hurt_h + O.hurt_h) / 2
+	return max(dx, dy)
+
 //bodies in melee reach whose loc tile isn't the one in front of us
 mob/proc/BodyReachMobs(extra = 0)
 	if(!HurtboxOn()) return null
 	var/list/found
-	for(var/mob/O in HurtRangeMobs(src, 2, -round(-extra / 32)))
+	for(var/mob/O in HurtRangeMobs(src, 2, -round(-extra / world.icon_size)))
 		if(O == src || !O.density) continue
 		if(!InBodyReach(O, extra)) continue
 		if(!found) found = list()
@@ -515,8 +577,8 @@ mob/Move(atom/NewLoc, Dir = 0, sx = 0, sy = 0)
 	if(T.z != z || get_dist(loc, T) > 1) return ..() //real teleport / z-change: never clamped
 	ApplyHurtbox() //self-heals the mover; early-outs on an unchanged key
 	if(hurt_w <= 0) return ..()
-	var/dx = (T.x - x)*32 + sx - step_x //world px: T == loc is the slide, T adjacent is the aligned stride
-	var/dy = (T.y - y)*32 + sy - step_y
+	var/dx = (T.x - x)*world.icon_size + sx - step_x //world px: T == loc is the slide, T adjacent is the aligned stride
+	var/dy = (T.y - y)*world.icon_size + sy - step_y
 	if(!dx && !dy) return ..()
 	var/al = HurtL()
 	var/ab = HurtB()
@@ -534,7 +596,10 @@ mob/Move(atom/NewLoc, Dir = 0, sx = 0, sy = 0)
 			if(!f) break
 	//re-expressed against loc so truncation shortens the TRAVEL - shortening NewLoc's offset rounds you 1px INTO the blocker
 	if(f < 1)
-		return ..(loc, Dir, step_x + HurtTrunc(dx * f), step_y + HurtTrunc(dy * f))
+		var/mx = HurtTrunc(dx * f)
+		var/my = HurtTrunc(dy * f)
+		. = ..(loc, Dir, step_x + mx, step_y + my)
+		return (mx || my) ? . : 0
 	return ..()
 
 mob/Players
@@ -563,7 +628,7 @@ mob/Players
 			else
 				delay *= (1 + (glob.MAX_CRIPPLE_MULT * (Crippled / glob.CRIPPLE_DIVISOR)))
 		delay *= SlowMoDelayMult(src)
-		pm_owed = min(pm_owed + 32 * glob.PLAYER_SPEED_MULT * MoveBudgetMult() / max(1, -round(-delay)), 32)
+		pm_owed = min(pm_owed + world.icon_size * glob.PLAYER_SPEED_MULT * MoveBudgetMult() / max(1, -round(-delay)), world.icon_size)
 		var/px = round(pm_owed)
 		if(px < 1) return
 		step_size = px //stepDiagonal's step() moves step_size px (the engine ignores step()'s px arg)
@@ -591,7 +656,7 @@ mob/Players
 					animate(src, color = src.MobColor, time = world.tick_lag * delay)
 		else
 			pm_owed = 0 //blocked: no banking pixels against a wall
-		step_size = 32 //restore so Rush/DashTo/knockback strides stay full-size (and saves stay clean)
+		step_size = world.icon_size //restore so Rush/DashTo/knockback strides stay full-size (and saves stay clean)
 
 var/_pm_boot = _PmWatcherBoot()
 
@@ -599,6 +664,9 @@ proc/_PmWatcherBoot()
 	spawn(20)
 		_PmWatcher()
 	return 1
+
+client/var/tmp/_pm_fps_want = 0
+client/var/tmp/_pm_fps_seen = 0
 
 proc/_PmWatcher()
 	set waitfor = 0
@@ -609,13 +677,18 @@ proc/_PmWatcher()
 	while(1)
 		if(glob) //glob is replaced by the boot savefile load; dereference fresh
 			for(var/client/C)
-				if(C.fps != glob.PM_CLIENT_FPS)
-					C.fps = glob.PM_CLIENT_FPS
+				if(C.mob && world.time >= C.mob._fps_hold_until)
+					var/want = C.mob.EffectiveClientFPS()
+					if(C._pm_fps_want != want || C.fps != C._pm_fps_seen)
+						C.fps = want
+						C._pm_fps_want = want
+						C._pm_fps_seen = C.fps
 			if(tick % 3 == 0) //~1.5s: keep every mob's collision boxes current (new/transformed mobs + live glob tuning)
 				//accumulate local, publish once - this yields, and zeroing the live max mid-pass un-enumerates giants
 				for(var/mob/M)
 					M.ApplyPixelBounds()
 					M.ApplyHurtbox() //stationary blockers never call Move(), so refresh them here
+					M.RefreshStandingLayer()
 				//tight re-derive so the radius decays when a big body despawns; GEN says nobody grew mid-pass
 				var/gen = HURT_REACH_GEN
 				var/mx = 2

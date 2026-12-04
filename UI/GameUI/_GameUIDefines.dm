@@ -1,0 +1,7 @@
+#define GAMEUI_BACK_PLANE 101
+#define GAMEUI_PLANE 102
+#define GAMEUI_DESIGN_W 1920
+#define GAMEUI_DESIGN_H 1080
+#define GAMEUI_MIN_W 1920
+#define GAMEUI_MIN_H 1020
+#define GAMEUI_MACRO_SET "gameuimenu"

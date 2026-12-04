@@ -194,8 +194,8 @@ obj/Items/Gun/Quincy/Diagramm/ClassRange()
 		d.XCrisisAdd()
 
 /proc/QuincyAimAngle(mob/p, mob/t)
-	var/dx = ((t.x - 1) * 32 + t.step_x) - ((p.x - 1) * 32 + p.step_x)
-	var/dy = ((t.y - 1) * 32 + t.step_y) - ((p.y - 1) * 32 + p.step_y)
+	var/dx = ((t.x - 1) * world.icon_size + t.step_x) - ((p.x - 1) * world.icon_size + p.step_x)
+	var/dy = ((t.y - 1) * world.icon_size + t.step_y) - ((p.y - 1) * world.icon_size + p.step_y)
 	if(!dx && !dy)
 		return GunDirAngle(p.dir)
 	var/ang = arctan(dx, dy)
@@ -204,9 +204,9 @@ obj/Items/Gun/Quincy/Diagramm/ClassRange()
 	return ang
 
 /proc/QuincyAimTiles(mob/p, mob/t)
-	var/dx = ((t.x - 1) * 32 + t.step_x) - ((p.x - 1) * 32 + p.step_x)
-	var/dy = ((t.y - 1) * 32 + t.step_y) - ((p.y - 1) * 32 + p.step_y)
-	return sqrt(dx * dx + dy * dy) / 32
+	var/dx = ((t.x - 1) * world.icon_size + t.step_x) - ((p.x - 1) * world.icon_size + p.step_x)
+	var/dy = ((t.y - 1) * world.icon_size + t.step_y) - ((p.y - 1) * world.icon_size + p.step_y)
+	return sqrt(dx * dx + dy * dy) / world.icon_size
 
 /mob/proc/XAxisTarget()
 	var/mob/t = src.Target

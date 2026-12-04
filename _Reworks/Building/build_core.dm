@@ -4,19 +4,28 @@
 #define BUILD_SAVE_COOLDOWN 600
 #define BUILD_PREVIEW_ART_CAP 300
 #define BUILD_SELECT_CAP 500
-#define BUILD_CAT_TERRAIN "TERRAIN"
-#define BUILD_CAT_FLOORS "FLOORS"
-#define BUILD_CAT_WALLS "WALLS"
-#define BUILD_CAT_OBJECTS "OBJECTS"
+#define BUILD_CAT_PREFABS "PREFABS"
+#define BUILD_CAT_BUILDINGS "BUILDINGS"
+#define BUILD_CAT_GROUND "GROUND"
+#define BUILD_CAT_WATER "WATER"
+#define BUILD_CAT_NATURE "NATURE"
+#define BUILD_CAT_PROPS "PROPS"
+#define BUILD_CAT_LIGHTS "LIGHTS"
+#define BUILD_CAT_MECHANISMS "MECHANISMS"
+#define BUILD_CAT_TERRAIN "GROUND"
+#define BUILD_CAT_FLOORS "GROUND"
+#define BUILD_CAT_WALLS "BUILDINGS"
+#define BUILD_CAT_OBJECTS "PROPS"
 #define BUILD_CAT_SPECIAL "SPECIAL"
 #define BUILD_CAT_CUSTOM "CUSTOM"
 #define BUILD_CAT_FAVS "FAVS"
 #define BUILD_CAT_ALL "ALL"
 
-var/global/list/buildCategories = list(BUILD_CAT_TERRAIN, BUILD_CAT_FLOORS, BUILD_CAT_WALLS, BUILD_CAT_OBJECTS, BUILD_CAT_SPECIAL, BUILD_CAT_CUSTOM, BUILD_CAT_ZONES, BUILD_CAT_FAVS, BUILD_CAT_ALL)
+var/global/list/buildCategories = list(BUILD_CAT_PREFABS, BUILD_CAT_BUILDINGS, BUILD_CAT_GROUND, BUILD_CAT_WATER, BUILD_CAT_NATURE, BUILD_CAT_PROPS, BUILD_CAT_LIGHTS, BUILD_CAT_MECHANISMS, BUILD_CAT_CUSTOM, BUILD_CAT_ZONES, BUILD_CAT_FAVS, BUILD_CAT_ALL, BUILD_CAT_SPECIAL)
 var/global/list/buildPalette
 var/global/list/buildFamilies
 var/global/list/buildFavs
+var/global/list/buildIconDims = list()
 
 turf/proc/CanBuildOver(mob/M)
 	return M.Admin || M.Mapper
@@ -48,25 +57,49 @@ proc/IsBuildEligible(mob/M)
 		swatchColor = ""
 		famKey = ""
 		dirBase = SOUTH
-		styleCode = ""
+		fitted = 0
+		packId = "legacy"
+		edition = ""
+		hasEditions = 0
+		isLight = 0
+		isMech = 0
+		searchTags = ""
+
+/proc/BuildIconDims(f)
+	if(!f)
+		return null
+	var/k = "[f]"
+	var/list/d = buildIconDims[k]
+	if(!d)
+		var/icon/I = new(f)
+		d = list(I.Width(), I.Height())
+		buildIconDims[k] = d
+	return d
 
 /proc/BuildEntryFit(datum/build_entry/E)
-	if(!E.iconF)
+	if(!E || E.fitted || !E.iconF)
 		return
-	var/w = GetWidth(E.iconF)
-	var/h = GetHeight(E.iconF)
+	E.fitted = 1
+	var/list/d = BuildIconDims(E.iconF)
+	if(!d)
+		return
+	var/w = d[1]
+	var/h = d[2]
 	if(w <= 32 && h <= 32)
 		return
 	var/f = 32 / max(w, h)
 	var/tw = max(1, round(w * f))
 	var/th = max(1, round(h * f))
-	var/icon/I = new(E.iconF, E.icon_state)
+	var/icon/I = new(E.iconF, E.icon_state, SOUTH)
 	I.Scale(tw, th)
 	E.thumb = I
 	E.pxOff = round((32 - tw) / 2)
 	E.pyOff = round((32 - th) / 2)
 
 /proc/BuildCategorize(path)
+	var/m48c = Map48CategoryFor(path)
+	if(m48c)
+		return m48c
 	if(ispath(path, /obj))
 		return BUILD_CAT_OBJECTS
 	if(ispath(path, /turf/CustomTurf))
@@ -98,7 +131,17 @@ proc/IsBuildEligible(mob/M)
 		E.dirBase = B.dir
 		E.category = BuildCategorize(B.Creates)
 		E.isCustom = ispath(B.Creates, /turf/CustomTurf) || ispath(B.Creates, /obj/Turfs/CustomObj1)
-		BuildEntryFit(E)
+		var/list/m48 = Map48MetaFor(B.Creates)
+		if(m48)
+			E.packId = m48["pack"]
+			E.edition = m48["ed"]
+			E.hasEditions = m48["hasEd"]
+			E.isLight = m48["light"]
+			E.isMech = m48["mech"]
+			E.searchTags = m48["tags"]
+		else
+			E.packId = "legacy"
+			E.searchTags = "legacy [lowertext(E.category)]"
 		buildPalette += E
 	for(var/obj/Others/Build/B in AdminBuilds)
 		if(!B.Creates || !ispath(B.Creates))
@@ -110,7 +153,6 @@ proc/IsBuildEligible(mob/M)
 		E.Creates = B.Creates
 		E.dirBase = B.dir
 		E.category = BUILD_CAT_SPECIAL
-		BuildEntryFit(E)
 		buildPalette += E
 	BuildAreaPaintLoad()
 	var/datum/build_entry/ZI = new
@@ -265,13 +307,7 @@ client/var/datum/build_session/bsession
 		curveStage = 0
 		curveX2 = 0
 		curveY2 = 0
-		wheelHover = 0
 		lastSave = 0
-		dragPan = 0
-		panLastX = 0
-		panLastY = 0
-		panDX = 0
-		panDY = 0
 		list/strokeSet
 		list/fillPending
 		turf/fillOrigin
@@ -297,22 +333,10 @@ client/var/datum/build_session/bsession
 		warpX = 0
 		warpY = 0
 		warpZ = 0
-		cliffStage = 0
-		cliffX1 = 0
-		cliffY1 = 0
-		cliffStyleSel = ""
-		regionSel = ""
-		stylePick = 0
-		pickPrevCat = ""
-		autoEdge = 1
-		blendEdges = 1
 		varied = 0
 		selShift = 0
 		list/selectedTurfs = list()
 		obj/selTurfObj
-		smoothStage = 0
-		smoothX1 = 0
-		smoothY1 = 0
 		cpActive = 0
 		cpKind = ""
 		cpFname = ""
@@ -324,21 +348,16 @@ client/var/datum/build_session/bsession
 		list/previewImgs = list()
 		obj/highlightObj
 		list/highlightTurfs = list()
-		category = BUILD_CAT_TERRAIN
+		category = BUILD_CAT_GROUND
+		packFilter = "all"
+		editionFilter = "default"
 		filter = ""
 		scrollRow = 0
 		list/filteredEntries = list()
 		busy = 0
-		strokeLower = 0
-		strokeRaise = 0
 
 	New(client/_C)
 		C = _C
-		if(C && C.prefs)
-			autoEdge = C.getPref("autoEdge") ? 1 : 0
-			blendEdges = C.getPref("blendEdges") ? 1 : 0
-			var/cs = C.getPref("cliffStyle")
-			cliffStyleSel = istext(cs) ? cs : ""
 		..()
 
 	proc
@@ -440,11 +459,7 @@ client/var/datum/build_session/bsession
 			exportStage = 0
 			exportPrefab = 0
 			importStage = 0
-			smoothStage = 0
 			warpStage = 0
-			cliffStage = 0
-			if(stylePick)
-				BuildCliffPickExit(src)
 			cpActive = 0
 			cpStates = null
 			strokeSet = null
@@ -458,26 +473,40 @@ client/var/datum/build_session/bsession
 
 		RefreshFiltered()
 			filteredEntries = list()
-			if(stylePick)
-				for(var/datum/build_entry/PE in BuildCliffPickerEntries())
-					if(length(filter) && !findtext(PE.name, filter))
-						continue
-					filteredEntries += PE
-				scrollRow = 0
-				return
-			var/mob/M = C?.mob
+			var/isAdmin = C?.mob?.Admin
+			var/hasFilter = length(filter)
+			var/isAll = (category == BUILD_CAT_ALL)
+			var/isLights = (category == BUILD_CAT_LIGHTS)
+			var/isMechs = (category == BUILD_CAT_MECHANISMS)
+			var/allPacks = (packFilter == "all")
+			var/edMode = editionFilter
 			var/list/favKeys
 			if(category == BUILD_CAT_FAVS)
 				favKeys = BuildFavsFor(C?.ckey)
 			for(var/datum/build_entry/E in buildPalette)
-				if(E.category == BUILD_CAT_SPECIAL && !M?.Admin)
+				if(E.category == BUILD_CAT_SPECIAL && !isAdmin)
 					continue
 				if(favKeys)
 					if(!(BuildFavKey(E) in favKeys))
 						continue
-				else if(category != BUILD_CAT_ALL && E.category != category)
+				else if(isLights)
+					if(E.category != BUILD_CAT_LIGHTS && !E.isLight)
+						continue
+				else if(isMechs)
+					if(E.category != BUILD_CAT_MECHANISMS && !E.isMech)
+						continue
+				else if(!isAll && E.category != category)
 					continue
-				if(length(filter) && !findtext(E.name, filter))
+				if(!allPacks && !E.isZone && !E.isCustom && E.category != BUILD_CAT_SPECIAL && E.packId != packFilter)
+					continue
+				if(edMode != "all" && length(E.edition))
+					if(edMode == "default")
+						if(E.edition != "default")
+							continue
+					else if(E.edition != edMode)
+						if(E.hasEditions || E.edition != "default")
+							continue
+				if(hasFilter && !findtext(E.name, filter) && !(length(E.searchTags) && findtext(E.searchTags, filter)))
 					continue
 				filteredEntries += E
 			scrollRow = 0
@@ -556,6 +585,7 @@ client/var/datum/build_session/bsession
 				C?.images -= I
 			selectionImgs = list()
 			selectedObjs = list()
+			BuildHUDSetSelName(src, brush ? brush.name : "")
 
 		AddSelect(obj/O)
 			if(O in selectedObjs)
@@ -649,7 +679,7 @@ client/var/datum/build_session/bsession
 					rec["cDef"] = BuildCustomNameOf(CT)
 				clipboardTurfs += list(rec)
 				for(var/obj/O in T)
-					if(!istype(O, /obj/Turfs) && !istype(O, /obj/KatieObj))
+					if(!istype(O, /obj/Turfs) && !istype(O, /obj/KatieObj) && !length(O.m48_id))
 						continue
 					objN++
 					if(objN > BUILD_PREVIEW_ART_CAP)

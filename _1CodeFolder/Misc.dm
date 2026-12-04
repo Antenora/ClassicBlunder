@@ -271,7 +271,7 @@ mob/proc/File_Size(file)
 
 proc/Commas(A)
 	var/Number=num2text(round(A,1),20)
-	for(var/i=length(Number)-2,i>1,i-=3) Number="[copytext(Number,1,i)]'[copytext(Number,i)]"
+	for(var/i=length(Number)-2,i>1+(A<0),i-=3) Number="[copytext(Number,1,i)],[copytext(Number,i)]"
 	return Number
 
 proc/IsOdd(n)

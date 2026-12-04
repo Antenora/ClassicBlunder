@@ -505,7 +505,7 @@ proc/EFX92Wrap(a)
 	var/list/du = SP["dur"]
 	var/list/ret = SP["retract"]
 	var/life = 0.5 * (du[1] + du[2]) * sp * rl_cm.dur_k + ret.len * BEAMFX_TICK
-	rl_cm.acc += RLCWant(L) * rl_cm.dur_k * BEAMFX_TICK / life
+	rl_cm.acc += (RLCTrickle() ? RLCWant(0) : RLCWant(L)) * rl_cm.dur_k * BEAMFX_TICK / life
 	var/n = floor(rl_cm.acc)
 	rl_cm.acc -= n
 	var/list/hp = SP["head_p"]
@@ -538,8 +538,50 @@ proc/EFX92Wrap(a)
 		rl_cm.uid++
 		rl_cm.items[++rl_cm.items.len] = list("t0" = t0, "dur" = dur, "a0" = a0, "r0" = r0, "drift" = drift, "hi" = hi, "k" = k2, "ph" = ph, "done" = 0, "t_arr" = null, "ti" = 0, "uid" = rl_cm.uid, "back" = (rl_cm.core && !rl_cm.meld) ? 1 : 0, "fa" = fa0 + 2 * kd, "ts" = ts)
 
+/datum/beamfx/proc/RLCStopped()
+	return (rl_g && !rl_g.wide && !rl_gclock && rl_L >= 1) ? 1 : 0
+
+/datum/beamfx/proc/RLCTrickle()
+	return (!rl_g && rl_ch && rl_cmode == "body" && rl_cramp <= 0 && rl_cT <= 0 && rl_clev >= 1) ? 1 : 0
+
+/datum/beamfx/proc/RLCBurst(t)
+	var/list/SP = EFX92CSpec()["SPEC"]
+	var/L = rl_g ? min(1, rl_L) : rl_clev
+	var/nr = EFX92PyRound(t / BEAMFX_FR)
+	var/live = 0
+	for(var/list/c in rl_cm.items)
+		if(!c["done"] && c["fa"] < nr && (t - c["t0"]) / c["dur"] < 1) live++
+	var/n = RLCWant(L) - live
+	if(n <= 0) return
+	var/sp = 1 - SP["fast"] * min(L, 1.5) / 1.5
+	var/list/du = SP["dur"]
+	var/list/hp = SP["head_p"]
+	var/list/p0 = hp[1]
+	var/list/p1 = hp[2]
+	var/list/r0r = SP["r0"]
+	var/list/drr = SP["drift"]
+	for(var/i = 1 to n)
+		var/dur = rl_cm.rng.U(du[1], du[2]) * sp * rl_cm.dur_k
+		var/u = rl_cm.rng.R()
+		var/hi = p0.len - 1
+		var/acc = 0
+		for(var/j = 1 to p0.len)
+			acc += p0[j] + (p1[j] - p0[j]) * min(L, 1)
+			if(u < acc)
+				hi = j - 1
+				break
+		var/a0 = RLCPick()
+		var/r0 = rl_cm.rng.U(r0r[1], r0r[2]) * rl_cm.reach_k
+		var/drift = rl_cm.rng.U(drr[1], drr[2]) * ((rl_cm.rng.R() < 0.5) ? 1 : -1)
+		var/k2 = rl_cm.rng.U(0.9, 1.1)
+		var/ph = rl_cm.rng.RandRange(2)
+		var/q = rl_cm.rng.U(0, EFX92_BURST_SPREAD)
+		rl_cm.uid++
+		rl_cm.items[++rl_cm.items.len] = list("t0" = t - q * dur, "dur" = dur, "a0" = a0, "r0" = r0, "drift" = drift, "hi" = hi, "k" = k2, "ph" = ph, "done" = 0, "t_arr" = null, "ti" = 0, "uid" = rl_cm.uid, "back" = (rl_cm.core && !rl_cm.meld) ? 1 : 0, "fa" = nr - 2, "ts" = 0)
+
 /datum/beamfx/proc/RLCRelease(t)
 	var/list/SP = EFX92CSpec()["SPEC"]
+	if(RLCStopped() || RLCTrickle()) RLCBurst(t)
 	rl_cm.t_rel = t
 	var/nr = EFX92PyRound(t / BEAMFX_FR)
 	for(var/list/c in rl_cm.items)
@@ -685,7 +727,7 @@ proc/EFX92Wrap(a)
 	RLGTickBolts(now, L)
 	RLGTickRing(now, L)
 	RLGTickFlecks(now, L)
-	if(rl_cm) RLCTick(now, L)
+	if(rl_cm && !RLCStopped()) RLCTick(now, L)
 
 /datum/beamfx/proc/RLGRelease(fi)
 	if(!isnull(rl_g.t_rel)) return
@@ -771,10 +813,10 @@ proc/EFX92ChargeStart(mob/M, obj/Skills/Z)
 	if(M.efx92_chg) EFX92ChargeDrop(M.efx92_chg)
 	var/dt = BeamFXDirText(M.dir)
 	var/list/dv = BeamFXDirVec(dt)
-	var/bx0 = (M.x - 1) * 32 + 16 + M.step_x
-	var/by0 = (M.y - 1) * 32 + 16 + M.step_y
+	var/bx0 = (M.x - 1) * world.icon_size + 16 + M.step_x
+	var/by0 = (M.y - 1) * world.icon_size + 16 + M.step_y
 	beamfx_seed++
-	var/datum/beamfx/F = new(dt, bx0 + dv[1] * 32, by0 + dv[2] * 32, M.z, EFX92_BAKE_W[key] ? EFX92_BAKE_W[key] : 1, (round(world.time, 1) * 7 + beamfx_seed * 131) % 30000, BeamFXSkillColor(Z), null, null)
+	var/datum/beamfx/F = new(dt, bx0 + dv[1] * world.icon_size, by0 + dv[2] * world.icon_size, M.z, EFX92_BAKE_W[key] ? EFX92_BAKE_W[key] : 1, (round(world.time, 1) * 7 + beamfx_seed * 131) % 30000, BeamFXSkillColor(Z), null, null)
 	F.RLInit(key)
 	var/datum/efx92_gather/G = new
 	G.G = R.G
@@ -1116,8 +1158,8 @@ proc/EFX92Cubic(q)
 	var/e = EFX92Cubic(q)
 	var/pz = ov[1] + (ov[2] - ov[1]) * e
 	var/sc = ov[3] + (ov[4] - ov[3]) * e
-	rl_cm.cx = (P.x - 1) * 32 + P.step_x + P.pixel_x + P.pixel_w + ov[6] / 2
-	rl_cm.cy = (P.y - 1) * 32 + P.step_y + P.pixel_y + pz + ov[7] / 2
+	rl_cm.cx = (P.x - 1) * world.icon_size + P.step_x + P.pixel_x + P.pixel_w + ov[6] / 2
+	rl_cm.cy = (P.y - 1) * world.icon_size + P.step_y + P.pixel_y + pz + ov[7] / 2
 	rl_cm.Rr = ov[6] / 2 * sc
 
 /datum/beamfx/proc/RLCHPos(t)

@@ -12,12 +12,10 @@ globalTracker
 #define CLOUD_KEEP_MARGIN 13 //tiles beyond the view before an unused bank can retire
 #define CLOUD_IDLE_LIFETIME 50 //ds offscreen before a bank is released
 #define CLOUD_FADE_TIME 20 //ds for a newly seeded bank to reach its intended opacity
-#define CLOUD_TILE_SOURCE_SIZE 16
 #define CLOUD_CHUNK_SIZE 96 //small client-safe pieces cut from the seamless server composite
 #define CLOUD_SECTOR_TILES 64 //shared activation grid; comfortably larger than the widest supported half-view
 
-var/list/_cloud_tiles = list() //all 24 original 16px source cells, sliced once at boot
-var/icon/_cloud_round_stamp 
+var/icon/_cloud_round_stamp = BAKED_CLOUD_STAMP
 var/list/_cloud_banks = list() 
 var/list/_cloud_sector_banks = list() 
 
@@ -85,38 +83,15 @@ client
 var/_env_cloud_boot = _EnvCloudBoot()
 
 proc/_EnvCloudBoot()
-	_EnvCloudSliceAutotile()
 	spawn(80)
 		_EnvCloudLoop()
 	return 1
-
-proc/_EnvCloudSliceAutotile()
-	_cloud_tiles = list()
-	_cloud_round_stamp = null
-	var/icon/source = icon('Icons/Effects/weather_cloud_autotile.png')
-	var/source_h = source.Height()
-	for(var/row = 0, row < 8, row++)
-		for(var/col = 0, col < 3, col++)
-			var/y2 = source_h - row * CLOUD_TILE_SOURCE_SIZE //PNG rows are top-to-bottom
-			var/y1 = y2 - CLOUD_TILE_SOURCE_SIZE + 1
-			var/x1 = col * CLOUD_TILE_SOURCE_SIZE + 1
-			var/x2 = x1 + CLOUD_TILE_SOURCE_SIZE - 1
-			var/icon/tile = icon(source)
-			tile.Crop(x1, y1, x2, y2)
-			_cloud_tiles["[row],[col]"] = tile
-	var/icon/stamp = icon('BLANK.dmi')
-	stamp.Scale(48, 48)
-	stamp.DrawBox(null, 1, 1, 48, 48)
-	for(var/row = 0, row < 3, row++)
-		for(var/col = 0, col < 3, col++)
-			stamp.Blend(_cloud_tiles["[row + 3],[col]"], ICON_OVERLAY, col * 16 + 1, (2 - row) * 16 + 1)
-	_cloud_round_stamp = stamp
 
 proc/_EnvCloudLoop()
 	set waitfor = 0
 	set background = 1
 	while(1)
-		if(glob && glob.CLOUD_SHADOWS && _cloud_tiles.len && _cloud_round_stamp)
+		if(glob && glob.CLOUD_SHADOWS && _cloud_round_stamp)
 			var/list/outdoor_players = _EnvCloudOutdoorPlayers()
 			_EnvCloudPopulate(outdoor_players)
 			_EnvCloudDrift(outdoor_players)

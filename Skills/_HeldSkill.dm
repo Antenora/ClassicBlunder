@@ -95,9 +95,6 @@ globalTracker/var/HELD_BEAM_SPAN_PER_SEC = 0.5
 	var/tmp/obj/Skills/held_skill         = null
 	var/tmp/held_charge_start             = 0
 	var/tmp/image/held_charge_overlay_ref = null
-	var/tmp/image/held_charge_bar_bg_ref  = null
-	var/tmp/list/held_charge_bar_sweet_refs = null
-	var/tmp/list/held_charge_bar_fill_refs = null
 	var/tmp/held_skill_macro_key          = null
 	var/tmp/held_skill_last_release       = 0
 	var/tmp/held_skill_from_macro         = 0
@@ -463,126 +460,16 @@ globalTracker/var/HELD_BEAM_SPAN_PER_SEC = 0.5
 
 
 /mob/proc/ShowHeldChargeBar(var/obj/Skills/Z)
-	var/client/C = client
-	if(!C) return
-	if(held_charge_bar_bg_ref || held_charge_bar_fill_refs) return
-
-	var/icon_file = 'Icons/UI/ChargeBar.dmi'
-	var/mob_w = _getIconWidth(icon, icon_state)
-	var/bar_w = _getIconWidth(icon_file, "Bar")
-	var/bar_h = _getIconHeight(icon_file, "Bar")
-	var/fill_step = 1
-	var/fill_left_inset_x = 0
-	var/fill_right_inset_x = 3
-	var/fill_marker_w = 3
-
-	var/start_x = round((mob_w - bar_w) / 2)
-	var/start_y = -(bar_h + 5)
-
-	var/image/bg = image(icon_file, src, "Bar")
-	bg.layer = MOB_LAYER + 10
-	bg.plane = HUD_PLANE
-	bg.appearance_flags = KEEP_APART | NO_CLIENT_COLOR | RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM
-	bg.pixel_x = start_x
-	bg.pixel_y = start_y
-	bg.alpha = 0
-
-	C.images += bg
-	held_charge_bar_bg_ref = bg
-	held_charge_bar_fill_refs = list()
-
-	var/fill_region_w = max(1, bar_w - fill_left_inset_x - fill_right_inset_x)
-	var/segment_count = max(1, fill_region_w - fill_marker_w)
-	for(var/i = 0, i < segment_count, i++)
-		var/image/fill = image(icon_file, src, "Progress")
-		fill.layer = bg.layer + 0.3
-		fill.plane = bg.plane
-		fill.appearance_flags = bg.appearance_flags
-		fill.pixel_x = start_x + fill_left_inset_x + (i * fill_step)
-		fill.pixel_y = start_y
-		fill.alpha = 0
-		held_charge_bar_fill_refs.Add(fill)
-		C.images += fill
-
-	if(Z && Z.SweetSpot > 0 && Z.ChargePeriod > 0)
-		// VariableSweetSpot is laid out like Progress (1-pixel slanted
-		// diagonal in orange). Tiling it at the same pixel_x positions a
-		// Progress marker would occupy means the orange lands on exactly
-		// the same screen columns the red fill tip will pass through, so
-		// the indicator spans precisely the hit window for any combination
-		// of SweetSpot, SweetSpotWindow, and ChargePeriod.
-		// window_ticks here mirrors the same rounding ReleaseHeldSkill
-		// applies so the visible orange covers exactly the integer ticks
-		// that actually count as a sweet-spot hit, no more, no less.
-		var/window_ticks = max(1, round(Z.SweetSpotWindow * 10))
-		var/start_ratio = clamp(Z.SweetSpot / Z.ChargePeriod, 0, 1)
-		var/end_ratio = clamp((Z.SweetSpot * 10 + window_ticks) / (Z.ChargePeriod * 10), 0, 1)
-		var/first_offset = max(0, floor(segment_count * start_ratio) - 1)
-		var/last_offset = max(first_offset, floor(segment_count * end_ratio) - 1)
-		var/first_px = start_x + fill_left_inset_x + first_offset
-		var/last_px = start_x + fill_left_inset_x + last_offset
-		held_charge_bar_sweet_refs = list()
-		for(var/px = first_px, px <= last_px, px++)
-			var/image/sweet = image(icon_file, src, "VariableSweetSpot")
-			sweet.layer = bg.layer + 0.2
-			sweet.plane = bg.plane
-			sweet.appearance_flags = bg.appearance_flags
-			sweet.pixel_x = px
-			sweet.pixel_y = start_y
-			sweet.alpha = 0
-			held_charge_bar_sweet_refs += sweet
-			C.images += sweet
-
-	animate(bg, alpha = 255, time = 2)
-	if(held_charge_bar_sweet_refs)
-		for(var/image/sweet in held_charge_bar_sweet_refs)
-			animate(sweet, alpha = 255, time = 2)
+	if(client)
+		client.GameUIHudCharge(Z)
 
 /mob/proc/UpdateHeldChargeBar(var/ratio)
-	if(!held_charge_bar_bg_ref || !held_charge_bar_fill_refs) return
-	ratio = clamp(ratio, 0, 1)
-
-	var/segment_count = held_charge_bar_fill_refs.len
-	var/filled_segments = floor(segment_count * ratio)
-	if(ratio >= 1) filled_segments = segment_count
-	var/i = 0
-	for(var/image/fill in held_charge_bar_fill_refs)
-		i++
-		if(!fill) continue
-		if(CurrentChargeLevel == 1)
-			fill.icon_state = "Progress2"
-		if(CurrentChargeLevel == 2)
-			fill.icon_state = "Progress3"
-		if(CurrentChargeLevel == 3)
-			fill.icon_state = "Progress4"
-		fill.alpha = i <= filled_segments ? 255 : 0
+	if(client)
+		client.GameUIHudChargeUpdate(clamp(ratio, 0, 1))
 
 /mob/proc/HideHeldChargeBar()
-	var/client/C = client
-	if(!C) return
-
-	var/image/bg = held_charge_bar_bg_ref
-	var/list/sweets = held_charge_bar_sweet_refs
-	var/list/fills = held_charge_bar_fill_refs
-	held_charge_bar_bg_ref = null
-	held_charge_bar_sweet_refs = null
-	held_charge_bar_fill_refs = null
-
-	if(bg) animate(bg, alpha = 0, time = 3)
-	if(sweets)
-		for(var/image/sweet in sweets)
-			if(sweet) animate(sweet, alpha = 0, time = 3)
-	if(fills)
-		for(var/image/fill in fills)
-			if(fill) animate(fill, alpha = 0, time = 3)
-	sleep(3)
-	if(bg) C.images -= bg
-	if(sweets)
-		for(var/image/sweet in sweets)
-			if(sweet) C.images -= sweet
-	if(fills)
-		for(var/image/fill in fills)
-			if(fill) C.images -= fill
+	if(client)
+		client.GameUIHudChargeHide()
 
 /mob/proc/ForceClearHeldChargeState()
 	held_skill = null
@@ -596,20 +483,8 @@ globalTracker/var/HELD_BEAM_SPAN_PER_SEC = 0.5
 		held_charge_overlay_ref = null
 	EnergyFXChargeClear()
 
-	var/client/C = client
-	if(C)
-		if(held_charge_bar_bg_ref)
-			C.images -= held_charge_bar_bg_ref
-		if(held_charge_bar_sweet_refs)
-			for(var/image/sweet in held_charge_bar_sweet_refs)
-				if(sweet) C.images -= sweet
-		if(held_charge_bar_fill_refs)
-			for(var/image/fill in held_charge_bar_fill_refs)
-				if(fill) C.images -= fill
-
-	held_charge_bar_bg_ref = null
-	held_charge_bar_sweet_refs = null
-	held_charge_bar_fill_refs = null
+	if(client)
+		client.GameUIHudChargeHide(1)
 
 // ChargeLoop runs for the duration of the hold
 
@@ -759,6 +634,8 @@ globalTracker/var/HELD_BEAM_SPAN_PER_SEC = 0.5
 		if(hold_ticks >= Z.SweetSpot * 10 && hold_ticks <= Z.SweetSpot * 10 + window_ticks)
 			benefit = Z.SweetSpotBenefit
 			sweet_spot_hit = TRUE
+			if(client)
+				client.GameUIHudChargeBurst()
 
 	Z.ChargeBenefit = benefit
 	ClearHeldChargeState()

@@ -47,7 +47,7 @@ mob/var/tmp/list/hud_customize_verbs
 
 client/Click(atom/A, location, control, params)
 	if(params && findtext(params, "right=1"))
-		if(istype(A, /atom/movable/shud))
+		if(istype(A, /atom/movable/shud) || istype(A, /atom/movable/gameui_piece))
 			return ..()
 		var/list/cands = RightClickCandidates(RightClickTurf(A, location), A)
 		if(cands.len > 1)
@@ -254,123 +254,6 @@ mob/proc/CollectMenuVerbsFrom(list/vlist, can_remove)
 			icon = f[1]
 			pressing = FALSE
 
-/atom/movable/shud/menuwidget
-	parent_type = /atom/movable/shud/pressbtn
-	layer = MHUD_LAYER + 0.4
-	DoAction()
-		switch(action)
-			if("close")
-				usr?.client?.CloseMenu()
-			if("prev")
-				usr?.client?.MenuFlipPage(-1)
-			if("next")
-				usr?.client?.MenuFlipPage(1)
-
-/atom/movable/shud/menuentry
-	icon = 'HUD/ui_hit_entry.png' // transparent 150x22 hit box
-	layer = MHUD_LAYER + 0.3
-	mouse_opacity = 2
-	maptext_width = 150
-	maptext_height = 22
-	maptext_y = 2
-	var/vpath
-	New()
-		..()
-		filters = filter(type="outline", size=1, color="#000000")
-	proc/SetLabel(hovered)
-		var/c = hovered ? "#8be9ff" : "#ffffff"
-		maptext = "<span style=\"[MHUD_FONT]; color:[c]\">[vpath ? vpath:name : ""]</span>"
-	MouseEntered(location, control, params)
-		SetLabel(TRUE)
-	MouseExited(location, control, params)
-		SetLabel(FALSE)
-	Click()
-		if(!vpath || !usr || usr.client?.menu_open != "options") return
-		// spawn so verbs that open input() prompts don't block the click chain
-		spawn() call(usr, vpath)()
-
-// chat channel toggle switch in the Options menu
-/atom/movable/shud/menutoggle
-	layer = MHUD_LAYER + 0.5
-	mouse_opacity = 1
-	var/pref
-	MouseEntered(location, control, params)
-		filters = filter(type="outline", size=1, color="#8be9ff")
-	MouseExited(location, control, params)
-		filters = null
-	Click()
-		if(usr) usr.client.ToggleOptPref(src)
-
-client/proc/ToggleOptPref(atom/movable/shud/menutoggle/sw)
-	set waitfor = 0
-	if(!sw || !sw.pref || menu_open != "options") return
-	togglePref(sw.pref)
-	if(sw.pref == "soundOn") ApplyAudioPref()
-	if(sw.pref == "zoom2x") ApplyZoomPref()
-	if(sw.pref == "chatFonts") ChatPanelFontsPush()
-	AnimateOptToggle(sw, getPref(sw.pref))
-
-// FPS value in the Options menu - click the gold number to type a new one
-/atom/movable/shud/menufpsval
-	layer = MHUD_LAYER + 0.5
-	mouse_opacity = 2
-	maptext_width = 110
-	maptext_height = 20
-	New()
-		..()
-		filters = filter(type="outline", size=1, color="#000000")
-	proc/SetVal(f)
-		maptext = "<span style=\"[MHUD_FONT]; color:#ffd86b\">[f]</span>"
-	MouseEntered(location, control, params)
-		filters = filter(type="outline", size=1, color="#8be9ff")
-	MouseExited(location, control, params)
-		filters = filter(type="outline", size=1, color="#000000")
-	Click()
-		if(usr) usr.client.OptFpsClick()
-
-client/proc/OptFpsClick()
-	set waitfor = 0
-	if(menu_open != "options" || !mob) return
-	spawn()
-		var/n = mob.HUDNumPrompt("FPS (0 = DEFAULT)", mob.EffectiveClientFPS())
-		if(isnull(n) || !mob) return
-		var/f = mob.SetClientFPS(n)
-		if(menu_open != "options") return
-		for(var/atom/movable/shud/menufpsval/v in menu_entry_objs)
-			v.SetVal(f)
-
-/atom/movable/shud/menudispval
-	layer = MHUD_LAYER + 0.5
-	mouse_opacity = 2
-	maptext_width = 96
-	maptext_height = 20
-	New()
-		..()
-		filters = filter(type="outline", size=1, color="#000000")
-	proc/SetVal(t)
-		maptext = "<span style=\"[MHUD_FONT]; color:#ffd86b\">[t]</span>"
-	MouseEntered(location, control, params)
-		filters = filter(type="outline", size=1, color="#8be9ff")
-	MouseExited(location, control, params)
-		filters = filter(type="outline", size=1, color="#000000")
-	Click()
-		if(usr) usr.client.OptDisplayClick()
-
-client/proc/OptDisplayClick()
-	if(menu_open != "options" || !mob) return
-	var/m = CycleDisplayMode()
-	for(var/atom/movable/shud/menudispval/v in menu_entry_objs)
-		v.SetVal(DisplayModeName(m))
-
-// reuses the hat-toggle sprite set, frames 1>5
-client/proc/AnimateOptToggle(atom/movable/sw, on)
-	set waitfor = 0
-	var/list/frames = on ? HAT_TGL_ON : HAT_TGL_OFF
-	for(var/f = 1 to frames.len)
-		if(!sw) return
-		sw.icon = frames[f]
-		sleep(0.8)
-
 client
 	var/tmp
 		menu_open = null // menu id string or null, one menu at a time
@@ -400,20 +283,6 @@ client
 		desc_pan_x = 0
 		desc_pan_y = 0
 
-// called from InitSkillHUD, button lives in shud_parts so the skill HUD owns it
-client/proc/InitMenuButton()
-	btn_options = new('HUD/ui_icon_gear.png')
-	btn_options.btn_id = "options"
-	RepositionTopStrip()   // below the target card's reserved top-right spot
-	shud_parts += btn_options
-	btn_options_label = new
-	btn_options_label.maptext_width = 48
-	btn_options_label.SetText("Options")
-	btn_options_label.pixel_x = -54 // -(48 block + 6 gap)
-	btn_options_label.pixel_y = 8
-	btn_options.label = btn_options_label
-	btn_options.vis_contents += btn_options_label
-
 // called from ClearSkillHUD, the button objects are deleted with shud_parts
 client/proc/ResetMenuHUD()
 	CloseMenu()
@@ -432,10 +301,11 @@ client/proc/BtnHover(atom/movable/shud/menubtn/b, over)
 	if(b.label) b.label.alpha = over ? 255 : 0
 
 client/proc/ToggleOptionsMenu()
-	if(menu_open == "options")
-		CloseMenu()
-	else if(!menu_open)
-		OpenOptionsMenu()
+	if(gameui && gameui.open && gameui.screen && gameui.screen.id == "options")
+		gameui.Close()
+	else
+		GameUIOptionsOpen()
+
 
 client/proc/CloseMenu()
 	menu_open = null
@@ -486,9 +356,9 @@ client/proc/PanelHolderNew(lay)
 
 client/proc/PanelMoveTo(atom/movable/H, ax, ay)
 	if(!H) return
-	var/axp = ((ax % 32) + 32) % 32
-	var/ayp = ((ay % 32) + 32) % 32
-	var/sl = "[1 + (ax - axp) / 32]:[axp],[1 + (ay - ayp) / 32]:[ayp]"
+	var/axp = ((ax % world.icon_size) + world.icon_size) % world.icon_size
+	var/ayp = ((ay % world.icon_size) + world.icon_size) % world.icon_size
+	var/sl = "[1 + (ax - axp) / world.icon_size]:[axp],[1 + (ay - ayp) / world.icon_size]:[ayp]"
 	if(H.screen_loc != sl) H.screen_loc = sl
 
 client/proc/PanelFade(atom/movable/H, time = 3)
@@ -556,14 +426,14 @@ client/proc/PanAxis(part, d)
 		var/base = text2num(p[1])
 		if(isnull(base))
 			return "[p[1]]:[text2num(p[2]) + d]"          
-		apx = (base - 1) * 32 + text2num(p[2]) + d        
-		pix = ((apx % 32) + 32) % 32
-		return "[(apx - pix) / 32 + 1]:[pix]"
+		apx = (base - 1) * world.icon_size + text2num(p[2]) + d        
+		pix = ((apx % world.icon_size) + world.icon_size) % world.icon_size
+		return "[(apx - pix) / world.icon_size + 1]:[pix]"
 	var/num = text2num(part)
 	if(isnull(num)) return "[part]:[d]"                   
-	apx = (num - 1) * 32 + d
-	pix = ((apx % 32) + 32) % 32
-	return "[(apx - pix) / 32 + 1]:[pix]"
+	apx = (num - 1) * world.icon_size + d
+	pix = ((apx % world.icon_size) + world.icon_size) % world.icon_size
+	return "[(apx - pix) / world.icon_size + 1]:[pix]"
 
 client/proc/PanLoc(sl, dpx, dpy)
 	if(!sl) return sl
@@ -580,8 +450,8 @@ client/proc/PanBounds(menu, atom/movable/panel)
 	var/list/vd = splittext("[view]", "x")
 	var/vw = (vd.len >= 1) ? text2num(vd[1]) : 20
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
-	var/vwpx = vw * 32
-	var/vhpx = vh * 32
+	var/vwpx = vw * world.icon_size
+	var/vhpx = vh * world.icon_size
 	var/W = 32
 	var/H = 32
 	var/bx = 0   // panel default bottom-left, absolute px
@@ -616,8 +486,8 @@ client/proc/PanBounds(menu, atom/movable/panel)
 				var/icon/ic = icon(panel.icon)
 				W = ic.Width()
 				H = ic.Height()
-			bx = (cm_atx - 1) * 32 + 120 + cm_pan_x
-			by = (cm_aty - 1) * 32 + (CMENU_H - 32 - H) + cm_pan_y
+			bx = (cm_atx - 1) * world.icon_size + 120 + cm_pan_x
+			by = (cm_aty - 1) * world.icon_size + (CMENU_H - 32 - H) + cm_pan_y
 	var/M = 20
 	var/minx = -bx + M
 	if(minx > 0) minx = 0
@@ -742,203 +612,3 @@ client/proc/PanelDragEnd()
 	pan_active = null
 	pan_dragged = FALSE
 
-client/proc/OpenOptionsMenu()
-	if(menu_open || !mob) return
-	mob.CollectMenuVerbs()   // refresh so Other/Utility verbs granted since login
-	if(!mob.hud_menu_verbs || !mob.hud_menu_verbs.len) return
-	CloseInventory() // never both big panels open at once
-	CloseCharacterMenu()
-	CloseSkillMenu()
-	CloseTechMenu()
-	CloseAcquireMenu()
-	CloseLifeSkillsMenu()
-	CloseStationMenu()
-	CloseArcaneMenu()
-	CloseArcaneAcquire(0)
-	menu_open = "options"
-	menu_page = 1
-	btn_options.icon = 'HUD/ui_slot_unavailable.png'
-	btn_options.SetGlyphDimmed(TRUE)
-	btn_options_label.alpha = 0
-	menu_objs = list()
-	menu_entry_objs = list()
-	// restore saved drag position, clamped to the current view
-	opt_pan_x = getPref("optPanX"); if(isnull(opt_pan_x)) opt_pan_x = 0
-	opt_pan_y = getPref("optPanY"); if(isnull(opt_pan_y)) opt_pan_y = 0
-	var/list/ob = PanBounds("options", null)
-	opt_pan_x = clamp(opt_pan_x, ob[1], ob[2])
-	opt_pan_y = clamp(opt_pan_y, ob[3], ob[4])
-
-	var/atom/movable/shud/menupanel/draggable/P = new
-	P.screen_loc = "CENTER:[-MHUD_PANEL_W/2],CENTER:[-MHUD_PANEL_H/2]"
-	menu_objs += P
-
-	var/atom/movable/shud/menutext/title = new
-	title.maptext_width = MHUD_PANEL_W
-	title.maptext_height = 20
-	title.maptext = "<center><span style=\"[MHUD_FONT]; color:#ffffff\">OPTIONS</span></center>"
-	title.screen_loc = "CENTER:[-MHUD_PANEL_W/2],CENTER:100"
-	menu_objs += title
-
-	var/atom/movable/shud/menuwidget/X = new
-	X.icon = 'HUD/ui_cross.png'
-	X.action = "close"
-	X.widget_kind = "cross"
-	X.screen_loc = "CENTER:132,CENTER:96"
-	menu_objs += X
-
-	var/atom/movable/shud/menuwidget/AL = new
-	AL.icon = 'HUD/ui_arrow_left.png'
-	AL.action = "prev"
-	AL.widget_kind = "arrow_left"
-	AL.screen_loc = "CENTER:-64,CENTER:-122"
-	menu_objs += AL
-
-	var/atom/movable/shud/menuwidget/AR = new
-	AR.icon = 'HUD/ui_arrow_right.png'
-	AR.action = "next"
-	AR.widget_kind = "arrow_right"
-	AR.screen_loc = "CENTER:32,CENTER:-122"
-	menu_objs += AR
-
-	menu_pagetext = new
-	menu_pagetext.maptext_width = 60
-	menu_pagetext.maptext_height = 20
-	menu_pagetext.screen_loc = "CENTER:-30,CENTER:-116"
-	menu_objs += menu_pagetext
-
-	// Audio switch + CHAT toggles are built in BuildMenuPage on page 1 only
-
-	for(var/atom/movable/o in menu_objs)
-		screen += o
-	PanShift(menu_objs, opt_pan_x, opt_pan_y)
-	KineticEntrance(menu_objs)
-	BuildMenuPage(TRUE)
-
-client/proc/MenuFlipPage(dir)
-	if(menu_open != "options") return
-	menu_page += dir
-	BuildMenuPage()
-
-client/proc/BuildMenuPage(fade = FALSE)
-	if(!mob || menu_open != "options") return
-	while(menu_entry_objs.len)
-		var/atom/movable/o = menu_entry_objs[menu_entry_objs.len]
-		menu_entry_objs.len--
-		screen -= o
-		del o
-	var/list/L = mob.hud_menu_verbs
-	// page 1 holds fewer verbs (bottom reserved for the Audio switch + CHAT), later pages fill the whole panel
-	var/extra = max(0, L.len - MHUD_PAGE1_SIZE)
-	var/pages = 1 - round(-extra / MHUD_FULL_SIZE)   // 1 + ceil(extra / full)
-	menu_page = min(max(menu_page, 1), pages)
-	menu_pagetext.maptext = "<center><span style=\"[MHUD_FONT]; color:#ffffff\">[menu_page]/[pages]</span></center>"
-	var/rows = (menu_page == 1) ? MHUD_PAGE1_ROWS : MHUD_FULL_ROWS
-	var/page_size = rows * 2
-	var/start = (menu_page == 1) ? 0 : (MHUD_PAGE1_SIZE + (menu_page - 2) * MHUD_FULL_SIZE)
-	for(var/k = 1 to page_size)
-		var/idx = start + k
-		if(idx > L.len) break
-		var/atom/movable/shud/menuentry/E = new
-		E.vpath = L[idx]
-		E.SetLabel(FALSE)
-		var/col = round((k - 1) / rows)
-		var/row = (k - 1) % rows
-		E.screen_loc = "CENTER:[col ? MHUD_COL2_X : MHUD_COL1_X],CENTER:[64 - 22 * row]"
-		menu_entry_objs += E
-		screen += E
-	if(menu_page == 1)
-		BuildOptionsExtras()
-	PanShift(menu_entry_objs, opt_pan_x, opt_pan_y)
-	if(fade)
-		KineticEntrance(menu_entry_objs)
-
-// audio switch + chat toggles, page 1 only, fixed below the verb grid. kept in menu_entry_objs so a page flip clears them
-client/proc/BuildOptionsExtras()
-	var/atom/movable/shud/menutext/al = new
-	al.maptext_width = 110
-	al.maptext_height = 20
-	al.maptext = "<span style=\"[MHUD_FONT]; color:#ffffff\">Audio</span>"
-	al.screen_loc = "CENTER:[MHUD_COL1_X],CENTER:-46"
-	menu_entry_objs += al
-	screen += al
-	var/atom/movable/shud/menutoggle/asw = new
-	asw.pref = "soundOn"
-	asw.icon = getPref("soundOn") ? HAT_TGL_ON[5] : HAT_TGL_OFF[5]
-	asw.screen_loc = "CENTER:[MHUD_COL1_X + 88],CENTER:-44"
-	menu_entry_objs += asw
-	screen += asw
-	var/atom/movable/shud/menutext/zl = new
-	zl.maptext_width = 110
-	zl.maptext_height = 20
-	zl.maptext = "<span style=\"[MHUD_FONT]; color:#ffffff\">Zoom 2x</span>"
-	zl.screen_loc = "CENTER:[MHUD_COL2_X],CENTER:-46"
-	menu_entry_objs += zl
-	screen += zl
-	var/atom/movable/shud/menutoggle/zsw = new
-	zsw.pref = "zoom2x"
-	zsw.icon = getPref("zoom2x") ? HAT_TGL_ON[5] : HAT_TGL_OFF[5]
-	zsw.screen_loc = "CENTER:[MHUD_COL2_X + 88],CENTER:-44"
-	menu_entry_objs += zsw
-	screen += zsw
-	// chat toggles continue the same 22px grid (Audio is row 5), so the bottom row lands at -90 like a full page
-	var/list/togs = list("OOC" = "ShowOOC", "All Tab OOC" = "AllTabOOC", "IC Tab LOOC" = "LOOCinIC", "All Tab LOOC" = "LOOCinAll")
-	var/ti = 0
-	for(var/lbl in togs)
-		var/tcol = ti % 2
-		var/trow = (ti - tcol) / 2
-		var/tx = tcol ? MHUD_COL2_X : MHUD_COL1_X
-		var/ty = -68 - 22 * trow
-		var/atom/movable/shud/menutext/tl = new
-		tl.maptext_width = 110
-		tl.maptext_height = 20
-		tl.maptext = "<span style=\"[MHUD_FONT]; color:#ffffff\">[lbl]</span>"
-		tl.screen_loc = "CENTER:[tx],CENTER:[ty]"
-		menu_entry_objs += tl
-		screen += tl
-		var/atom/movable/shud/menutoggle/sw = new
-		sw.pref = togs[lbl]
-		sw.icon = getPref(togs[lbl]) ? HAT_TGL_ON[5] : HAT_TGL_OFF[5]
-		sw.screen_loc = "CENTER:[tx + 88],CENTER:[ty + 2]"
-		menu_entry_objs += sw
-		screen += sw
-		ti++
-	var/atom/movable/shud/menutext/pfl = new
-	pfl.maptext_width = 110
-	pfl.maptext_height = 20
-	pfl.maptext = "<span style=\"[MHUD_FONT]; color:#ffffff\">Post fonts</span>"
-	pfl.screen_loc = "CENTER:[MHUD_COL1_X],CENTER:-2"
-	menu_entry_objs += pfl
-	screen += pfl
-	var/atom/movable/shud/menutoggle/pfs = new
-	pfs.pref = "chatFonts"
-	pfs.icon = getPref("chatFonts") ? HAT_TGL_ON[5] : HAT_TGL_OFF[5]
-	pfs.screen_loc = "CENTER:[MHUD_COL1_X + 88],CENTER:0"
-	menu_entry_objs += pfs
-	screen += pfs
-	// FPS row takes the verb slot freed by MHUD_PAGE1_ROWS 4: row 4 at -24, above Audio.
-	// -112 is pager territory (arrows at y -122..-90) - nothing else goes down there
-	var/atom/movable/shud/menutext/fl = new
-	fl.maptext_width = 110
-	fl.maptext_height = 20
-	fl.maptext = "<span style=\"[MHUD_FONT]; color:#ffffff\">FPS</span>"
-	fl.screen_loc = "CENTER:[MHUD_COL1_X],CENTER:-24"
-	menu_entry_objs += fl
-	screen += fl
-	var/atom/movable/shud/menufpsval/fv = new
-	fv.SetVal(mob ? mob.EffectiveClientFPS() : CLIENT_FPS_DEFAULT)
-	fv.screen_loc = "CENTER:[MHUD_COL1_X + 88],CENTER:-24"
-	menu_entry_objs += fv
-	screen += fv
-	var/atom/movable/shud/menutext/dl = new
-	dl.maptext_width = 110
-	dl.maptext_height = 20
-	dl.maptext = "<span style=\"[MHUD_FONT]; color:#ffffff\">Display</span>"
-	dl.screen_loc = "CENTER:[MHUD_COL2_X],CENTER:-24"
-	menu_entry_objs += dl
-	screen += dl
-	var/atom/movable/shud/menudispval/dv = new
-	dv.SetVal(DisplayModeName(getPref("displayMode")))
-	dv.screen_loc = "CENTER:[MHUD_COL2_X + 50],CENTER:-24"
-	menu_entry_objs += dv
-	screen += dv

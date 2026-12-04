@@ -99,7 +99,7 @@
 	TimerLimit = 5
 	AlwaysOn = 0
 	NeedsPassword = 0
-	IconLock='Bleed.dmi'
+	IconLock='Icons/Effects/Bleed.dmi'
 	max_stacks = 10
 	ActiveMessage = "has started to bleed!"
 	OffMessage = "has stopped bleeding..."

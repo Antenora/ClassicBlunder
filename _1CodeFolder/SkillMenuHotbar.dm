@@ -81,6 +81,7 @@ var/global/list/keybind_by_id = list()
 	R += new/datum/keyaction("buildfillsel", "Build Fill Selection", "Build-Fill-Selection",  "CTRL+F", "Build")
 	R += new/datum/keyaction("buildfav",    "Build Favorite Tile",   "Build-Favorite",        "CTRL+B", "Build")
 	R += new/datum/keyaction("buildinspect", "Build Inspect Tile",   "Build-Inspect",         "CTRL+I", "Build")
+	R += new/datum/keyaction("menu",        "Menu",                  "Game-Menu",             "Escape", "Interface")
 	for(var/i = 1 to HOTBAR_SLOTS)
 		R += new/datum/keyaction("hotbar[i]", "Hotbar Slot [i]", "Skill-Shortcut-[i]", HOTBAR_DEFAULT_KEYS[i], "Hotbar", KB_HOTBAR)
 	for(var/datum/keyaction/a in R)
@@ -160,13 +161,7 @@ client/proc/ApplyOneBind(set_name, eid, key, command, kind, regid, rep = 0)
 		id += "_[text2ascii(key, i)]"
 	return id
 
-client/proc/KbWriteKey(set_name, key, command, kind, regid, rep)
-	var/eid = KbKeyElemId(key)
-	winset(src, eid, "type=macro;parent=[set_name];name=[HotbarMacroName(key)];command=[MacroCmd(command)]")
-	if(rep)
-		winset(src, "[eid]_rep", "type=macro;parent=[set_name];name=[HotbarMacroName(key, "+REP")];command=[MacroCmd(command)]")
-	else
-		winset(src, "[eid]_rep", "type=macro;parent=[set_name];name=[HotbarMacroName(key, "+REP")];command=")
+client/proc/KbKeyParams(set_name, key, command, kind, regid, rep)
 	var/up_cmd = null
 	switch(kind)
 		if(KB_MOVE)     up_cmd = "[command]-up"
@@ -178,21 +173,97 @@ client/proc/KbWriteKey(set_name, key, command, kind, regid, rep)
 				var/obj/Skills/s = mob.shortcuts.vars["shortcut[n]"]
 				if(s && s.HeldSkill) up_cmd = "Release-Held-Skill"
 				else up_cmd = "Hotbar-Key-Up [n]"
-	if(up_cmd)
-		winset(src, "[eid]_up", "type=macro;parent=[set_name];name=[HotbarMacroName(key, "+UP")];command=[MacroCmd(up_cmd)]")
+	var/list/p = list("type=macro;parent=[set_name];name=[HotbarMacroName(key)];command=[MacroCmd(command)]")
+	if(rep)
+		p += "type=macro;parent=[set_name];name=[HotbarMacroName(key, "+REP")];command=[MacroCmd(command)]"
 	else
-		winset(src, "[eid]_up", "type=macro;parent=[set_name];name=[HotbarMacroName(key, "+UP")];command=")
+		p += "type=macro;parent=[set_name];name=[HotbarMacroName(key, "+REP")];command="
+	if(up_cmd)
+		p += "type=macro;parent=[set_name];name=[HotbarMacroName(key, "+UP")];command=[MacroCmd(up_cmd)]"
+	else
+		p += "type=macro;parent=[set_name];name=[HotbarMacroName(key, "+UP")];command="
+	return p
+
+client/proc/KbSendKey(set_name, key, list/p)
+	var/eid = KbKeyElemId(key)
+	var/cut = (kb_made && kb_made[key] == set_name) ? length("type=macro;parent=[set_name];") + 1 : 1
+	winset(src, eid, copytext(p[1], cut))
+	winset(src, "[eid]_rep", copytext(p[2], cut))
+	winset(src, "[eid]_up", copytext(p[3], cut))
+	return cut == 1
+
+client/proc/KbElemNames(list/keys)
+	var/list/ids = list()
+	for(var/key in keys)
+		var/eid = KbKeyElemId(key)
+		ids += eid
+		ids += "[eid]_rep"
+		ids += "[eid]_up"
+	var/list/got = list()
+	for(var/i = 1 to ids.len step 90)
+		var/list/part = params2list(winget(src, jointext(ids.Copy(i, min(i + 90, ids.len + 1)), ";"), "name"))
+		for(var/k in part)
+			got[k] = part[k]
+	return got
+
+client/proc/KbCheckMade(set_name, list/keys)
+	var/list/got = KbElemNames(keys)
+	if(!kb_made) kb_made = list()
+	if(!kb_tries) kb_tries = list()
+	var/list/stuck = list()
+	for(var/key in keys)
+		var/eid = KbKeyElemId(key)
+		if(length(got["[eid].name"]) && length(got["[eid]_rep.name"]) && length(got["[eid]_up.name"]))
+			kb_made[key] = set_name
+			kb_tries -= key
+		else
+			kb_made -= key
+			kb_tries[key] = kb_tries[key] + 1
+			if(kb_tries[key] == 2 && kb_written && kb_written[key] && kb_live_keys && kb_live_keys[key])
+				stuck += key
+	if(!stuck.len)
+		return
+	for(var/key in stuck)
+		var/eid = KbKeyElemId(key)
+		var/list/ids = list(eid, "[eid]_rep", "[eid]_up")
+		var/list/names = list(HotbarMacroName(key), HotbarMacroName(key, "+REP"), HotbarMacroName(key, "+UP"))
+		for(var/i = 1 to 3)
+			if(!length(got["[ids[i]].name"]))
+				winset(src, ids[i], "type=macro;parent=[set_name];name=[names[i]];command=")
+		KbSendKey(set_name, key, splittext(kb_written[key], "\n"))
+	KbCheckMade(set_name, stuck)
+
+client/proc/KbWriteKey(set_name, key, command, kind, regid, rep)
+	KbSendKey(set_name, key, KbKeyParams(set_name, key, command, kind, regid, rep))
+	KbForgetKey(key)
 
 client/proc/KbClearKey(set_name, key)
 	var/eid = KbKeyElemId(key)
-	winset(src, eid, "type=macro;parent=[set_name];name=[HotbarMacroName(key)];command=")
-	winset(src, "[eid]_up", "type=macro;parent=[set_name];name=[HotbarMacroName(key, "+UP")];command=")
-	winset(src, "[eid]_rep", "type=macro;parent=[set_name];name=[HotbarMacroName(key, "+REP")];command=")
+	var/pre = (kb_made && kb_made[key] == set_name) ? "" : "type=macro;parent=[set_name];"
+	winset(src, eid, "[pre]name=[HotbarMacroName(key)];command=")
+	winset(src, "[eid]_up", "[pre]name=[HotbarMacroName(key, "+UP")];command=")
+	winset(src, "[eid]_rep", "[pre]name=[HotbarMacroName(key, "+REP")];command=")
+	KbForgetKey(key)
+
+client/proc/KbForgetKey(key)
+	if(isnull(key))
+		kb_written = null
+		kb_made = null
+		kb_tries = null
+	else if(kb_written)
+		kb_written -= key
 
 /client/var/tmp/list/kb_live_keys
+/client/var/tmp/list/kb_written
+/client/var/tmp/list/kb_made
+/client/var/tmp/list/kb_tries
+/client/var/tmp/kb_passes_started = 0
+/client/var/tmp/kb_passes_ended = 0
+/client/var/tmp/kb_readback_pass = 0
 
 client/proc/ApplyKeybinds()
 	if(!mob) return
+	var/pass = ++kb_passes_started
 	mob.initShortcuts()
 	BuildKeybindRegistry()
 	if(mob.shortcuts.keybinds && mob.shortcuts.keybinds.len)
@@ -230,51 +301,42 @@ client/proc/ApplyKeybinds()
 				body = copytext(body, 1, length(body) - 1)
 			desired[mkey] = list("RunVerb [body]", KB_NORMAL, null, 0)
 	var/list/newlive = list()
+	var/list/fresh = list()
+	if(!kb_written) kb_written = list()
 	for(var/key in desired)
 		var/list/e = desired[key]
-		KbWriteKey(set_name, key, e[1], e[2], e[3], e[4])
+		var/list/p = KbKeyParams(set_name, key, e[1], e[2], e[3], e[4])
+		var/sig = jointext(p, "\n")
+		if(kb_written[key] != sig || !kb_made || kb_made[key] != set_name)
+			if(KbSendKey(set_name, key, p))
+				fresh += key
+			kb_written[key] = sig
 		newlive[key] = 1
+	if(fresh.len)
+		kb_readback_pass = pass
+		spawn(0)
+			KbCheckMade(set_name, fresh)
+			if(kb_readback_pass == pass)
+				kb_readback_pass = 0
 	if(kb_live_keys)
 		for(var/key in kb_live_keys)
 			if(newlive[key]) continue
 			KbClearKey(set_name, key)
 	kb_live_keys = newlive
+	kb_passes_ended = max(kb_passes_ended, pass)
 	if(np_open) NumPromptMacros()
 
-var/global/datum/keybind_menu/keybind_menu = new()
-
-/datum/keybind_menu/Topic(href, list/href_list)
-	if(!usr || !usr.client) return
-	var/act = href_list["action"]
-	if(act == "reset")
-		usr.initShortcuts()
-		usr.shortcuts.keybinds = list()
-		usr.client.ApplyKeybinds()
-		usr.client.RefreshHotbar()
-		usr.client.OpenKeybindMenu()
-		return
-	if(act == "resetone")
-		var/rid = href_list["id"]
-		if(rid)
-			usr.initShortcuts()
-			if(usr.shortcuts.keybinds)
-				usr.shortcuts.keybinds -= rid
-				usr.shortcuts.keybinds -= "[rid]@2"
-			usr.client.ApplyKeybinds()
-			usr.client.RefreshHotbar()
-			usr.client.OpenKeybindMenu()
-		return
-	var/id = href_list["id"]
-	var/slot = text2num(href_list["slot"]) || 1
-	if(act == "rebind")
-		var/key = href_list["key"]
-		if(id && key)
-			usr.ClearKeybindKey(key, id, slot)
-			usr.SetKeybind(id, slot, key)
-	else if(act == "unbind")
-		if(id) usr.SetKeybind(id, slot, "")
-	usr.client.ApplyKeybinds()
-	usr.client.RefreshHotbar()
+/proc/GameUIKeysSettled(client/C)
+	if(!istype(C) || !C.mob || !C.kb_live_keys || !C.kb_written)
+		return 0
+	if(C.kb_passes_ended < C.kb_passes_started || C.kb_readback_pass)
+		return 0
+	if(C.np_open)
+		return 1
+	for(var/key in C.kb_live_keys)
+		if(!C.kb_written[key])
+			return 0
+	return 1
 
 /mob/proc/ClearKeybindKey(key, keepid, keepslot)
 	if(!key) return
@@ -295,27 +357,7 @@ var/global/datum/keybind_menu/keybind_menu = new()
 	set category = "Utility"
 	set hidden = 1
 	set name = "Keybinds"
-	if(client) client.OpenKeybindMenu()
-
-client/proc/OpenKeybindMenu()
-	if(!mob) return
-	BuildKeybindRegistry()
-	var/list/rows = list()
-	var/lastcat = ""
-	for(var/datum/keyaction/a in keybind_registry)
-		if(a.category != lastcat)
-			rows[++rows.len] = list("sec" = "[a.category]")
-			lastcat = a.category
-		rows[++rows.len] = KeybindRowData(a.id, a.label)
-	var/list/misc = MiscVerbs()
-	if(misc.len)
-		rows[++rows.len] = list("sec" = "Misc")
-		for(var/cmd in misc)
-			rows[++rows.len] = KeybindRowData("misc:[cmd]", misc[cmd])
-	PanelShow("keybinds", "keys", "KEYS", "Keybinds", "Click a key box, then press the new key or a combo like CTRL+W. Esc cancels, x clears.", rows, "a key box to rebind", list(list("RESET TO DEFAULTS", "?src=\ref[keybind_menu];action=reset")), list("kref" = "\ref[keybind_menu]"))
-
-client/proc/KeybindRowData(aid, label)
-	return list("t" = "[label]", "id" = "[aid]", "k" = list("[mob.KeybindKey(aid, 1)]", "[mob.KeybindKey(aid, 2)]"))
+	if(client) client.GameUIOptionsOpen("keybinds")
 
 client/proc/MiscVerbs()
 	BuildKeybindRegistry()
@@ -406,7 +448,7 @@ client/proc/MiscVerbs()
 		if(!v || v:category != "Skills") continue
 		var/id = replacetext(replacetext("[v:name]", " ", "_"), "-", "_")
 		if(fire_ident)
-			if(id == fire_ident)
+			if(id == fire_ident || copytext("[v]", findlasttext("[v]", "/") + 1) == fire_ident)
 				chosen = v
 				break
 			continue
@@ -416,6 +458,8 @@ client/proc/MiscVerbs()
 			break
 	if(!chosen) return
 	fire_ident = replacetext(replacetext("[chosen:name]", " ", "_"), "-", "_")
+	if(!hascall(src, fire_ident))
+		fire_ident = copytext("[chosen]", findlasttext("[chosen]", "/") + 1)
 	verbs -= chosen
 
 /mob/proc/DisableSlottableSkillVerbs()
@@ -478,6 +522,18 @@ client/proc/MiscVerbs()
 		out += S
 	return out
 
+/proc/SkillPathName(ref)
+	if(islist(ref))
+		var/list/names = list()
+		for(var/r in ref)
+			names += SkillPathName(r)
+		return jointext(names, ", ")
+	var/path = ispath(ref) ? ref : text2path("[ref]")
+	if(!ispath(path, /atom))
+		return "[ref]"
+	var/atom/A = path
+	return initial(A.name)
+
 /obj/Skills/proc/InfoPanelLines()
 	var/list/L = list()
 	if(Desc) L += WrapDescLines(Desc, 47)
@@ -501,7 +557,7 @@ client/proc/MiscVerbs()
 		L += "Knockback: [vars["Knockback"]]"
 	if(Launcher) L += "Launcher: [Launcher]"
 	if(Stunner) L += "Stunner: [Stunner]"
-	if(FollowUp) L += "Follow Up Move: [FollowUp]"
+	if(FollowUp) L += "Follow Up Move: [SkillPathName(FollowUp)]"
 	if(Grapple) L += "Grapples"
 	var/list/els = list()
 	if(Burning) els += "Burning"
@@ -523,9 +579,9 @@ client/proc/MiscVerbs()
 	if(els.len) L += "Elements: [jointext(els, ", ")]"
 	if(NeedsSword) L += "Requires Sword"
 	if(HeavyOnly) L += "Heavy Sword Only"
-	if(NoSword) L += "Unarmed Only"
-	if(BuffSelf) L += "Self Buff: [BuffSelf]"
-	if(BuffAffected) L += "Target Buff: [BuffAffected]"
+	if(NoSword || (("UnarmedOnly" in vars) && vars["UnarmedOnly"])) L += "Unarmed Only"
+	if(BuffSelf) L += "Self Buff: [SkillPathName(BuffSelf)]"
+	if(BuffAffected) L += "Target Buff: [SkillPathName(BuffAffected)]"
 	if(HealthCost) L += "Health Cost: [HealthCost]"
 	if(WoundCost) L += "Wound Cost: [WoundCost]"
 	if(RequiresWill) L+= "Requires Will: [RequiresWill]"
@@ -554,8 +610,9 @@ client/proc/MiscVerbs()
 		var/selected_type = ("FocusShiftType" in vars) ? vars["FocusShiftType"] : "None"
 		var/boost = ("FocusShiftBoost" in vars) ? vars["FocusShiftBoost"] : 1.5
 		var/timer = ("FocusShiftTimer" in vars) ? vars["FocusShiftTimer"] : 0
-		var/burstpassive = loc:passive_handler.Get("FocusShiftBurst")
-		var/timerpassive = loc:passive_handler.Get("FocusShiftMastery")
+		var/mob/holder = ismob(loc) ? loc : null
+		var/burstpassive = holder ? holder.passive_handler.Get("FocusShiftBurst") : 0
+		var/timerpassive = holder ? holder.passive_handler.Get("FocusShiftMastery") : 0
 
 		if(!selected_type || selected_type == "None")
 			selected_type = FocusStatIdentity() == "STR" ? "FOR" : "STR"
@@ -628,13 +685,20 @@ client/proc/MiscVerbs()
 		L += S
 	return L
 
+/proc/PassiveHiddenInPanel(p)
+	if(!glob || !glob.STATE_KEYS || !glob.STATE_KEYS[p]) return FALSE
+	return !(global.PassiveInfo && (p in global.PassiveInfo))
+
 /obj/Skills/Buffs/InfoPanelLines()
 	var/list/L = BuffBoostLines()
-	if(passives && passives.len)
+	var/list/PL = list()
+	for(var/p in passives)
+		if(PassiveHiddenInPanel(p)) continue
+		var/v = passives[p]
+		PL += (v == 1) ? "[p]" : "[p] ([v])"
+	if(PL.len)
 		L += "<span style=\"color:#8be9ff\">Passives</span>"
-		for(var/p in passives)
-			var/v = passives[p]
-			L += (v == 1) ? "[p]" : "[p] ([v])"
+		L += PL
 	return L
 
 #define SKMENU_COLS 5
@@ -693,17 +757,17 @@ var/global/list/SKMENU_TAB_DEFS = list("All"="All", "Queues"="Queue", "Buffs"="B
 			usr.fireShortcut(skill)
 	MouseDrop(atom/over_object, atom/src_location, atom/over_location, src_control, over_control, params)
 		if(!usr || !skill) return
-		if(!istype(over_object, /atom/movable/shud/slot)) return
+		var/slot_n = usr.client ? usr.client.GameUIHudSlotAt(over_object) : 0
+		if(!slot_n) return
 		usr.initShortcuts()
-		var/atom/movable/shud/slot/tgt = over_object
 		for(var/i = 1 to HOTBAR_SLOTS)
 			if(usr.shortcuts.vars["shortcut[i]"] == skill)
 				usr.shortcuts.vars["shortcut[i]"] = null
-		var/obj/Skills/B = usr.shortcuts.vars["shortcut[tgt.slot_index]"]
+		var/obj/Skills/B = usr.shortcuts.vars["shortcut[slot_n]"]
 		if(B && (B.Using || B.cooldown_remaining))
 			usr << "<font color='#ff6b6b'>[B.name] is on cooldown.</font>"
 			return
-		usr.shortcuts.vars["shortcut[tgt.slot_index]"] = skill
+		usr.shortcuts.vars["shortcut[slot_n]"] = skill
 		usr.client?.RefreshHotbar()
 
 /atom/movable/shud/skmenu_tab
@@ -778,140 +842,30 @@ client
 		atom/movable/shud/menulabel/btn_skills_label
 		atom/movable/shud/menutext/skmenu_pagetext
 
-client/proc/InitSkillMenuButton()
-	btn_skills = new('HUD/ui_icon_skills.png')
-	btn_skills.btn_id = "skills"
-	RepositionTopStrip()
-	shud_parts += btn_skills
-	btn_skills_label = new
-	btn_skills_label.maptext_width = 48
-	btn_skills_label.SetText("Skills")
-	btn_skills_label.pixel_x = -54
-	btn_skills_label.pixel_y = 8
-	btn_skills.label = btn_skills_label
-	btn_skills.vis_contents += btn_skills_label
-
 client/proc/ResetSkillMenuHUD()
 	CloseSkillMenu()
 	btn_skills = null
 	btn_skills_label = null
 
 client/proc/ToggleSkillMenu()
-	if(skmenu_open)
-		CloseSkillMenu()
+	if(gameui && gameui.open && gameui.screen && gameui.screen.id == "skills")
+		gameui.Close()
 	else
 		OpenSkillMenu()
+
 
 client/proc/CloseSkillMenu()
 	CloseSkillInfo()
 	skmenu_open = FALSE
-	if(skmenu_icon_objs)
-		while(skmenu_icon_objs.len)
-			var/atom/movable/o = skmenu_icon_objs[skmenu_icon_objs.len]
-			skmenu_icon_objs.len--
-			screen -= o
-			del o
-		skmenu_icon_objs = null
-	if(skmenu_objs)
-		while(skmenu_objs.len)
-			var/atom/movable/o = skmenu_objs[skmenu_objs.len]
-			skmenu_objs.len--
-			screen -= o
-			del o
-		skmenu_objs = null
-	skmenu_tab_objs = null
-	skmenu_pagetext = null
-	if(btn_skills)
-		btn_skills.icon = 'HUD/ui_slot_available.png'
-		btn_skills.SetGlyphDimmed(FALSE)
+	if(gameui && gameui.open && gameui.screen && gameui.screen.id == "skills")
+		gameui.Close()
+
 
 client/proc/OpenSkillMenu()
-	if(skmenu_open || !mob) return
+	if(!mob) return
 	mob.DisableSlottableSkillVerbs()
-	CloseMenu()
-	CloseInventory()
-	CloseCharacterMenu()
-	CloseTechMenu()
-	CloseAcquireMenu()
-	CloseLifeSkillsMenu()
-	CloseStationMenu()
-	CloseArcaneMenu()
-	CloseArcaneAcquire(0)
-	skmenu_open = TRUE
-	skmenu_tab = "All"
-	skmenu_page = 1
-	btn_skills.icon = 'HUD/ui_slot_unavailable.png'
-	btn_skills.SetGlyphDimmed(TRUE)
-	btn_skills_label.alpha = 0
-	skmenu_objs = list()
-	skmenu_icon_objs = list()
-	skmenu_tab_objs = list()
+	GameUISkillsOpen(1)
 
-	var/atom/movable/shud/menupanel/draggable/skills/P = new
-	P.screen_loc = "CENTER:[-MHUD_PANEL_W/2],CENTER:[-SKMENU_PANEL_H/2]"
-	skmenu_objs += P
-	sk_pan_x = getPref("skPanX"); if(isnull(sk_pan_x)) sk_pan_x = 0
-	sk_pan_y = getPref("skPanY"); if(isnull(sk_pan_y)) sk_pan_y = 0
-	var/list/sb = PanBounds("skills", null)
-	sk_pan_x = clamp(sk_pan_x, sb[1], sb[2])
-	sk_pan_y = clamp(sk_pan_y, sb[3], sb[4])
-
-	var/atom/movable/shud/menutext/title = new
-	title.maptext_width = MHUD_PANEL_W
-	title.maptext_height = 20
-	title.maptext = "<center><span style=\"[MHUD_FONT]; color:#ffffff\">SKILLS</span></center>"
-	title.screen_loc = "CENTER:[-MHUD_PANEL_W/2],CENTER:116"
-	skmenu_objs += title
-
-	var/atom/movable/shud/skmenu_widget/X = new
-	X.icon = 'HUD/ui_cross.png'
-	X.action = "close"
-	X.widget_kind = "cross"
-	X.screen_loc = "CENTER:132,CENTER:112"
-	skmenu_objs += X
-
-	var/atom/movable/shud/skmenu_widget/AL = new
-	AL.icon = 'HUD/ui_arrow_left.png'
-	AL.action = "prev"
-	AL.widget_kind = "arrow_left"
-	AL.screen_loc = "CENTER:-130,CENTER:-120"
-	skmenu_objs += AL
-
-	var/atom/movable/shud/skmenu_widget/AR = new
-	AR.icon = 'HUD/ui_arrow_right.png'
-	AR.action = "next"
-	AR.widget_kind = "arrow_right"
-	AR.screen_loc = "CENTER:98,CENTER:-120"
-	skmenu_objs += AR
-
-	skmenu_pagetext = new
-	skmenu_pagetext.maptext_width = 200
-	skmenu_pagetext.maptext_height = 18
-	skmenu_pagetext.screen_loc = "CENTER:-100,CENTER:-114"
-	skmenu_objs += skmenu_pagetext
-
-	var/ti = 0
-	var/tabcount = SKMENU_TAB_DEFS.len
-	for(var/lbl in SKMENU_TAB_DEFS)
-		var/atom/movable/shud/skmenu_tab/T = new
-		T.tabkey = SKMENU_TAB_DEFS[lbl]
-		T.tablabel = lbl
-		T.active = (T.tabkey == skmenu_tab)
-		var/col = ti % SKMENU_TAB_COLS
-		var/trow = round(ti / SKMENU_TAB_COLS)
-		var/inrow = min(SKMENU_TAB_COLS, tabcount - trow * SKMENU_TAB_COLS)
-		var/rowshift = round((SKMENU_TAB_COLS - inrow) * SKMENU_TAB_PITCH / 2)
-		T.screen_loc = "CENTER:[SKMENU_TAB_X0 + col * SKMENU_TAB_PITCH + rowshift],CENTER:[SKMENU_TAB_Y0 - trow * SKMENU_TAB_ROW_PITCH]"
-		T.SetState(FALSE)
-		skmenu_tab_objs += T
-		skmenu_objs += T
-		ti++
-
-	for(var/atom/movable/o in skmenu_objs)
-		screen += o
-	PanShift(skmenu_objs, sk_pan_x, sk_pan_y)
-	KineticEntrance(skmenu_objs)
-	BuildSkillMenuGrid(TRUE)
 
 client/proc/RenderSkillTabs()
 	if(!skmenu_tab_objs) return
@@ -973,7 +927,7 @@ client/proc/BuildSkillMenuGrid(fade = FALSE)
 
 client/proc/SILoc(dx, dy)
 	var/py = SKINFO_H - dy
-	return "[si_atx + round((dx - dx % 32) / 32)]:[dx % 32],[si_aty + round((py - py % 32) / 32)]:[py % 32]"
+	return "[si_atx + round((dx - dx % world.icon_size) / world.icon_size)]:[dx % world.icon_size],[si_aty + round((py - py % world.icon_size) / world.icon_size)]:[py % world.icon_size]"
 
 client/proc/ShowSkillInfo(obj/Skills/S)
 	if(!S || !mob) return
@@ -984,8 +938,8 @@ client/proc/ShowSkillInfo(obj/Skills/S)
 	var/list/vd = splittext("[view]", "x")
 	var/vw = (vd.len >= 1) ? text2num(vd[1]) : 20
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
-	var/mtw = round(SKINFO_W / 32); if(mtw * 32 < SKINFO_W) mtw++
-	var/mth = round(SKINFO_H / 32); if(mth * 32 < SKINFO_H) mth++
+	var/mtw = round(SKINFO_W / world.icon_size); if(mtw * world.icon_size < SKINFO_W) mtw++
+	var/mth = round(SKINFO_H / world.icon_size); if(mth * world.icon_size < SKINFO_H) mth++
 	si_atx = max(1, round((vw - mtw) / 2) + 1)
 	si_aty = max(1, round((vh - mth) / 2) + 1)
 
@@ -1086,8 +1040,8 @@ client/proc/ShowBuffInfo(obj/Skills/Buffs/b)
 	var/list/vd = splittext("[view]", "x")
 	var/vw = (vd.len >= 1) ? text2num(vd[1]) : 20
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
-	var/mtw = round(SKINFO_W / 32); if(mtw * 32 < SKINFO_W) mtw++
-	var/mth = round(SKINFO_H / 32); if(mth * 32 < SKINFO_H) mth++
+	var/mtw = round(SKINFO_W / world.icon_size); if(mtw * world.icon_size < SKINFO_W) mtw++
+	var/mth = round(SKINFO_H / world.icon_size); if(mth * world.icon_size < SKINFO_H) mth++
 	si_atx = max(1, round((vw - mtw) / 2) + 1)
 	si_aty = max(1, round((vh - mth) / 2) + 1)
 
@@ -1130,6 +1084,7 @@ client/proc/ShowBuffInfo(obj/Skills/Buffs/b)
 	buff_pass_rows = list()
 	if(b.passives)
 		for(var/p in b.passives)
+			if(PassiveHiddenInPanel(p)) continue
 			buff_pass_list += p
 	if(buff_pass_list.len)
 		var/atom/movable/shud/menutext/ph = new
@@ -1257,7 +1212,7 @@ client/proc/BuffScrollTrackTo(params)
 	var/row = text2num(yp[1])
 	var/py = text2num(yp[2])
 	if(isnull(row) || isnull(py)) return
-	var/local_h = (row - 1) * 32 + py - (si_aty - 1) * 32
+	var/local_h = (row - 1) * world.icon_size + py - (si_aty - 1) * world.icon_size
 	var/frac = ((SKINFO_H - BUFF_TRACK_Y) - local_h) / BUFF_TRACK_H
 	frac = clamp(frac, 0, 1)
 	buff_pass_px = round(frac * maxpx)

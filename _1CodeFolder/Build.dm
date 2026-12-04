@@ -1,6 +1,15 @@
 #define BUILD_JOURNAL "Saves/BuildJournal.txt"
 #define BUILD_JOURNAL_SAVING "Saves/BuildJournal.saving.txt"
-#define OBJECT_SAVE_CHUNK 100
+#define WORLD_NATIVE "_Native/cbworld.dll"
+#define WORLD_TURF_FILE "Saves/Map/Turfs.cbw"
+#define WORLD_CUSTOM_TURF_FILE "Saves/Map/CustomTurfs.cbw"
+#define WORLD_OBJECT_FILE "Saves/Itemsave/Objects.cbw"
+#define WORLD_TURF_ICON_DIR "Saves/Map/TurfIcons/"
+#define WORLD_CUSTOM_TURF_ICON_DIR "Saves/Map/CustomTurfIcons/"
+#define WORLD_OBJECT_ICON_DIR "Saves/Itemsave/Icons/"
+#define WORLD_RETIRED_DIR "Saves/RetiredSavefiles/"
+#define WORLD_TURF_SLICE 40000
+#define WORLD_OBJECT_SLICE 1000
 
 var/list/worldObjectList = list()
 var/worldSaveBusy = 0
@@ -23,7 +32,7 @@ proc/BootSeconds(t0)
 	return round(d) / 10
 
 proc/ObjectSaveSafe()
-	if(fexists("Saves/Itemsave/File1") && objectLoadState != 2)
+	if((fexists(WORLD_OBJECT_FILE) || fexists("Saves/Itemsave/File1")) && objectLoadState != 2)
 		worldSaveRefused = 1
 		Log("Mapper", "OBJECT SAVE REFUSED: the object save on disk never finished loading this boot (state [objectLoadState]). Saving now would overwrite it.", 1)
 		world << "<small><font color=red>Server: object save SKIPPED - the saved objects never finished loading this boot. Tell an admin before anyone saves.</font>"
@@ -34,11 +43,6 @@ proc/ObjectSaveFailed(reason)
 	worldSaveRefused = 1
 	Log("Mapper", "OBJECT SAVE FAILED: [reason].", 1)
 	world << "<small><font color=red>Server: object save FAILED - [reason]. Tell an admin.</font>"
-
-proc/ObjectCommitMark(files)
-	if(fexists("Saves/Itemsave/Commit"))
-		fdel("Saves/Itemsave/Commit")
-	text2file("[files]", "Saves/Itemsave/Commit")
 
 proc/ObjectSaveCommit(files)
 	for(var/i = 1 to files)
@@ -72,7 +76,6 @@ proc/ObjOnSwapMap(atom/A)
 	return 0
 
 proc/ObjectSaveSnapshot()
-	var/list/chunks = list()
 	var/list/written = list()
 	var/list/Types = list()
 	for(var/obj/A in global.worldObjectList)
@@ -83,13 +86,8 @@ proc/ObjectSaveSnapshot()
 		A.Saved_Y = A.y
 		A.Saved_Z = A.z
 		Types += A
-		if(Types.len >= OBJECT_SAVE_CHUNK)
-			chunks += list(Types)
-			Types = list()
-	if(Types.len)
-		chunks += list(Types)
 	objectSaveJournalCut = fexists(BUILD_JOURNAL) ? length(file2text(BUILD_JOURNAL)) : 0
-	return chunks
+	return Types
 
 proc/BuildJournalStripObjectLines(t)
 	var/list/keep = list()
@@ -229,7 +227,7 @@ proc/WorldSaveEnd()
 	worldSaveBusy = 0
 
 proc/MapSaveSafe()
-	if(fexists("Saves/Map/File1") && turfLoadState != 2)
+	if((fexists(WORLD_TURF_FILE) || fexists("Saves/Map/File1")) && turfLoadState != 2)
 		worldSaveRefused = 1
 		Log("Mapper", "MAP SAVE REFUSED: the turf save on disk never finished loading this boot (state [turfLoadState]). Saving now would overwrite it with the compiled map.", 1)
 		world << "<small><font color=red>Server: map save SKIPPED - the saved turfs never finished loading this boot. Tell an admin before anyone saves.</font>"
@@ -239,7 +237,7 @@ proc/MapSaveSafe()
 		Log("Mapper", "MAP SAVE REFUSED: [Turfs.len] turfs in memory but [turfLoadCount] were loaded from disk; refusing to overwrite the save.", 1)
 		world << "<small><font color=red>Server: map save SKIPPED - far fewer turfs in memory than were loaded from disk. Tell an admin before anyone saves.</font>"
 		return 0
-	if(fexists("Saves/Map/CustomTurfs1") && customTurfLoadState != 2)
+	if((fexists(WORLD_CUSTOM_TURF_FILE) || fexists("Saves/Map/CustomTurfs1")) && customTurfLoadState != 2)
 		worldSaveRefused = 1
 		Log("Mapper", "MAP SAVE REFUSED: the custom turf save on disk never finished loading this boot (state [customTurfLoadState]).", 1)
 		world << "<small><font color=red>Server: map save SKIPPED - the saved custom turfs never finished loading this boot. Tell an admin before anyone saves.</font>"
@@ -250,6 +248,9 @@ proc/MapSaveSafe()
 		world << "<small><font color=red>Server: map save SKIPPED - far fewer custom turfs in memory than were loaded from disk. Tell an admin before anyone saves.</font>"
 		return 0
 	return 1
+
+proc/WorldDataLoadFailed()
+	return turfLoadState == 1 || customTurfLoadState == 1 || objectLoadState == 1
 
 
 proc/WorldSaveLock()
@@ -330,125 +331,35 @@ proc/Save_Custom_Turfs(quiet = 0)
 		return
 	if(!quiet)
 		world<<"<small>Server: Saving Custom Turfs..."
-	var/Amount=0
-	var/E=1
-	var/savefile/F=new("Saves/Map/CustomTurfs[E]")
-	var/list/Types=list()
-	var/list/Healths=list()
-	var/list/Levels=list()
-	var/list/Builders=list()
-	var/list/Xs=list()
-	var/list/Ys=list()
-	var/list/Zs=list()
-	var/list/Icons=list()
-	var/list/Icons_States=list()
-	var/list/Densitys=list()
-	var/list/isRoof=list()
-	var/list/Opacitys=list()
-	var/list/FlyOver=list()
-	var/list/isOutside=list()
-	var/list/isUnderwater=list()
-	var/list/Destructable=list()
-	var/list/EdgeOpt=list()
-	var/list/Defs=list()
-	var/list/turfSnapshot = CustomTurfs.Copy()
-	for(var/turf/CustomTurf/A in turfSnapshot)
-		if(A)
-			Types+=A.type
-			Healths+="[num2text(round(A.Health),100)]"
-			Levels+="[num2text(A.Level,100)]"
-			Builders+=A.Builder
-			Xs+=A.x
-			Ys+=A.y
-			Zs+=A.z
-
-			Icons += A.icon
-			Icons_States+=A.icon_state
-			Densitys+=A.density
-			isRoof+=A.Roof
-			Opacitys+=A.opacity
-			FlyOver+=A.FlyOverAble
-			isOutside+=A.isOutside
-			isUnderwater+=A.isUnderwater
-			Destructable+=A.Destructable
-			EdgeOpt+=A.EdgeOptOut
-			Defs+=A.custom_def
-			Amount+=1
-			if(Amount % 5000 == 0)
-				F["Types"]<<Types
-				F["Healths"]<<Healths
-				F["Levels"]<<Levels
-				F["Builders"]<<Builders
-				F["Xs"]<<Xs
-				F["Ys"]<<Ys
-				F["Zs"]<<Zs
-				F["Icons"]<<Icons
-				F["Icons_States"]<<Icons_States
-				F["Densitys"]<<Densitys
-				F["isRoof"]<<isRoof
-				F["Opacitys"]<<Opacitys
-				F["FlyOver"]<<FlyOver
-				F["isOutside"]<<isOutside
-				F["isUnderwater"]<<isUnderwater
-				F["Destructable"]<<Destructable
-				F["EdgeOpt"]<<EdgeOpt
-				F["Defs"]<<Defs
-				E ++
-				sleep(world.tick_lag)
-				F=new("Saves/Map/CustomTurfs[E]")
-				Types=list()
-				Healths=list()
-				Levels=list()
-				Builders=list()
-				Xs=list()
-				Ys=list()
-				Zs=list()
-				Icons=list()
-				Icons_States=list()
-				Densitys=list()
-				isRoof=list()
-				Opacitys=list()
-				FlyOver=list()
-				isOutside=list()
-				isUnderwater=list()
-				Destructable=list()
-				EdgeOpt=list()
-				Defs=list()
-
-	if(Amount % 5000 != 0)
-		F["Types"]<<Types
-		F["Healths"]<<Healths
-		F["Levels"]<<Levels
-		F["Builders"]<<Builders
-		F["Xs"]<<Xs
-		F["Ys"]<<Ys
-		F["Zs"]<<Zs
-		F["Icons"]<<Icons
-		F["Icons_States"]<<Icons_States
-		F["Densitys"]<<Densitys
-		F["isRoof"]<<isRoof
-		F["Opacitys"]<<Opacitys
-		F["FlyOver"]<<FlyOver
-		F["isOutside"]<<isOutside
-		F["isUnderwater"]<<isUnderwater
-		F["Destructable"]<<Destructable
-		F["EdgeOpt"]<<EdgeOpt
-		F["Defs"]<<Defs
-
-	F = null
-	var/cleanup_file = (Amount % 5000) ? E + 1 : E
-	while(fexists("Saves/Map/CustomTurfs[cleanup_file]"))
-		fdel("Saves/Map/CustomTurfs[cleanup_file]")
-		cleanup_file++
+	var/n = WorldSaveTurfsNative(CustomTurfs, 1)
+	if(isnull(n))
+		worldSaveRefused = 1
+		world << "<small><font color=red>Server: custom turf save FAILED (see the Mapper log). The saved custom turfs on disk were kept. Tell an admin.</font>"
+		return
 	if(!quiet)
-		world<<"<small>Server: Custom Turfs Saved([Amount])."
+		world<<"<small>Server: Custom Turfs Saved([n])."
 
 proc/Load_Custom_Turfs()
 	set background = 1
+	if(fexists(WORLD_CUSTOM_TURF_FILE))
+		world<<"<small>Server: Loading Custom Turfs..."
+		customTurfLoadState = 1
+		var/n = WorldLoadTurfsNative(1)
+		if(isnull(n))
+			world << "<small><font color=red>Server: the saved custom turfs could not be loaded (see the Mapper log). Map saves are refused this boot.</font>"
+			return
+		customTurfLoadCount = n
+		customTurfLoadState = 2
+		world<<"<small>Server: Custom Turfs Loaded ([n].)"
+		return
+	LoadCustomTurfsFromSavefiles()
+
+proc/LoadCustomTurfsFromSavefiles()
 	if(fexists("Saves/Map/CustomTurfs1"))
 		world<<"<small>Server: Loading Custom Turfs..."
 		customTurfLoadState = 1
 		var/DebugAmount= 0
+		var/OffMap = 0
 		var/E=1
 		while(fexists("Saves/Map/CustomTurfs[E]"))
 			var/savefile/F=new("Saves/Map/CustomTurfs[E]")
@@ -468,13 +379,16 @@ proc/Load_Custom_Turfs()
 			var/list/isOutside=F["isOutside"]
 			var/list/isUnderwater=F["isUnderwater"]
 			var/list/Destructable=F["Destructable"]
-			var/list/EdgeOpt=F["EdgeOpt"]
 			var/list/Defs=F["Defs"]
 			var/Amount = 0
 			for(var/A in Types)
 				Amount+=1
+				var/turf/Spot=locate(Xs[Amount],Ys[Amount],Zs[Amount])
+				if(!Spot)
+					OffMap += 1
+					continue
 				DebugAmount += 1
-				var/turf/CustomTurf/T=new A(locate(Xs[Amount],Ys[Amount],Zs[Amount]))
+				var/turf/CustomTurf/T=new A(Spot)
 				T.icon = Icons[Amount]
 				T.icon_state= Icons_States[Amount]
 				T.density=Densitys[Amount]
@@ -487,7 +401,6 @@ proc/Load_Custom_Turfs()
 				T.isOutside=isOutside[Amount]
 				T.isUnderwater=isUnderwater[Amount]
 				T.Destructable=Destructable[Amount]
-				T.EdgeOptOut=(EdgeOpt && EdgeOpt.len>=Amount) ? EdgeOpt[Amount] : 0
 				T.custom_def=(Defs && Defs.len>=Amount && istext(Defs[Amount])) ? Defs[Amount] : ""
 				BuildCustomDefForTurf(T)
 				CustomTurfs+=T
@@ -497,6 +410,8 @@ proc/Load_Custom_Turfs()
 				if(Amount % 5000 == 0)
 					sleep(world.tick_lag)
 			E ++
+		if(OffMap)
+			Log("Mapper", "World data custom turf load from old savefiles: offmap=[OffMap]", 1)
 		customTurfLoadCount = DebugAmount
 		customTurfLoadState = 2
 		world<<"<small>Server: Custom Turfs Loaded ([DebugAmount] in [E - 1] Files.)"
@@ -509,98 +424,36 @@ proc/Save_Turfs(quiet = 0)
 		return
 	if(!quiet)
 		world<<"<small>Server: Saving Map..."
-	var/Amount=0
-	var/E=1
-	var/savefile/F=new("Saves/Map/File[E]")
-	var/list/Types=list()
-	var/list/Healths=list()
-	var/list/Levels=list()
-	var/list/Builders=list()
-	var/list/Xs=list()
-	var/list/Ys=list()
-	var/list/Zs=list()
-	var/list/FlyOver=list()
-	var/list/isOutside=list()
-	var/list/isUnderwater=list()
-	var/list/Destructable=list()
-	var/list/EdgeOpt=list()
-
-
-	var/list/turfSnapshot = Turfs.Copy()
-	for(var/turf/A in turfSnapshot)
-		if(A)
-			Types+=A.type
-			Healths+="[num2text(round(A.Health),100)]"
-			Levels+="[num2text(A.Level,100)]"
-			Builders+=A.Builder
-			Xs+=A.x
-			Ys+=A.y
-			Zs+=A.z
-			FlyOver+=A.FlyOverAble
-			isOutside+=A.isOutside
-			isUnderwater+=A.isUnderwater
-			Destructable+=A.Destructable
-			EdgeOpt+=A.EdgeOptOut
-			Amount+=1
-			if(Amount % 5000 == 0)
-				F["Types"]<<Types
-				F["Healths"]<<Healths
-				F["Levels"]<<Levels
-				F["Builders"]<<Builders
-				F["Xs"]<<Xs
-				F["Ys"]<<Ys
-				F["Zs"]<<Zs
-				F["FlyOver"]<<FlyOver
-				F["isOutside"]<<isOutside
-				F["isUnderwater"]<<isUnderwater
-				F["Destructable"]<<Destructable
-				F["EdgeOpt"]<<EdgeOpt
-				E ++
-				sleep(world.tick_lag)
-				F=new("Saves/Map/File[E]")
-				Types=list()
-				Healths=list()
-				Levels=list()
-				Builders=list()
-				Xs=list()
-				Ys=list()
-				Zs=list()
-				FlyOver=list()
-				isOutside=list()
-				isUnderwater=list()
-				Destructable=list()
-				EdgeOpt=list()
-
-
-	if(Amount % 5000 != 0)
-		F["Types"]<<Types
-		F["Healths"]<<Healths
-		F["Levels"]<<Levels
-		F["Builders"]<<Builders
-		F["Xs"]<<Xs
-		F["Ys"]<<Ys
-		F["Zs"]<<Zs
-		F["FlyOver"]<<FlyOver
-		F["isOutside"]<<isOutside
-		F["isUnderwater"]<<isUnderwater
-		F["Destructable"]<<Destructable
-		F["EdgeOpt"]<<EdgeOpt
-
-
-	F = null
-	var/cleanup_file = (Amount % 5000) ? E + 1 : E
-	while(fexists("Saves/Map/File[cleanup_file]"))
-		fdel("Saves/Map/File[cleanup_file]")
-		cleanup_file++
+	var/n = WorldSaveTurfsNative(Turfs, 0)
+	if(isnull(n))
+		worldSaveRefused = 1
+		world << "<small><font color=red>Server: map save FAILED (see the Mapper log). The saved map on disk was kept. Tell an admin.</font>"
+		return
 	if(!quiet)
-		world<<"<small>Server: Map Saved([Amount])."
+		world<<"<small>Server: Map Saved([n])."
 
 proc/Load_Turfs()
 	set background = 1
+	if(fexists(WORLD_TURF_FILE))
+		world<<"<small>Server: Loading Map..."
+		turfLoadState = 1
+		var/n = WorldLoadTurfsNative(0)
+		if(isnull(n))
+			world << "<small><font color=red>Server: the saved map could not be loaded (see the Mapper log). Map saves are refused this boot.</font>"
+			return
+		turfLoadCount = n
+		turfLoadState = 2
+		world<<"<small>Server: Map Loaded ([n].)"
+		return
+	LoadTurfsFromSavefiles()
+
+proc/LoadTurfsFromSavefiles()
 	if(fexists("Saves/Map/File1"))
 		world<<"<small>Server: Loading Map..."
 		turfLoadState = 1
 		var/DebugAmount= 0
+		var/OffMap = 0
+		var/OldTypes = 0
 		var/E=1
 		while(fexists("Saves/Map/File[E]"))
 			var/savefile/F=new("Saves/Map/File[E]")
@@ -615,12 +468,18 @@ proc/Load_Turfs()
 			var/list/isOutside=F["isOutside"]
 			var/list/isUnderwater=F["isUnderwater"]
 			var/list/Destructable=F["Destructable"]
-			var/list/EdgeOpt=F["EdgeOpt"]
 			var/Amount = 0
 			for(var/A in Types)
 				Amount+=1
+				var/turf/Spot=locate(Xs[Amount],Ys[Amount],Zs[Amount])
+				if(!Spot)
+					OffMap += 1
+					continue
+				if(!ispath(A, /turf))
+					A = /turf/Map48Default
+					OldTypes += 1
 				DebugAmount += 1
-				var/turf/T=new A(locate(Xs[Amount],Ys[Amount],Zs[Amount]))
+				var/turf/T=new A(Spot)
 				T.Health=text2num(Healths[Amount])
 				T.Level=text2num(Levels[Amount])
 				T.Builder=Builders[Amount]
@@ -628,7 +487,6 @@ proc/Load_Turfs()
 				T.isOutside=isOutside[Amount]
 				T.isUnderwater=isUnderwater[Amount]
 				T.Destructable=Destructable[Amount]
-				T.EdgeOptOut=(EdgeOpt && EdgeOpt.len>=Amount) ? EdgeOpt[Amount] : 0
 				if(istype(T,/turf/Special/EventStars))
 					T.icon_state="[rand(1,2500)]"
 				Turfs+=T
@@ -638,6 +496,10 @@ proc/Load_Turfs()
 				if(Amount % 5000 == 0)
 					sleep(world.tick_lag)
 			E ++
+		if(OffMap)
+			Log("Mapper", "World data turf load from old savefiles: offmap=[OffMap]", 1)
+		if(OldTypes)
+			world.log << "BOOT turf load: [OldTypes] saved turfs of removed types loaded as Map48Default"
 		turfLoadCount = DebugAmount
 		turfLoadState = 2
 		world<<"<small>Server: Map Loaded ([DebugAmount] in [E - 1] Files.)"
@@ -705,6 +567,7 @@ proc/Add_Builds()
 			B.name="-[C.name]-"
 			Builds+=B
 		del(C)
+	Map48AddBuilds()
 
 /obj/Turfs/Newturfs
 	Industrial
@@ -959,6 +822,7 @@ proc/Build_Lay(obj/Others/Build/O,mob/P, var/tmpX, var/tmpY, var/tmpZ)
 		else
 			CustomTurfs+=CT
 		LightingRecomputeNear(get_step(C, 0))
+	CbPathForget(get_step(C, 0))
 	if(ismovable(C))
 		if(istype(C, /obj/Turfs/CustomObj1))
 			BuildCustomObjApplyDef(C)
@@ -975,49 +839,30 @@ proc/Save_Objects(quiet = 0)
 	set background = 1
 	if(!ObjectSaveSafe())
 		return
-	if(!ObjectSaveRecover())
-		ObjectSaveFailed("an earlier interrupted object save could not be finished; its staged files were kept and the next save will retry")
-		return
 	if(!quiet)
 		world<<"<small>Server: Saving Objects..."
-	var/stale = 1
-	while(fexists("Saves/Itemsave/Stage[stale]"))
-		fdel("Saves/Itemsave/Stage[stale]")
-		stale++
-	var/list/chunks = ObjectSaveSnapshot()
-	if(!islist(chunks))
-		ObjectSaveFailed("the object snapshot failed; nothing was committed")
-		return
-	var/files = 0
-	var/Amount = 0
-	for(var/list/Types in chunks)
-		files++
-		Amount += Types.len
-		SaveObjectChunk("Saves/Itemsave/Stage[files]", Types)
-		if(!fexists("Saves/Itemsave/Stage[files]") || length(file("Saves/Itemsave/Stage[files]")) <= 0)
-			ObjectSaveFailed("could not write Saves/Itemsave/Stage[files]; nothing was committed")
-			return
-		sleep(world.tick_lag)
-	ObjectCommitMark(files)
-	if(text2num(trimtext(file2text("Saves/Itemsave/Commit"))) != files)
-		ObjectSaveFailed("could not write the Saves/Itemsave/Commit marker; nothing was committed")
-		return
-	if(!ObjectSaveCommit(files))
-		ObjectSaveFailed("could not copy the staged files over Saves/Itemsave; the save will be finished at the next boot or save")
+	var/list/objs = ObjectSaveSnapshot()
+	GfxWindRestForSave(objs)
+	var/n
+	try
+		n = WorldSaveObjectsNative(objs)
+	catch(var/exception/e)
+		GfxWindResumeAfterSave()
+		throw e
+	GfxWindResumeAfterSave()
+	if(isnull(n))
+		ObjectSaveFailed("[worldNativeError]; the saved objects on disk were kept")
 		return
 	BuildJournalDropObjectLines()
 	if(!quiet)
-		world<<"<small>Server: Objects Saved ([Amount])."
+		world<<"<small>Server: Objects Saved ([n])."
 	BuildAreaPaintSave()
-
-proc/SaveObjectChunk(path, list/Types)
-	var/savefile/F = new(path)
-	F["Types"] << Types
 
 proc/Load_Objects()
 	world<<"<small>Server: Loading Items..."
 	objectLoadState = 1
-	if(!ObjectSaveRecover())
+	var/native = fexists(WORLD_OBJECT_FILE)
+	if(!native && !ObjectSaveRecover())
 		Log("Mapper", "Object load: an interrupted object save could not be finished; its staged files were kept and the next object save will retry it.", 1)
 		world << "<small><font color=red>Server: an interrupted object save could not be finished; the next save will retry it. Tell an admin.</font>"
 	worldObjectLoading = 1
@@ -1033,12 +878,17 @@ proc/Load_Objects()
 	var/list/customs = list()
 	var/list/warpers = list()
 	var/filenum = 1
-	while(fexists("Saves/Itemsave/File[filenum]"))
-		var/list/L = LoadObjectChunk("Saves/Itemsave/File[filenum]")
+	while(native ? filenum == 1 : fexists("Saves/Itemsave/File[filenum]"))
+		var/list/L = native ? WorldLoadObjectsNative() : LoadObjectChunk("Saves/Itemsave/File[filenum]")
+		if(isnull(L))
+			worldObjectLoading = 0
+			world << "<small><font color=red>Server: the saved objects could not be loaded (see the Mapper log). Object saves are refused this boot.</font>"
+			return
+		var/label = native ? "Objects.cbw" : "File[filenum]"
 		for(var/entry in L)
 			if(!isobj(entry))
 				unreadable++
-				unreadableFiles["File[filenum]"] = 1
+				unreadableFiles[label] = 1
 				continue
 			var/obj/AObj = entry
 			if(!AObj.Savable || AObj.gfx_transient_visual)
@@ -1082,6 +932,8 @@ proc/Load_Objects()
 		for(var/k in twinTypes)
 			parts += "[k] x[twinTypes[k]]"
 		Log("Mapper", "Object load: [amount] placed, [twins] exact duplicate copies removed[twins ? " ([jointext(parts, ", ")])" : ""], [dropped] non-persistent entries dropped.", 1)
+	if(unreadable)
+		world.log << "BOOT object load: [unreadable] saved objects skipped (removed or unreadable types)"
 	if(unreadable || offmap)
 		var/list/names = list()
 		for(var/k in unreadableFiles)

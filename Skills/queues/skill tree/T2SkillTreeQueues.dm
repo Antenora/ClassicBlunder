@@ -57,6 +57,12 @@ obj
 				HitSparkX=-32
 				HitSparkY=-32
 				HitSparkSize=1.5
+				Use(mob/user, noGCD = FALSE)
+					. = ..()
+					if(user.AttackQueue == src)
+						user.perfect_guard_until = world.time + Duration*10
+					else
+						user.perfect_guard_until = 0
 				verb/Zero_Reversal()
 					set category="Skills"
 					usr.SetQueue(src)

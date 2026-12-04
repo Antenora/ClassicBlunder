@@ -600,7 +600,7 @@ transformation
 				..()
 
 			mastery_boons(mob/user)
-				passives = list("GiantForm" = 1, "Juggernaut" = 1+(mastery/25), \
+				passives = list("DisableGodKi" = 1, "GiantForm" = 1, "Juggernaut" = 1+(mastery/25), \
 				 "KiControlMastery" = 3 + (mastery/50),\
 				"LifeGeneration" = 1 + round(mastery/50,1), "Unstoppable" = 1,\
 				"Transformation Power" = clamp(user.AscensionsAcquired * 3, 1, 20), \
@@ -608,7 +608,9 @@ transformation
 				angerFloor = 60
 
 			transform(mob/user)
+				var/was_active = is_active
 				. = ..()
+				if(was_active || !is_active) return
 				previousTailIcon = user.TailIcon
 				previousTailUnderlayIcon = user.TailIconUnderlay
 				previousTailWrappedIcon = user.TailIconWrapped
@@ -618,8 +620,9 @@ transformation
 				user.Tail(1)
 
 			revert(mob/user)
+				var/was_active = is_active
 				. = ..()
-				if(!is_active || !user.CanRevert()) return
+				if(!was_active || is_active) return
 				user.transActive = 0
 				user.TailIcon = previousTailIcon
 				user.TailIconUnderlay = previousTailUnderlayIcon
@@ -701,7 +704,9 @@ transformation
 				"Flicker" = 5, "Pursuer" = 5, "SSJ4LimitBreaker"=1, "SaiyanPower4"=1)
 
 			transform(mob/user)
+				var/was_active = is_active
 				. = ..()
+				if(was_active || !is_active) return
 				previousTailIcon = user.TailIcon
 				previousTailUnderlayIcon = user.TailIconUnderlay
 				previousTailWrappedIcon = user.TailIconWrapped
@@ -711,8 +716,9 @@ transformation
 				user.Tail(1)
 
 			revert(mob/user)
+				var/was_active = is_active
 				. = ..()
-				if(!is_active || !user.CanRevert()) return
+				if(!was_active || is_active) return
 				user.TailIcon = previousTailIcon
 				user.TailIconUnderlay = previousTailUnderlayIcon
 				user.TailIconWrapped = previousTailWrappedIcon
@@ -856,6 +862,17 @@ transformation
 				else
 					..()
 
+			revert(mob/user)
+				var/was_active = is_active
+				..()
+				if(!was_active || is_active) return
+				for(var/i = user.race.transformations.Find(src) - 1, i >= 1, i--)
+					var/transformation/T = user.race.transformations[i]
+					if(T.is_active)
+						user.transActive = i
+						T.revert(user)
+				user.transActive = 0
+
 
 		super_saiyan_blue
 			passives = list("GodKi" = 1)
@@ -902,9 +919,7 @@ transformation
 
 
 			transform(mob/user)
-				if(user.transActive==1&&user.transUnlocked>=5)
-					user.Revert()
-					user.transActive = 1
+				if(user.transUnlocked>=5)
 					..()
 				else return 0
 
@@ -960,7 +975,11 @@ transformation
 
 			revert(mob/user)
 		//		user.transActive = 1
+				var/was_active = is_active
 				..()
+				if(!was_active || is_active) return
+				for(var/transformation/saiyan/super_saiyan_god/G in user.race.transformations)
+					G.revert(user)
 				user.transActive = 0
 			//UBuffNeeded
 		super_saiyan_blue_evolved
@@ -977,7 +996,7 @@ transformation
 			mastery_boons(mob/user)
 				mastery = 100 //true end stage for saiyans, mastery would be superfluous
 				// perfected: sustainable version of the form, strict upgrade over blue
-				if(user.race.ascensions[1].choiceSelected == /ascension/sub_ascension/saiyan/zeal)
+				if(istype(user.race.ascensions[1].choiceSelected, /ascension/sub_ascension/saiyan/zeal))
 					passives = list("GodKi" = 0.25,    \
 									"EnergyGeneration" = 3, \
 									"StunningStrike" = 2, "InBlueEvolved" = 1)
@@ -988,7 +1007,7 @@ transformation
 					strengthadd = 0.35
 					forceadd = 0.35
 				//evolved: high risk high reward. glass cannon stage that drains heavily
-				if(user.race.ascensions[1].choiceSelected == /ascension/sub_ascension/saiyan/pride)
+				if(istype(user.race.ascensions[1].choiceSelected, /ascension/sub_ascension/saiyan/pride))
 					passives = list("GodKi" = 0.5,   "EnergyLeak" = 3, "FatigueLeak"=1,\
 								"InBlueEvolved" = 1, "Pursuer" = 2, "PureReduction" = -2)
 					speedadd = 0.5
@@ -996,7 +1015,7 @@ transformation
 					strengthadd = 0.65
 					forceadd = 0.65
 				//enraged: draw out fights, anger makes user stronger but wounds put a limit on it
-				if(user.race.ascensions[1].choiceSelected == /ascension/sub_ascension/saiyan/honor)
+				if(istype(user.race.ascensions[1].choiceSelected, /ascension/sub_ascension/saiyan/honor))
 					passives = list("GodKi" = 0.25,   \
 							 	"BleedHit"=0.25, \
 								"Persistence" = 3, "InBlueEvolved" = 1, "UnderDog" = 5, "Flicker" = 3)

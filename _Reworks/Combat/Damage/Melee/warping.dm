@@ -14,11 +14,11 @@
 		if(filters["trail"])
 			animate(filters["trail"], x = 0, y = 0, time = 2)
 		return
-	var/budget = maxTiles * 32
+	var/budget = maxTiles * world.icon_size
 	var/px_tick = PmDashPx()
 	is_dashing++
 	while(budget > 0 && M && M.loc && M.z == z && !KO && !Stunned && !(Stasis > 0))
-		if(max(abs((M.x-x)*32 + (M.step_x-step_x)), abs((M.y-y)*32 + (M.step_y-step_y))) <= 33)
+		if(max(abs((M.x-x)*world.icon_size + (M.step_x-step_x)), abs((M.y-y)*world.icon_size + (M.step_y-step_y))) <= world.icon_size + 1)
 			break
 		var/moved = PmDashStep(M, max(2, round(min(px_tick, budget) / SlowMoDelayMult(src))))
 		if(!moved)

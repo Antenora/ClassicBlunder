@@ -250,7 +250,7 @@ obj
 				if(UnarmedOnly)
 					description += "Unarmed Only.\n"
 				if(Knockback)
-					description += "Knockbacks [Knockback] tiles.\n"
+					description += "Knockback [Knockback].\n"
 				if(Area)
 					description += "Hitbox Type: [Area]\n"
 				if(WindUp)
@@ -1659,7 +1659,7 @@ obj
 				Cooldown=12
 				Size=1
 				EnergyCost=3
-				Icon='Novabolt.dmi'
+				Icon='Icons/Blasts/NovaBolt.dmi'
 				IconX=-33
 				IconY=-33
 				Instinct=1
@@ -2368,7 +2368,7 @@ obj
 					TurfShiftDurationDespawn = 0
 					name = "Chidori"
 				adjust(mob/p)
-					if(p.isInnovative(HUMAN, "Any") && !isInnovationDisable(p) && p.Class == "Heroic")
+					if(p.isInnovative(HUMAN, "Any") && !isInnovationDisable(p))
 						name = "Lightning Blade"
 						Area = "Circle"
 
@@ -2557,7 +2557,7 @@ obj
 					DirectWounds=5
 				adjust(mob/p)
 					var/asc= p.AscensionsAcquired
-					if(p.isInnovative(HUMAN, "Any") && !isInnovationDisable(p) && p.Class == "Heroic")
+					if(p.isInnovative(HUMAN, "Any") && !isInnovationDisable(p))
 						AllOutAttack=1
 						StrScaling=1
 						ForScaling=1
@@ -4518,7 +4518,7 @@ obj
 				HitSparkCount=4
 				HitSparkDispersion=4
 				TurfStrike=1
-				TurfShift='amaterasu.dmi'
+				TurfShift='Icons/Effects/amaterasu.dmi'
 				TurfShiftDuration=90
 				Cooldown=200
 				WoundCost=15
@@ -4562,7 +4562,7 @@ obj
 				HitSparkCount=4
 				HitSparkDispersion=4
 				TurfStrike=1
-				TurfShift='amaterasu.dmi'
+				TurfShift='Icons/Effects/amaterasu.dmi'
 				TurfShiftDuration=90
 				Cooldown=180
 				WoundCost=10
@@ -5475,16 +5475,9 @@ mob
 			if(Z.Icon || (Z.Shockwave && Z.PreShockwave))
 				ink_fam.cast_art = 1
 			if(Z.PreShockwave)
-				if(Z.Shockwave)
+				if(Z.Shockwave && !Z.Rush)
 					spawn()
-						var/ShockSize=Z.Shockwave
-						if(Z.Shockwaves<1)
-							Z.Shockwaves=1
-						for(var/wav=Z.Shockwaves, wav>0, wav--)
-							var/obj/Effects/KenShockwave/ink_ring = KenShockwave(src, icon=Z.ShockIcon, Size=ShockSize, Blend=Z.ShockBlend, Time=Z.ShockTime)
-							if(ink_fam)
-								ink_fam.RegisterRing(ink_ring, null, ink_fam.NewGroup())
-							ShockSize/=Z.ShockDiminish
+						src.AutoHitPreRings(Z, ink_fam)
 				if(Z.PreShockwaveDelay)
 					sleep(Z.PreShockwaveDelay)
 			if(Z.Icon)
@@ -5532,6 +5525,9 @@ mob
 
 			var/Delay=0
 			var/DelayRelease=0
+			var/mob/rush_hit = null
+			var/mob/rush_plain_stop = null
+			var/rush_plain = 0
 			if(Z.Rush)
 				src.is_dashing++
 				src.WindingUp=1
@@ -5547,15 +5543,17 @@ mob
 				if(Z.RushDelay<1)
 					VanishImage(src)
 				var/pm = PmActive()
-				var/pm_px = Z.RushDelay > 0 ? round(32 / Z.RushDelay) : glob.PM_DASH_MAX_PX
+				var/pm_px = Z.RushDelay > 0 ? round(world.icon_size / Z.RushDelay) : glob.PM_DASH_MAX_PX
 				var/rush_stuck = 0 //a walled dash debits 0 px forever, count dead ticks
 				if(HasFastRush())
 					Z.RushDelay = min(glob.RUSH_DELAY_MIN, Z.RushDelay / HasFastRush())
 				var/obj/AutoHitter/ink_rush = ink_fam ? ink_fam.RushStart() : null
 				var/ink_ox = InkWorldX()
 				var/ink_oy = InkWorldY()
+				var/rush_ctrl = 0
 				while(GO>0)
 					if(!Z.RushBounce && src.Target && (Z.ControlledRush || HasControlledRush())) // HasControlledRush is in _BinaryChecks.dm
+						rush_ctrl = 1
 					//	var/travel_angle = GetAngle(src, src.Target)
 						if(length(src.filters) < 1)
 							AppearanceOn()
@@ -5564,8 +5562,9 @@ mob
 							var/smear = 6 / max(Z.RushDelay, 0.5) //RushDelay 0 would divide by zero
 							animate(src.filters["trail"], x=sin(travel_angle)*smear, y=cos(travel_angle)*smear, time=Z.RushDelay)
 						var/moved = 0
+						var/edge = pm ? src.PmBodyEdgeGap(src.Target) : null
 						if(pm) //one glided step per tick
-							moved = src.PmDashStep(src.Target, pm_px)
+							moved = isnull(edge) ? src.PmDashStep(src.Target, pm_px) : src.PmDashStep(src.Target, min(pm_px, max(1, round(edge))), 0, 0)
 						else
 							step_towards(src,src.Target)
 						if(ink_rush)
@@ -5579,7 +5578,7 @@ mob
 							blueFlashImage(src, Z.RushAIBlue)
 						if(Z.RushAIOrange)
 							orangeFlashImage(src, Z.RushAIOrange)
-						if(get_dist(src,src.Target)<=1)
+						if(isnull(edge) ? get_dist(src,src.Target)<=1 : src.InBodyReach(src.Target))
 							GO=0
 							src.dir=get_dir(src,src.Target)
 							if(src.Target.Knockbacked)
@@ -5591,7 +5590,7 @@ mob
 							GO = 0 //blocked rush still has to end
 						else if(moved)
 							rush_stuck = 0
-						GO-=(pm ? moved/32 : 1)*world.tick_lag //debit actual px moved
+						GO-=(pm ? moved/world.icon_size : 1)*world.tick_lag //debit actual px moved
 						if(GO > 0)
 							DelayRelease+=Z.RushDelay // HasFastRush is in _BinaryChecks.dm
 							if(DelayRelease>=1)
@@ -5605,6 +5604,12 @@ mob
 							var/smear = 6 / max(Z.RushDelay, 0.5)
 							animate(src.filters["trail"], x=sin(travel_angle)*smear, y=cos(travel_angle)*smear, time=Z.RushDelay)
 						var/moved = 0
+						if(pm && Z.Area=="Strike" && !Z.RushCarry && !Z.RushBounce)
+							var/list/rush_near = src.BodyReachMobs()
+							if(rush_near && rush_near.len)
+								rush_plain_stop = rush_near[1]
+								GO = 0
+								break
 						if(Z.RushCarry)
 							for(var/mob/cm in get_step(src, src.dir))
 								if(cm == src || cm.KO || cm.Stasis || cm.Knockbacked)
@@ -5643,6 +5648,8 @@ mob
 											GO=0
 									else
 										GO=0
+										if(ismob(a))
+											rush_plain_stop = a
 						else
 							for(var/atom/a in view(1,src))
 								if(a==src)
@@ -5651,6 +5658,11 @@ mob
 									continue
 								if(a.density)
 									GO=0
+						if(pm && Z.Area=="Strike" && !Z.RushCarry && !Z.RushBounce && GO > 0)
+							var/list/rush_reach = src.BodyReachMobs()
+							if(rush_reach && rush_reach.len)
+								rush_plain_stop = rush_reach[1]
+								GO = 0
 						if(pm && !moved && ++rush_stuck >= 2)
 							if(Z.RushBounce && !Z.rush_bounced)
 								Z.rush_bounced = 1
@@ -5661,7 +5673,7 @@ mob
 								GO = 0 //blocked rush still has to end
 						else if(moved)
 							rush_stuck = 0
-						GO-= (pm ? moved/32 : 1)*world.tick_lag //debit actual px moved
+						GO-= (pm ? moved/world.icon_size : 1)*world.tick_lag //debit actual px moved
 						if(GO > 0)
 							if(pm)
 								sleep(world.tick_lag)
@@ -5670,6 +5682,15 @@ mob
 								if(DelayRelease>=1)
 									DelayRelease--
 									sleep(1)
+				if(rush_ctrl && pm && src.Target && src.InBodyReach(src.Target))
+					rush_hit = src.Target
+				if(!rush_ctrl && pm && Z.Area=="Strike" && ismob(rush_plain_stop))
+					var/plain_gap = src.PmBodyEdgeGap(rush_plain_stop)
+					if(!isnull(plain_gap) && plain_gap > 0)
+						src.PmDashStep(rush_plain_stop, round(plain_gap), 0, 0)
+					if(src.InBodyReach(rush_plain_stop))
+						rush_hit = rush_plain_stop
+						rush_plain = 1
 				src.is_dashing--
 				if(src.character_rig_active == "dash") src.CharacterRigStop()
 				if(is_dashing<0)
@@ -5680,6 +5701,9 @@ mob
 				if(src.passive_handler.Get("Prismatic"))
 					src.RainbowGlowStuff(TRUE)
 				src.icon_state=""
+				if(Z.PreShockwave && Z.Shockwave)
+					spawn()
+						src.AutoHitPreRings(Z, ink_fam)
 			if(Z.FlickAttack==1)
 				flick("Attack",src)
 			var/RoundCount=Z.Rounds
@@ -5774,7 +5798,11 @@ mob
 					Z.OnRound(src, RoundCount)
 				switch(Z.Area)
 					if("Strike")
-						src.Strike(Z)
+						if(rush_hit && (rush_plain || rush_hit == src.Target) && get_dist(src, rush_hit) <= 1)
+							src.AutoHitter(0, 0, 0, 0, rush_hit, Z)
+							rush_hit = null
+						else
+							src.Strike(Z)
 					if("Arc")
 						src.Arc(Z)
 					if("Cone")
@@ -5836,7 +5864,7 @@ mob
 							if(pmb != src && !pmb.KO)
 								Z.rush_passed_mobs |= pmb
 					if(PmActive()) //glided full-tile step
-						src.PmDashStep(null, 32)
+						src.PmDashStep(null, world.icon_size)
 					else
 						step(src, src.dir)
 				else
@@ -6024,6 +6052,16 @@ mob
 
 		Cardinal(var/obj/Skills/AutoHit/Z)
 			src.AutoHitter(0, 0, 1, 0, null, Z)
+
+		AutoHitPreRings(var/obj/Skills/AutoHit/Z, var/datum/ink_family/fam)
+			var/ShockSize=Z.Shockwave
+			if(Z.Shockwaves<1)
+				Z.Shockwaves=1
+			for(var/wav=Z.Shockwaves, wav>0, wav--)
+				var/obj/Effects/KenShockwave/ink_ring = KenShockwave(src, icon=Z.ShockIcon, Size=ShockSize, Blend=Z.ShockBlend, Time=Z.ShockTime)
+				if(fam)
+					fam.RegisterRing(ink_ring, null, fam.NewGroup())
+				ShockSize/=Z.ShockDiminish
 
 		Circle(var/obj/Skills/AutoHit/Z)
 			return src.AutoHitter(0, 0, 0, 1, null, Z)
@@ -7117,7 +7155,7 @@ obj
 						if(src.UnarmedTech)
 							KenShockwave(m, Size=min(src.Knockback*max(2*(!src.Owner.HasNullTarget() ? src.Owner.GetGodKi() : 0),1)*GoCrand(0.04,0.4),0.2),PixelX=pick(-12,-8,8,12),PixelY=pick(-12,-8,8,12))
 						if(m!=src.Owner.Grab)
-							src.Owner.Knockback(src.Knockback+extraKnock, m, get_dir(src.Owner, m), extraKnock)
+							src.Owner.Knockback(src.Knockback+extraKnock, m, src.PassThrough ? src.Owner.dir : get_dir(src.Owner, m), extraKnock)
 
 				if(src.ForceRevert)
 					if(m.transActive)
@@ -8217,8 +8255,8 @@ obj
 				wave_ink = FxInkManualRing(icon)
 			wave_ink.mscale = scale
 			wave_ink.malpha = src.alpha
-			wave_ink.cx = 1 + (x-1)*32 + step_x + pixel_x + wave_ink.cw/2
-			wave_ink.cy = 1 + (y-1)*32 + step_y + pixel_y + wave_ink.ch/2
+			wave_ink.cx = 1 + (x-1)*world.icon_size + step_x + pixel_x + wave_ink.cw/2
+			wave_ink.cy = 1 + (y-1)*world.icon_size + step_y + pixel_y + wave_ink.ch/2
 			if(src.alpha >= FxInkAlphaMin())
 				for(var/mob/Players/P in players)
 					if(!P.client) continue

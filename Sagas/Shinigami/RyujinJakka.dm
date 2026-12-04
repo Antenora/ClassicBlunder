@@ -580,6 +580,12 @@ proc/applyAshChoked(mob/target, mob/caster)
 	Cooldown = 18
 	ManaCost = 5
 
+	Use(mob/user, noGCD = FALSE)
+		if(!user.InBankai())
+			user << "Tenchi Kaijin can only be used in Bankai."
+			return 0
+		return ..()
+
 	verb/Tenchi_Kaijin()
 		set name = "Tenchi Kaijin"
 		set category = "Skills"

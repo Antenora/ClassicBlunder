@@ -53,4 +53,9 @@ when the last three inputs are a combo is will result in a super (?)
 /obj/orohud
 	plane = HUD_PLANE
 	icon = 'orohud.dmi'
-	screen_loc = "1:1,1:128"
+	var/tmp/client/client
+	New(client/_client)
+		client = _client
+		Place()
+	proc/Place()
+		screen_loc = null

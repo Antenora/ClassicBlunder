@@ -235,9 +235,9 @@
 		if(Target && Target.loc && Target != src)
 			var/inWarp
 			if(PmActive())//step-inclusive so a mid-tile target doesn't round out of warp range
-				inWarp = max(abs((Target.x-x)*32 + (Target.step_x-step_x)), abs((Target.y-y)*32 + (Target.step_y-step_y))) < warpingStrike*32
+				inWarp = max(abs((Target.x-x)*world.icon_size + (Target.step_x-step_x)), abs((Target.y-y)*world.icon_size + (Target.step_y-step_y))) <= warpingStrike*world.icon_size
 			else
-				inWarp = get_dist(Target, src) < warpingStrike
+				inWarp = get_dist(Target, src) <= warpingStrike
 			if(inWarp)
 				forcewarp = Target
 	if((forcewarp && Target.z == z && !petal_attacking))
@@ -250,7 +250,7 @@
 	else if(AttackQueue && AttackQueue.Warp && !AttackQueue.NoWarp && !petal_attacking && Target && Target.loc && Target != src && Target.z == z && get_dist(src, Target) > 1)
 		var/inDash
 		if(PmActive())
-			inDash = max(abs((Target.x-x)*32 + (Target.step_x-step_x)), abs((Target.y-y)*32 + (Target.step_y-step_y))) < AttackQueue.Warp*32
+			inDash = max(abs((Target.x-x)*world.icon_size + (Target.step_x-step_x)), abs((Target.y-y)*world.icon_size + (Target.step_y-step_y))) < AttackQueue.Warp*world.icon_size
 		else
 			inDash = get_dist(Target, src) < AttackQueue.Warp
 		if(inDash)
@@ -308,7 +308,7 @@
 	if(!forcewarp&&prob(windChance*5))
 		for(var/mob/m in orange(windChance*3))
 			if(inParty(m.ckey)) continue
-			src.Knockback(windChance, m, Direction=get_dir(m, src))
+			src.Knockback(windChance, m, Direction=get_dir(src, m))
 
 	// 				RAYCASTING 				//
 
@@ -604,7 +604,7 @@
 					if(hitResolution != MISS)
 						// and they hit in any way
 					// 				AIS			 			//
-						if(enemy.aisArmed()&&!dodged)
+						if(enemy.aisArmed()&&!dodged&&!enemy.passive_handler.Get("NoDodge"))
 							enemy.aisConsume()
 
 							if(AttackQueue && AttackQueue.HitSparkIcon)
@@ -624,7 +624,7 @@
 
 					// 	 			NO DODGE				//
 
-							if(enemy.aisArmed()&&!enemy.IsGuarding()&&!passive_handler.Get("NoDodge")&&!dodged&&!IgnoreCounter)
+							if(enemy.aisArmed()&&!enemy.IsGuarding()&&!passive_handler.Get("NoDodge")&&!enemy.passive_handler.Get("NoDodge")&&!dodged&&!IgnoreCounter)
 								enemy.aisConsume()
 
 								if(AttackQueue && AttackQueue.HitSparkIcon)
@@ -1004,7 +1004,7 @@
 							enemy.dir=get_dir(enemy,src)
 							flick("Attack", enemy)
 							if(!lightAtk)
-								KenShockwave(enemy,icon='KenShockwave.dmi',Size=0.4,PixelX=((enemy.x-src.x)*(-16)+pick(-12,-8,8,12)),PixelY=((enemy.y-src.y)*(-16)+pick(-12,-8,8,12)), Time=6)
+								KenShockwave(enemy,icon='KenShockwave.dmi',Size=0.4,PixelX=((enemy.x-src.x)*(-world.icon_size/2)+pick(-12,-8,8,12)),PixelY=((enemy.y-src.y)*(-world.icon_size/2)+pick(-12,-8,8,12)), Time=6)
 							if(AttackQueue&&AttackQueue.DrawIn)
 								enemy.AddAttracting((AttackQueue.DrawIn*QueuedDamage(enemy)), src)
 						else
@@ -1183,7 +1183,7 @@
 	if(passive_handler.Get("Mortal Will"))
 		passive_handler.Increase("MortalStacks")
 		if(passive_handler.Get("MortalStacks") >= 6)
-			passive_handler.Set("MortalStacks", 1)
+			passive_handler.Set("MortalStacks", 0)
 			if(!locate(/obj/Skills/Projectile/Comet_Spear, src))
 				src.AddSkill(new/obj/Skills/Projectile/Comet_Spear)
 			for(var/obj/Skills/Projectile/Comet_Spear/cp in src)

@@ -84,7 +84,7 @@ mob/proc/InterceptionStrike(mob/attacker, stacks)
             var/distance = get_dist(src, target)
             if(distance >= 6)
                 distance*=2
-            step_towards(src, target, 32 * (1.5 + distance/10))
+            step_towards(src, target, world.icon_size * (1.5 + distance/10))
         life+=world.tick_lag
     FTG_seeker
         icon = 'kunai.dmi' // make this changable w/ the style

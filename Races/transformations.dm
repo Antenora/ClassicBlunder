@@ -4,12 +4,7 @@
 #define TRANS_FOUR_POTENTIAL 80
 #define TRANS_FIVE_POTENTIAL 100
 
-globalTracker
-	var/lockTransAutomation = TRUE
-	var/list/transLocked = list()///transformation/saiyan/super_saiyan,/transformation/saiyan/hellspawn_super_saiyan,/transformation/saiyan/super_saiyan_2,/transformation/saiyan/super_saiyan_3)
-
 mob/var/transActive = 0
-mob/var/bypassTransAutomation = 0
 mob/var/transUnlocked = 0
 
 mob/proc/Transform(type)
@@ -215,9 +210,7 @@ transformation
 			if(!forceTrans)
 				if(!user.CanTransform()) return
 
-				if(user.transUnlocked < user.transActive+1)
-					if(!(user.bypassTransAutomation >= user.transActive+1) && glob.lockTransAutomation && (type in glob.transLocked)) return
-					if(unlock_potential >= user.Potential) return
+				if(user.transUnlocked < user.transActive+1 && !user.isRace(ELDRITCH)) return
 			mastery_boons(user)
 			class_boons(user)
 
@@ -249,10 +242,10 @@ transformation
 			var/SaiyanTrans=0
 			if(user.isRace(CHANGELING))
 				if(fakename=="Golden")
-					usr.ChangieTrueName=usr.name
-					user.name="Golden [usr.name]"
+					user.ChangieTrueName=user.name
+					user.name="Golden [user.name]"
 				if(fakename=="Black")
-					user.name="Black [usr.ChangieTrueName]"
+					user.name="Black [user.ChangieTrueName]"
 				SaiyanTrans=unlock_potential-user.Potential
 				if(user.transActive<=0)
 					user.potential_trans=0
@@ -345,9 +338,9 @@ transformation
 			var/SaiyanTrans=0
 			if(user.isRace(CHANGELING))
 				if(fakename=="Golden")
-					user.ChangieTrueName=user.name
+					user.name=user.ChangieTrueName
 				if(fakename=="Black")
-					user.name="Golden [usr.ChangieTrueName]"
+					user.name="Golden [user.ChangieTrueName]"
 				SaiyanTrans=unlock_potential-user.Potential
 				if(user.transActive<=0)
 					user.potential_trans=0

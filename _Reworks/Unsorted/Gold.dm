@@ -54,8 +54,8 @@ obj/gold
 		alpha = 155
 		var/halfwayX = (landingX-x)/2
 		var/halfwayY = (landingY-y)/2
-		animate(src, pixel_x = halfwayX*32, pixel_y = halfwayY*32, pixel_z=16, time = 5, easing = SINE_EASING | EASE_IN)
+		animate(src, pixel_x = halfwayX*world.icon_size, pixel_y = halfwayY*world.icon_size, pixel_z=16, time = 5, easing = SINE_EASING | EASE_IN)
 		animate(alpha = 255, time = 3)
 		sleep(5)
-		animate(src, pixel_x = pixel_x + (halfwayX*32), pixel_y = pixel_y + (halfwayY*32), pixel_z=0, time = 5, easing = BOUNCE_EASING,flags = ANIMATION_END_NOW)
+		animate(src, pixel_x = pixel_x + (halfwayX*world.icon_size), pixel_y = pixel_y + (halfwayY*world.icon_size), pixel_z=0, time = 5, easing = BOUNCE_EASING,flags = ANIMATION_END_NOW)
 		sleep(5)

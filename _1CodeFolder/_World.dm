@@ -5,6 +5,8 @@ var/list/PermaCompsExtra=list()
 var/tmp/list/players = list()
 var/tmp/list/admins = list()
 
+#define TILE_PX 48
+
 world
 	name="The Jesse Experienceth: Requiem"
 	status="The Fourth Fate"
@@ -13,6 +15,7 @@ world
 	hub="SunshineJesse.TheFourthFate"
 	hub_password="Bernkastel"
 	fps=20
+	icon_size=TILE_PX
 	cache_lifespan=2
 	view=12
 	OpenPort()
@@ -47,6 +50,7 @@ world
 			glob.resetSignaturePotentials();
 			glob.resetPotentialPowerVals();
 	Del()
+		BalanceLog.Flush()
 		..()
 
 proc
@@ -73,7 +77,7 @@ proc
 		S["PermaCompsExtra"]<<global.PermaCompsExtra
 
 	generateSwapMaps()
-		if(!fexists("Maps/UBW.sav"))
+		if(!fexists("Maps/map_UBW.sav"))
 			SwapMaps_SaveChunk("UBW", locate(1,71,1), locate(61, 121,1))
 			SwapMaps_Save("UBW")
 
@@ -117,30 +121,37 @@ proc/BootWorld(var/blah)
 			BuildSquadDatabase()
 			BuildStudioBootRestore()
 			world.log << "BOOT globals + databases: [BootSeconds(t)] s"
+			LoadBootStep("globals")
 			t = world.timeofday
 			Load_Turfs()
 			Load_Custom_Turfs()
 			world.log << "BOOT turfs loaded: [BootSeconds(t)] s ([turfLoadCount] turfs, [customTurfLoadCount] custom)"
+			LoadBootStep("turfs")
 			t = world.timeofday
 			Load_Objects()
 			world.log << "BOOT objects loaded: [BootSeconds(t)] s ([objectLoadCount] objects)"
+			LoadBootStep("objects")
 			sleep(world.tick_lag)
 			t = world.timeofday
 			BuildAreaPaintApplyBoot()
 			BuildZoneProfileApplyBoot()
 			world.log << "BOOT area paint + zones started: [BootSeconds(t)] s"
+			LoadBootStep("areas")
 			sleep(world.tick_lag)
 			t = world.timeofday
 			BuildJournalReplay()
-			ElevMapLoad()
-			world.log << "BOOT journal replay + elevation map: [BootSeconds(t)] s"
+			Map48BootPass()
+			world.log << "BOOT journal replay + map48 pass: [BootSeconds(t)] s"
+			LoadBootStep("map")
 			sleep(world.tick_lag)
-			MapVisBoot()
+			LightBakeLoad(list())
+			LoadBootStep("lightbake")
 			sleep(world.tick_lag)
 			t = world.timeofday
 			Load_Bodies()
 			LoadIRLNPCs()
 			world.log << "BOOT bodies + NPCs: [BootSeconds(t)] s"
+			LoadBootStep("bodies")
 			spawn()
 				if(glob)
 					LoadMoonClock()
@@ -171,6 +182,7 @@ proc/BootWorld(var/blah)
 				global.ai_tracker_loop = new()
 			WorldLoading=0
 			world.log << "BOOT load sequence reached WorldLoading=0 after [BootSeconds(bootStart)] s"
+			LoadBootStep("ready")
 			Reports("Load")
 			WorldSaveLock()
 			find_savableObjects()
@@ -200,7 +212,6 @@ proc/BootWorld(var/blah)
 				worldSaveRefused = 1
 				Log("Mapper", "World save runtime error: [e] on [e.file]:[e.line]; the build journal was kept.", 1)
 			WorldSaveEnd()
-			MapVisSaveSoon()
 
 
 proc/BootFile(var/file,var/op)
@@ -386,7 +397,7 @@ mob/proc/Allow_Move(D)
 				brolic = 2
 
 			grippy *= glob.GRIPPY_MOD
-			Grab_Escape=Grab_Escape*( ( src.Power*src.GetStr() ) / ( P.Power*(P.GetStr() * (ToD + brolic + grippy)) ) )
+			Grab_Escape=Grab_Escape*( ( src.Power*src.GetStr() ) / ( P.Power*(P.GetStr() * (max(1, ToD + brolic) + grippy)) ) )
 		else
 			Grab_Escape=Grab_Escape*((src.Power*src.GetStr())/(P.Power*P.GetStr()))
 		if(prob(Grab_Escape))
@@ -401,6 +412,8 @@ mob/proc/Allow_Move(D)
 		return
 	return 1
 mob/proc/Move_Requirements()
+	if(load_hold)
+		return 0
 	if(!Stasis&&!TimeFrozen&&!Frozen&&!Stunned&&!Suspended&&!Moving&&!Launched&&!Knockbacked&&!KO&&!WindingUp)
 		if(src.icon_state=="Meditate"||src.icon_state=="Train")
 			if(src.Flying)

@@ -10,96 +10,7 @@ mob
 		obj/coat_bleed_drip/coat_drip
 		obj/coat_fx/coat_fx
 
-var/list/_coat_tex
-
-proc/_CoatCanvas()
-	var/icon/I = new('sandstorm.dmi')
-	I.DrawBox(rgb(0, 0, 0, 0), 1, 1, 32, 32)
-	return I
-
-proc/_CoatHash(n)
-	return (n * 73 + (n * n) % 47) % 100
-
-proc/_CoatBakeTextures()
-	if(_coat_tex) return
-	_coat_tex = list()
-	var/icon/I
-	var/n
-	I = _CoatCanvas()
-	for(n = 1, n <= 10, n++)
-		var/x = 6 + _CoatHash(n) % 20
-		var/y = 5 + _CoatHash(n + 31) % 22
-		I.DrawBox(rgb(225, 245, 255, 235), x, y)
-		I.DrawBox(rgb(225, 245, 255, 180), x + 1, y)
-		I.DrawBox(rgb(225, 245, 255, 180), x - 1, y)
-		I.DrawBox(rgb(225, 245, 255, 180), x, y + 1)
-		I.DrawBox(rgb(225, 245, 255, 180), x, y - 1)
-	_coat_tex["chill"] = I
-	I = _CoatCanvas()
-	for(n = 1, n <= 9, n++)
-		var/x = 8 + _CoatHash(n + 7) % 17
-		var/y = 3 + _CoatHash(n + 53) % 13
-		I.DrawBox(rgb(255, 220, 120, 255), x, y)
-		I.DrawBox(rgb(255, 140, 40, 230), x, y + 1)
-		I.DrawBox(rgb(255, 140, 40, 200), x + (_CoatHash(n) % 3) - 1, y + 2)
-	_coat_tex["burn"] = I
-	var/icon/TND
-	for(var/f = 1, f <= 4, f++)
-		I = _CoatCanvas()
-		var/salt = f * 13 + 3
-		for(n = 1, n <= 3, n++)
-			var/x = 8 + _CoatHash(n * salt) % 15
-			var/y = 26 - _CoatHash(n * salt + 5) % 18
-			for(var/k = 1, k <= 6, k++)
-				I.DrawBox(rgb(255, 250, 170, 255), x, y)
-				if(_CoatHash(n * salt + k) > 55) I.DrawBox(rgb(255, 245, 120, 160), x + 1, y)
-				x += (_CoatHash(n * salt + k) % 5) - 2
-				y -= 1 + _CoatHash(n * salt + k + 9) % 2
-				if(y < 2) break
-		if(f == 1)
-			TND = I
-		else
-			TND.Insert(I, "", SOUTH, f, 0, 2)
-	_coat_tex["tendrils"] = TND
-	I = _CoatCanvas()
-	for(n = 1, n <= 6, n++)
-		var/x = 9 + _CoatHash(n + 11) % 15
-		var/y = 3
-		for(var/k = 1, k <= 5 + _CoatHash(n) % 3, k++)
-			I.DrawBox(rgb(60, 10, 80, 230), x, y)
-			x += (_CoatHash(n * 7 + k) % 3) - 1
-			y += 2 + _CoatHash(n + k) % 2
-	_coat_tex["doom"] = I
-	I = _CoatCanvas()
-	for(n = 1, n <= 8, n++)
-		var/x = 7 + _CoatHash(n + 19) % 19
-		var/y = 6 + _CoatHash(n + 41) % 21
-		I.DrawBox(rgb(140, 230, 60, 220), x, y)
-		if(_CoatHash(n) > 50) I.DrawBox(rgb(90, 180, 40, 180), x + 1, y)
-	_coat_tex["poison"] = I
-	I = _CoatCanvas()
-	for(n = 1, n <= 3, n++)
-		var/cx = 10 + _CoatHash(n * 13) % 12
-		var/cy = 8 + _CoatHash(n * 29) % 16
-		for(var/k = 1, k <= 4, k++)
-			var/x = cx
-			var/y = cy
-			var/dx = (_CoatHash(n * k + 3) % 3) - 1
-			var/dy = (_CoatHash(n * k + 8) % 3) - 1
-			if(!dx && !dy) dx = 1
-			for(var/s = 1, s <= 4 + _CoatHash(k) % 3, s++)
-				I.DrawBox(rgb(235, 235, 245, 210), x, y)
-				x += dx
-				y += dy
-	_coat_tex["shatter"] = I
-	I = _CoatCanvas()
-	for(n = 1, n <= 5, n++)
-		var/x = 8 + _CoatHash(n + 23) % 16
-		var/y = 6 + _CoatHash(n + 61) % 19
-		I.DrawBox(rgb(90, 0, 10, 160), x, y)
-		I.DrawBox(rgb(90, 0, 10, 120), x + 1, y)
-		I.DrawBox(rgb(90, 0, 10, 120), x, y + 1)
-	_coat_tex["frenzy"] = I
+var/list/_coat_tex = list("chill" = BAKED_COAT_CHILL, "burn" = BAKED_COAT_BURN, "tendrils" = BAKED_COAT_TENDRILS, "doom" = BAKED_COAT_DOOM, "poison" = BAKED_COAT_POISON, "shatter" = BAKED_COAT_SHATTER, "frenzy" = BAKED_COAT_FRENZY)
 
 proc/_CoatTint(r, g, b, i)
 	var/ir = 1 + (r - 1) * i
@@ -343,7 +254,6 @@ proc/_CoatSweep()
 var/_coat_boot = _CoatBoot()
 proc/_CoatBoot()
 	spawn(90)
-		_CoatBakeTextures()
 		_CoatSweep()
 	return 1
 

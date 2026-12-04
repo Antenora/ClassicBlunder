@@ -603,10 +603,11 @@ mob/Player/AI/Pet //Pets get their own subtype because we strip away a lot of th
 					if(!(next_move - world.time >= world.tick_lag / 10))
 
 						ai_prev_position = loc
-						step_to(src, (hold_position ? hold_position : return_position), max_hold_distance)
+						if(RouteStep(hold_position ? hold_position : return_position, max_hold_distance) < 0)
+							step_to(src, (hold_position ? hold_position : return_position), max_hold_distance)
 						var delay = MovementSpeed()
 						next_move = world.time + delay
-						glide_size = 32 / delay * world.tick_lag
+						glide_size = world.icon_size / delay * world.tick_lag
 						if(return_position && get_dist(src, return_position) <=3)
 							return return_position = null
 				else
@@ -625,11 +626,13 @@ mob/Player/AI/Pet //Pets get their own subtype because we strip away a lot of th
 								loc = locate(ai_owner.x, ai_owner.y,ai_owner.z)
 							var delay = ai_owner.MovementSpeed()/1.5
 							next_move = world.time + delay
-							glide_size = 32 / delay * world.tick_lag
+							glide_size = world.icon_size / delay * world.tick_lag
 							if(get_dist(src, src.ai_owner)>=10)
-								step_to(src, src.ai_owner, 2)
+								if(RouteStep(ai_owner, 2) < 0)
+									step_to(src, src.ai_owner, 2)
 								next_move = world.time+2
-							step_to(src, src.ai_owner, 1)
+							if(RouteStep(ai_owner, 1) < 0)
+								step_to(src, src.ai_owner, 1)
 							if(loc == ai_owner.loc) step_away(src, src.ai_owner)
 							if(get_dist(src, ai_owner) <= 1) dir = ai_owner.dir
 

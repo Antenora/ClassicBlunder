@@ -83,10 +83,11 @@
     proc/makeMessage(msg, textColor)
         appearance_flags = (RESET_COLOR|RESET_TRANSFORM|NO_CLIENT_COLOR|RESET_ALPHA|PIXEL_SCALE) | KEEP_APART
         alpha = 0
-        pixel_y = owner.bound_height * 0.95
+        var/list/r = ReachRect(owner)
+        pixel_y = r[4] * 0.95
         maptext_width = WIDTH
         maptext_height = mheight
-        maptext_x = (WIDTH - owner.bound_width) * -0.5
+        maptext_x = (WIDTH - r[3]) * -0.5
         maptext = msg
 
     Update()

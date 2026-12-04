@@ -67,7 +67,7 @@
             switch(es.ShroudedSubtype)
                 if("Feathers")
                     es.ShroudedPassives["CriticalDamage"] = 0.15;
-                    es.ShroudedPassives["CriticalBlock"] = 15;
+                    es.ShroudedPassives["CriticalBlock"] = 0.15;
                 if("Heart")
                     es.ShroudedPassives["Harden"] = 2;
                     es.ShroudedPassives["Adrenaline"] = 1;

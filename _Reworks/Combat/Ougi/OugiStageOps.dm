@@ -69,10 +69,6 @@
 #define OUGI_SPARK_TIME_ART OUGI_ART_FALLBACK
 #endif
 
-/datum/ougi_authoring_rules
-	var/mockups = "Mockups are required for every Ougi \[OWNER 2026-10-19]: the choreography must be impeccable and the owner confirms the spectacle first; no scene is authored in the engine until its mockup (a frame strip of every beat over a real game frame at 1x plus a GIF at real timing, every surface named) has been approved by the owner."
-	var/assets = "Asset check \[OWNER 2026-10-19]: when a surface has no readily available asset, the lane tells the owner which Ougi and which surface rather than improvising; energy, spiritual attacks and hit sparks use the engine FX pipelines (EnergyFX, AuraFX, Modern FX hitsparks), never new sheets."
-
 /datum/ougi_scene/authored
 
 /datum/ougi_scene/authored/proc/B(at, op, list/a)
@@ -90,7 +86,7 @@ proc/OugiGhostMask(ic, st, list/box, mirror)
 	if(!ic || box.len < 4) return null
 	for(var/v in box)
 		if(!isnum(v)) return null
-	var/key = "[ic]|[box[1]],[box[2]],[box[3]],[box[4]]|[mirror]"
+	var/key = "[ic]|[st]|[box[1]],[box[2]],[box[3]],[box[4]]|[mirror]"
 	if(key in ougi_ghost_masks) return ougi_ghost_masks[key]
 	var/icon/K = icon(ic, st, SOUTH, 1)
 	var/w = K ? K.Width() : 0
@@ -232,7 +228,7 @@ proc/OugiSceneTintMatrix(c)
 		M.glide_size = token[1]
 
 /datum/ougi_scene/proc/OugiSceneMobPoint(mob/M)
-	return list(GfxCameraWorldX(M) + M.pixel_x - M.ougi_return_pixel_x, GfxCameraWorldY(M) + M.pixel_y - M.ougi_return_pixel_y)
+	return list((M.x - 1) * world.icon_size + M.step_x + 16 + M.pixel_x - M.ougi_return_pixel_x, (M.y - 1) * world.icon_size + M.step_y + 16 + M.pixel_y - M.ougi_return_pixel_y)
 
 /datum/ougi_scene/proc/OugiScenePoint(p, list/rel)
 	if(islist(p))
@@ -245,7 +241,7 @@ proc/OugiSceneTintMatrix(c)
 	if(M && M.loc && room && M.z == room.z) return OugiSceneMobPoint(M)
 	var/turf/T = MarkTurf(p)
 	if(!T) return rel
-	return list((T.x - 1) * world.icon_size + world.icon_size / 2, (T.y - 1) * world.icon_size + world.icon_size / 2)
+	return room.MarkPx(T)
 
 /datum/ougi_scene/proc/OugiScenePlace(atom/movable/O, wx, wy, w, h)
 	if(!room) return 0
@@ -313,8 +309,8 @@ proc/OugiSceneTintMatrix(c)
 	var/seed = (round(world.time, 1) * 7 + beamfx_seed * 131) % 30000
 	var/turf/H = get_step(T0, d)
 	if(!H) return
-	var/ox = (H.x - 1) * 32 + 16
-	var/oy = (H.y - 1) * 32 + 16
+	var/ox = (T0.x - 1) * world.icon_size + 16 + (H.x - T0.x) * 32
+	var/oy = (T0.y - 1) * world.icon_size + 16 + (H.y - T0.y) * 32
 	var/datum/beamfx/F = new(BeamFXDirText(d), ox, oy, room.z, max(0.25, ArgNum(a, "width", 1)), seed, C, null, null)
 	F.fx_row = R
 	F.owner = M
@@ -703,8 +699,8 @@ proc/OugiClientBackdropSets(client/C)
 	if(N && !bd_t0 && room)
 		var/turf/M = room.Mark("camera")
 		if(M)
-			bd_rest_x = (M.x - 1) * world.icon_size + world.icon_size / 2
-			bd_rest_y = (M.y - 1) * world.icon_size + world.icon_size / 2
+			bd_rest_x = (M.x - 1) * world.icon_size + 16 + OugiEyeShiftPx()
+			bd_rest_y = (M.y - 1) * world.icon_size + 16 + OugiEyeShiftPx()
 		bd_t0 = world.time
 		bd_horizon = OugiRoomHorizonPx(room)
 	bd_fade_t0 = world.time

@@ -57,7 +57,7 @@
     ground.icon_state = "Ground"
     var/obj/animationobj/bleh = new(s_loc = "CENTER+1,CENTER+1", appear_flags = PIXEL_SCALE | KEEP_TOGETHER, appear_take = appearance1, l = MOB_LAYER+0.7) // THIS IS THE PLAYER CHARACTER (first appearance), that's what appear_take is for
     //NOTE THAT THE ANIMATIONOBJ IS *NOT* A PLAYER CHARACTER. IT CANNOT HANDLE HAIR AND EYES THE NORMAL WAY, YOU HAVE TO MAKE THEM OVERLAYS.
-    bleh.screen_loc = "CENTER+1,CENTER+1" // ????
+    bleh.screen_loc = "1:[672 / 2 + 16],1:[672 / 2 + 16]" // ????
     bleh.dir = SOUTH
     bleh.transform = matrix().Scale(10).Translate(-150, -150)
 
@@ -105,7 +105,7 @@
     var/obj/animationobj/bleh2 = new(s_loc = "CENTER+1,CENTER+1", appear_flags = PIXEL_SCALE | KEEP_TOGETHER, appear_take = appearance2, l = MOB_LAYER+0.7)
 
 
-    bleh2.screen_loc = "CENTER+1,CENTER+1" // ????
+    bleh2.screen_loc = "1:[672 / 2 + 16],1:[672 / 2 + 16]" // ????
 
     bleh2.dir = SOUTH
 

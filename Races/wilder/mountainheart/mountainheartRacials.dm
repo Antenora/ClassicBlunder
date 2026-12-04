@@ -61,11 +61,11 @@
 	NeedsPassword = 1
 	TimerLimit = 30
 	Crippling = 15
-	passives = list("Afterimages" = 2, "Crippling" = 5)
+	passives = list("AfterImages" = 2, "Crippling" = 5)
     //passives were kill: brutalize
 	adjust(mob/p)
 		Crippling= 5 + 5 * p.AscensionsAcquired
-		passives = list("Godspeed" = p.AscensionsAcquired,  "Afterimages" = 2, "Crippling" = 5 + 5 * p.AscensionsAcquired)
+		passives = list("Godspeed" = p.AscensionsAcquired,  "AfterImages" = 2, "Crippling" = 5 + 5 * p.AscensionsAcquired)
 
 
 /obj/Skills/AutoHit/Haymaker
@@ -144,6 +144,10 @@
 		Dominator = 2 + (p.AscensionsAcquired * 0.5)
 		Finisher = 2 + (p.AscensionsAcquired * 0.5)
 		Cooldown = 45 - (p.AscensionsAcquired * 5)
+
+	Use(mob/user, noGCD = FALSE)
+		if(!Using) adjust(user)
+		return ..()
 
 	verb/Savagery()
 		set category = "Skills"

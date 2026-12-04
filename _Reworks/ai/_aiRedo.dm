@@ -12,6 +12,9 @@ mob/Player/AI/var/tmp/inloop = FALSE
 mob/Player/AI/var/tmp/companion_def_mode = 0 // Defense: positions between owner and threat when idle.
 mob/Player/AI/var/tmp/prev_owner_health = 100 // Tracks owner HP to detect when they are hit.
 mob/Player/AI/var/tmp/cc_frozen_at = 0 // Tracks when the NPC first became frozen for safety-net recovery.
+#define AI_HOME_LEASH 40
+mob/Player/AI/var/tmp/walking_home = 0
+mob/Player/AI/var/tmp/ai_had_target = 0
 mob/Player/AI/proc/findZanzo()
 	for(var/obj/Skills/Zanzoken/z in src)
 		return z
@@ -51,6 +54,9 @@ mob/Player/AI/proc/AiBehavior()
 		inloop = FALSE
 		return
 	inloop = TRUE
+	if(ai_had_target && !Target && senpai && !ai_owner)
+		walking_home = 1
+	ai_had_target = Target ? 1 : 0
 	// CC check — don't act while crowd controlled, but stay in the loop
 	if(isCrowdControlled())
 		last_activity = world.time
@@ -115,7 +121,8 @@ mob/Player/AI/proc/Idle()
 				SetTarget(def_owner.Target)
 		var/turf/def_spot = get_step(def_owner, def_dir)
 		if(def_spot && get_dist(src, def_spot) > 0)
-			step_to(src, def_spot, 0)
+			if(RouteStep(def_spot, 0) < 0)
+				step_to(src, def_spot, 0)
 		dir = def_dir
 		next_move = world.time + 3
 		if(Target)
@@ -134,15 +141,16 @@ mob/Player/AI/proc/Idle()
 			if(ai_owner.z != src.z)
 				loc = locate(ai_owner.x, ai_owner.y,ai_owner.z)
 			next_move = world.time + 5
+			var/ai_len = ai_owner.ai_followers.Find(src)
 			if(get_dist(src, src.ai_owner)>=10)
-				src.density=0
-				step_towards(src, src.ai_owner, 2)
-				src.density=1
+				if(RouteStep(ai_owner, 2 + round(ai_len/5), 2) < 0)
+					src.density=0
+					step_towards(src, src.ai_owner, 2)
+					src.density=1
 				next_move = world.time+2
 
-			var/ai_len = ai_owner.ai_followers.Find(src)
-
-			step_towards(src, src.ai_owner, 2 + round(ai_len/5))
+			if(RouteStep(ai_owner, 2 + round(ai_len/5), 2 + round(ai_len/5)) < 0)
+				step_towards(src, src.ai_owner, 2 + round(ai_len/5))
 			step_away(src, src.ai_owner, 1 + round(ai_len/5))
 			if(loc == prev_loc) dir = src.ai_owner.dir //Make ai nicely face same dir as the owner.
 	else
@@ -152,6 +160,8 @@ mob/Player/AI/proc/Idle()
 			else if(HealthPct() <= 5)
 				Flee()
 		else //move aboe to something else and keep this as just idling, right now it is handling everything
+			if(AIWalkHome())
+				return
 			if(HealthPct() <= 5 &&!(HealthPct() >= 25))
 				Rest()
 			else if(ai_hostility >= 2)
@@ -166,6 +176,38 @@ mob/Player/AI/proc/Wander()
 			src.FindTarget1()
 		if(src.Target)
 			Chase()
+
+mob/Player/AI/proc/AIHomeReach()
+	return max(1, senpai.spawn_range)
+
+mob/Player/AI/proc/AIWalkHome()
+	if(!walking_home)
+		return 0
+	if(ai_owner || !senpai || !isturf(senpai.loc) || senpai.z != z || !CbPathReady())
+		walking_home = 0
+		return 0
+	if(get_dist(src, senpai) <= AIHomeReach())
+		walking_home = 0
+		return 0
+	ai_state = "Idle"
+	last_activity = world.time
+	if(Move_Requirements() && next_move < world.time)
+		if(RouteStep(senpai, AIHomeReach(), PmActive() ? 0 : world.icon_size * (5 / (AI_SPEED_TOTAL * (AI_MOVE_SPEED)))) < 0)
+			walking_home = 0
+			return 0
+		next_move = world.time + 1
+	return 1
+
+mob/Player/AI/proc/AILeashed()
+	if(ai_owner || !senpai || !isturf(senpai.loc) || senpai.z != z)
+		return 0
+	if(get_dist(src, senpai) <= AI_HOME_LEASH || !CbPathReady())
+		return 0
+	RemoveTarget()
+	walking_home = 1
+	ai_had_target = 0
+	ai_state = "Idle"
+	return 1
 
 mob/Player/AI/proc/FindTarget1()
 	/*look for a target if there isnt one. do nothing if one is not found
@@ -193,6 +235,9 @@ mob/Player/AI/proc/Chase()
 	fleeing = FALSE
 	if(!Target)
 		Idle()
+		return
+	if(AILeashed())
+		return
 	if((Target.WindingUp||Target.AutoHitting)&&!fleeing)
 		Flee()
 	if(!fleeing)
@@ -272,12 +317,20 @@ mob/Player/AI/proc/GoAfterTarget()
 		switch(ai_movement_type)
 			if("ranged")
 				if(get_dist(src, Target) >= pick(6,7,8))
-					step_to(src, Target,, PmActive() ? 0 : 32 * (5 / (AI_SPEED_TOTAL * (AI_MOVE_SPEED)))) //speed arg is literal px under pixel movement, 0 keeps full strides
+					if(RouteStep(Target, 1, PmActive() ? 0 : world.icon_size * (5 / (AI_SPEED_TOTAL * (AI_MOVE_SPEED)))) < 0)
+						step_to(src, Target,, PmActive() ? 0 : world.icon_size * (5 / (AI_SPEED_TOTAL * (AI_MOVE_SPEED)))) //speed arg is literal px under pixel movement, 0 keeps full strides
 				else
-					step_to(src, get_step(src,skimAround(get_dir(src, Target))),, PmActive() ? 0 : 32 * (5 / (AI_SPEED_TOTAL * (AI_MOVE_SPEED))))
+					step_to(src, get_step(src,skimAround(get_dir(src, Target))),, PmActive() ? 0 : world.icon_size * (5 / (AI_SPEED_TOTAL * (AI_MOVE_SPEED))))
 
 			if("melee")
-				step_to(src, get_step(src, skimOppdir(get_dir(src, Target))),, PmActive() ? 0 : 32 * (5 / (AI_SPEED_TOTAL * (AI_MOVE_SPEED))))
+				var/route = RouteNext(Target, 1)
+				if(route > 0 && !(route & CBPATH_DIRECT))
+					RouteStepDir(route, PmActive() ? 0 : world.icon_size * (5 / (AI_SPEED_TOTAL * (AI_MOVE_SPEED))))
+				else
+					var/turf/was = loc
+					step_to(src, get_step(src, skimOppdir(get_dir(src, Target))),, PmActive() ? 0 : world.icon_size * (5 / (AI_SPEED_TOTAL * (AI_MOVE_SPEED))))
+					if(loc == was && route > 0)
+						RouteStepDir(route, PmActive() ? 0 : world.icon_size * (5 / (AI_SPEED_TOTAL * (AI_MOVE_SPEED))))
 
 		dir = get_dir(src, Target)
 		next_move = world.time + 1
@@ -408,7 +461,7 @@ mob/Player/AI/proc/Flee()
 		//move away from target
 		last_activity = world.time
 		if(Move_Requirements() && next_move < world.time)
-			step_away(src, Target, 20, PmActive() ? 0 : 32 * (5 / (AI_SPEED_TOTAL * (AI_MOVE_SPEED))))
+			step_away(src, Target, 20, PmActive() ? 0 : world.icon_size * (5 / (AI_SPEED_TOTAL * (AI_MOVE_SPEED))))
 			dir = get_dir(Target,src)
 			next_move = world.time + 1
 	if(!Target.WindingUp&&!Target.AutoHitting&&HealthPct()>5)

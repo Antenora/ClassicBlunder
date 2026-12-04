@@ -130,11 +130,11 @@ client
 	return out
 
 client/proc/ComputeAdminPanelAnchor()
-	var/pleft = (pp_tile - 1) * 32 + pp_xpix
+	var/pleft = (pp_tile - 1) * world.icon_size + pp_xpix
 	var/aleft = pleft - APANEL_GAP - APANEL_W
 	if(aleft < 0) aleft = 0
-	ap_tile = (aleft - aleft % 32) / 32 + 1
-	ap_xpix = aleft % 32
+	ap_tile = (aleft - aleft % world.icon_size) / world.icon_size + 1
+	ap_xpix = aleft % world.icon_size
 	return 1
 
 client/proc/APLoc(px, py)
@@ -274,7 +274,7 @@ client/proc/AdminTrackTo(kind, params)
 		if(!stack_panel_open || !stack_list) return
 		var/maxpx = max(0, stack_list.len * ABTN_RH - ADMIN_BAND_H)
 		if(maxpx <= 0) return
-		var/local_py = (row - 1) * 32 + py - (atomp_row - 1) * 32 - atomp_poff - pp_pan_y
+		var/local_py = (row - 1) * world.icon_size + py - (atomp_row - 1) * world.icon_size - atomp_poff - pp_pan_y
 		var/frac = clamp((top_py - local_py) / ADMIN_TRACK_H, 0, 1)
 		stackp_px = round(frac * maxpx)
 		stackp_target_px = stackp_px
@@ -283,7 +283,7 @@ client/proc/AdminTrackTo(kind, params)
 		if(!atom_panel_open || !atom_cmd_list) return
 		var/maxpx = max(0, atom_cmd_list.len * ABTN_RH - ADMIN_BAND_H)
 		if(maxpx <= 0) return
-		var/local_py = (row - 1) * 32 + py - (atomp_row - 1) * 32 - atomp_poff - pp_pan_y
+		var/local_py = (row - 1) * world.icon_size + py - (atomp_row - 1) * world.icon_size - atomp_poff - pp_pan_y
 		var/frac = clamp((top_py - local_py) / ADMIN_TRACK_H, 0, 1)
 		atomp_px = round(frac * maxpx)
 		atomp_target_px = atomp_px
@@ -292,7 +292,7 @@ client/proc/AdminTrackTo(kind, params)
 		if(!admin_panel_open || !admin_cmd_list) return
 		var/maxpx = max(0, admin_cmd_list.len * ABTN_RH - ADMIN_BAND_H)
 		if(maxpx <= 0) return
-		var/local_py = (row - 1) * 32 + py - (pp_row - 1) * 32 - pp_poff - pp_pan_y
+		var/local_py = (row - 1) * world.icon_size + py - (pp_row - 1) * world.icon_size - pp_poff - pp_pan_y
 		var/frac = clamp((top_py - local_py) / ADMIN_TRACK_H, 0, 1)
 		admin_px = round(frac * maxpx)
 		admin_target_px = admin_px
@@ -402,15 +402,15 @@ client/proc/ComputeAtomPanelAnchor()
 	if(v.len < 2) return 0
 	var/tw = text2num(v[1]); var/th = text2num(v[2])
 	if(!tw || !th) return 0
-	var/leftpx = tw * 32 - 44 - APANEL_W
-	atomp_tile = (leftpx - leftpx % 32) / 32 + 1
-	atomp_xpix = leftpx % 32
-	var/ptop = max(0, round((th * 32 - APANEL_H) / 2))
+	var/leftpx = tw * world.icon_size - 44 - APANEL_W
+	atomp_tile = (leftpx - leftpx % world.icon_size) / world.icon_size + 1
+	atomp_xpix = leftpx % world.icon_size
+	var/ptop = max(0, round((th * world.icon_size - APANEL_H) / 2))
 	var/pbot = ptop + APANEL_H
-	var/ptiles = round(pbot / 32)
-	if(ptiles * 32 < pbot) ptiles++
+	var/ptiles = round(pbot / world.icon_size)
+	if(ptiles * world.icon_size < pbot) ptiles++
 	atomp_row = max(th - ptiles + 1, 1)
-	atomp_poff = (th - atomp_row + 1) * 32 - pbot
+	atomp_poff = (th - atomp_row + 1) * world.icon_size - pbot
 	return 1
 
 client/proc/ATPLoc(px, py)
@@ -420,17 +420,17 @@ client/proc/ATPanelBounds()
 	var/list/vd = splittext("[view]", "x")
 	var/vw = (vd.len >= 1) ? text2num(vd[1]) : 20
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
-	var/left = (atomp_tile - 1) * 32 + atomp_xpix
+	var/left = (atomp_tile - 1) * world.icon_size + atomp_xpix
 	var/right = left + APANEL_W
-	var/bot = (atomp_row - 1) * 32 + atomp_poff
+	var/bot = (atomp_row - 1) * world.icon_size + atomp_poff
 	var/top = bot + APANEL_H
 	var/minx = -left
 	if(minx > 0) minx = 0
-	var/maxx = vw * 32 - right
+	var/maxx = vw * world.icon_size - right
 	if(maxx < 0) maxx = 0
 	var/miny = -bot
 	if(miny > 0) miny = 0
-	var/maxy = vh * 32 - top
+	var/maxy = vh * world.icon_size - top
 	if(maxy < 0) maxy = 0
 	return list(minx, maxx, miny, maxy)
 

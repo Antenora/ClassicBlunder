@@ -137,7 +137,8 @@ mob/var/tmp/list/NamekMedas
 				MedaVanish()
 				return
 			if(get_dist(src, meda_target) > 1)
-				step_to(src, meda_target, 1)
+				if(RouteStep(meda_target, 1) < 0)
+					step_to(src, meda_target, 1)
 			else
 				MedaLatch()
 			sleep(meda_step)

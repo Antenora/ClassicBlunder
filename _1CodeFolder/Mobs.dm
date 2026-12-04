@@ -1,15 +1,5 @@
 mob/Players
 	Savable=0
-	Write(savefile/A)
-		PurgeHurtboxDebug() 
-		..()
-		A["x"]<<x
-		A["y"]<<y
-		A["z"]<<z
-	Read(savefile/A)
-		..()
-		PurgeHurtboxDebug() 
-		loc=locate(A["x"],A["y"],A["z"])
 
 	Bump(mob/A)
 		ClashBump(A)
@@ -40,6 +30,7 @@ mob/Players
 			if(_tp.AfterlifePortal&&src.Dead)
 				src<<"You cannot leave while dead."
 				return
+			LoadBeforeMove(src)
 			src.loc=locate(_tp.gotoX,_tp.gotoY,_tp.gotoZ)
 			if(_tp.SetSpawn != null)
 				information.setFaction(_tp.SetSpawn)
@@ -55,6 +46,7 @@ mob/Players
 					newz=tele.z+2
 				if(tele.type==/obj/Special/Teleporter2/SpecialTele/GoHigh)
 					newz=tele.z-2
+				LoadBeforeMove(src)
 				src.loc=locate(tele.x, tele.y, newz)
 				if(tele.warperTimeLock)
 					warperTimeLock = tele.warperTimeLock
@@ -76,9 +68,6 @@ mob/Players
 					src.loc=locate(B.x,B.y-1,B.z)
 					break
 				src<<"Unable to exit dimension! Contact admins."
-
-		if(istype(A,/obj/Turfs/RoofGlass))
-			return
 
 		if(istype(A,/obj/Items/Enchantment/Portal))
 			var/obj/Items/Enchantment/Portal/PortalScan=A

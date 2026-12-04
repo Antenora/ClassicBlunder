@@ -175,7 +175,7 @@ var/global/list/hollow_shell_registry = list()
 	if(src.HollowReforming)
 		return
 	src.HollowReforming = 1
-	src.OMessage(20, "[src] was just killed by [text]!", "<font color=red>[src] was just killed by [text]!")
+	src.OMessage(20, "[src] was just killed by [text ? text : P]!", "<font color=red>[src] was just killed by [text ? text : P]!")
 	src.HollowCountDeath(P)
 	var/turf/fell = src.loc
 	if(isturf(fell))

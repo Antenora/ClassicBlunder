@@ -92,6 +92,14 @@ mob
 	src.HollowSyncSkills()
 	OMsg(src, "<b><font color=#e8e8e8>[src] tears its mask away.</font></b>")
 
+/mob/proc/HollowRipMask()
+	spawn()
+		if(src.HollowArrancar)
+			return
+		if(!src.HollowBecomeArrancar(HOLLOW_ARRANCAR_NATURAL))
+			return
+		src.HollowConvertBody()
+
 /mob/HollowStageSkillSet()
 	. = ..()
 	if(!islist(.))
@@ -131,12 +139,7 @@ mob
 		var/choice = Ask(User, warn, "Rip Mask", null, "confirm", null, 1, "Rip It Off", "Not yet")
 		if(choice != "Rip It Off")
 			return
-		spawn()
-			if(!User || User.HollowArrancar)
-				return
-			if(!User.HollowBecomeArrancar(HOLLOW_ARRANCAR_NATURAL))
-				return
-			User.HollowConvertBody()
+		User.HollowRipMask()
 
 /obj/Skills/Hollow/Customize_Body
 	name = "Customize Body"

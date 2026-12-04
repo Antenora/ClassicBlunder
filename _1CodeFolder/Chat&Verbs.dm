@@ -35,8 +35,8 @@ mob
 			return FALSE
 
 		is_dashing = 0
-		if(isCloudhammer()) passive_handler.passives["Extra Secret Knives"] = "Feathers"
-		if(isSilverscale()) passive_handler.passives["Heavy Strike"] = "Fox Fire"
+		if(isCloudhammer()) passive_handler.Set("Extra Secret Knives", "Feathers")
+		if(isSilverscale()) passive_handler.Set("Heavy Strike", "Fox Fire")
 		if(isMountainheart()) passive_handler.Set("Grit", 1)
 		if(isBrightcrown())
 			var/obj/Skills/Buffs/s = src.findOrAddSkill(/obj/Skills/Buffs/SlotlessBuffs/Autonomous/Wilder/Never_Fall/)
@@ -139,14 +139,14 @@ mob/Players/verb
 		if(AllowObservers)
 			usr << "People may now watch you in combat."
 			viewers(usr) << "[usr] has enabled combat observing!"
-			winshow(src, "WatchersLabel",1)
+			if(client) client.GameUIHudSync()
 		else
 			usr << "People can no longer watch you in combat."
 			for(var/mob/m in usr.BeingObserved)
 				if(m.Observing==4)
 					Observify(m,m)
 					m << "[usr] has disabled your ability to watch them fight!"
-			winshow(src, "WatchersLabel",0)
+			if(client) client.GameUIHudSync()
 
 	Loot()
 		set category=null
@@ -785,24 +785,6 @@ mob/Players/verb
 			src << " too high or low "
 		else
 			PingVolume = n
-
-	CustomizePU()
-		set name = "Customize: PU Charging"
-		set category = "Other"
-		set hidden = 1
-		if(!src.client)
-			return
-		var/choice = Ask(src, "Change PU Charging", "PU Charging Style", null, "text", null, 0)
-		if(length(choice)>200)
-			return
-		if(length(choice)<1)
-			return
-		custom_powerup = choice
-		choice = Ask(src, "Do you want to include your name in the PU charging?", "", null, "pick", list("Yes", "No"), 0)
-		if(choice == "Yes")
-			customPUnameInclude = TRUE
-		else
-			customPUnameInclude = FALSE
 
 	Admins()
 		set name = "Admins"

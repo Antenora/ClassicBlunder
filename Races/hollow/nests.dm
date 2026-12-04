@@ -28,11 +28,12 @@
 	set name = "Remove Hollow Nest"
 	var/obj/HollowNest/closest
 	var/best = 9999
-	for(var/obj/HollowNest/N in range(6, usr))
-		var/d = get_dist(usr, N)
-		if(d < best)
-			best = d
-			closest = N
+	for(var/turf/X in range(6, usr))
+		for(var/obj/HollowNest/N in X)
+			var/d = get_dist(usr, N)
+			if(d < best)
+				best = d
+				closest = N
 	if(!closest)
 		usr << "<font color=red>No Hollow Nest within six tiles.</font>"
 		return

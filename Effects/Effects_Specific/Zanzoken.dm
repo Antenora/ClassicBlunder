@@ -20,9 +20,9 @@ mob
 			if(ActiveZanzo==4)
 				VanishImage(usr)
 				ActiveZanzo=3.9
-			..() //Usual Move() procedure goes through
+			. = ..() //Usual Move() procedure goes through
 			var/zss = step_size
-			step_size = 32
+			step_size = world.icon_size
 			while(ActiveZanzo>0)
 				ActiveZanzo=round(ActiveZanzo)
 				ActiveZanzo--
@@ -32,12 +32,13 @@ mob
 			ZanzoBlink(src, zanzo_from, 1)
 
 		else
-			..()
+			. = ..()
 //		if(usr.Shadow)
 //			Shadow_Chase(usr)//Makes the Shadow follow
 
 proc
 	VanishImage(mob/m, var/forceloc=0)
+		if(!m) return
 		var/obj/Vanish/I = new
 		I.appearance_flags=32
 		if(m.VanishPersonal)
@@ -770,13 +771,13 @@ proc
 						var/turf/PGT = locate(cmx + cdx * h + jx, cmy + cdy * h + jy, SA.z)
 						if(PGA) AfterImageA(A, PGA)
 						if(PGT) AfterImageA(Target, PGT)
-						KenShockwave(A, icon='KenShockwave.dmi', Size = 0.35 + 0.28 * i, PixelX = (cmx + jx - SA.x) * 32, PixelY = (cmy + jy - SA.y) * 32, Blend = 2, Time = 4)
+						KenShockwave(A, icon='KenShockwave.dmi', Size = 0.35 + 0.28 * i, PixelX = (cmx + jx - SA.x) * world.icon_size, PixelY = (cmy + jy - SA.y) * world.icon_size, Blend = 2, Time = 4)
 						sleep(beat[i])
 					if(A && Target)
 						var/turf/MT = locate(cmx, cmy, SA.z)
 						if(MT)
 							FxHeavyImpact(MT, priority = 1)
-						KenShockwave(A, Size = 1.2, PixelX = (cmx - SA.x) * 32, PixelY = (cmy - SA.y) * 32, Time = 5)
+						KenShockwave(A, Size = 1.2, PixelX = (cmx - SA.x) * world.icon_size, PixelY = (cmy - SA.y) * world.icon_size, Time = 5)
 						HitStop(A, Target, 14)
 						sleep(2)
 				if(Target && Target.AfterImageStrike)
@@ -838,6 +839,7 @@ proc
 				animate(A.filters["trail"], x=changeX/4, y=changeY/4, time=2, flags=ANIMATION_RELATIVE | ANIMATION_PARALLEL)
 			animate(A,pixel_x=changeX, pixel_y=changeY, time=2, flags=ANIMATION_RELATIVE)
 			sleep(2)
+			if(!A) return
 			animate(A,pixel_x=-changeX, pixel_y=-changeY, time=1, flags=ANIMATION_RELATIVE | ANIMATION_PARALLEL)
 			if(A.filters["trail"])
 				animate(A.filters["trail"], x=0, y=0, time=1)
@@ -851,6 +853,7 @@ proc
 				AfterImagePrediction(A)
 			animate(A,pixel_x=changeX, pixel_y=changeY, time=3, flags=ANIMATION_RELATIVE | ANIMATION_PARALLEL)
 			sleep(3)
+			if(!A) return
 			animate(A,pixel_x=-changeX, pixel_y=-changeY, time=2, flags=ANIMATION_RELATIVE | ANIMATION_PARALLEL)
 			A.Dodging=0
 	UltraPrediction2(mob/A,mob/Target)
@@ -865,9 +868,11 @@ proc
 				sleep(2)
 				AfterImagePrediction(A,changeX/2,changeY/2)
 			sleep(2)
+			if(!A) return
 			animate(A,pixel_x=changeX, pixel_y=changeY, time=0, flags=ANIMATION_RELATIVE | ANIMATION_PARALLEL)
 			animate(A,pixel_x=-changeX, pixel_y=-changeY, time=3, flags=ANIMATION_RELATIVE | ANIMATION_PARALLEL)
 			sleep(3)
+			if(!A) return
 			A.dir=get_dir(A,Target)
 			A.Melee1(1, 5, accmulti=1.15)
 			A.Dodging=0

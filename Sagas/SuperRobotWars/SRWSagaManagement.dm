@@ -144,7 +144,7 @@ datum/saga_skill_tree_node/SuperRobotWars
 	Valor
 		id = "valor"
 		title = "Spirit Command: Valor"
-		description = "Activate to multiply damage deal by two for two seconds."
+		description = "Activate to multiply damage dealt by two for two seconds."
 
 		skill_paths = list(/obj/Skills/Buffs/SpiritCommands/Instant/Valor)
 
@@ -157,7 +157,7 @@ datum/saga_skill_tree_node/SuperRobotWars
 	Soul
 		id = "soul"
 		title = "Spirit Command: Soul"
-		description = "Activate to multiply damage deal by x2.2 for two seconds. Overrides Valor."
+		description = "Activate to multiply damage dealt by x2.2 for two seconds. Overrides Valor."
 
 		skill_paths = list(/obj/Skills/Buffs/SpiritCommands/Instant/Soul,)
 

@@ -18,16 +18,16 @@ obj/Skills/Projectile/_Projectile
 		return fa_dirs
 
 	proc/AngleWorldX()
-		return 1 + (x - 1) * 32 + step_x + 16
+		return 1 + (x - 1) * world.icon_size + step_x + 16
 
 	proc/AngleWorldY()
-		return 1 + (y - 1) * 32 + step_y + 16
+		return 1 + (y - 1) * world.icon_size + step_y + 16
 
 	proc/AngleToward(atom/movable/a)
 		if(!a)
 			return FlightAngle
-		var/dx = (1 + (a.x - 1) * 32 + a.step_x + 16) - AngleWorldX()
-		var/dy = (1 + (a.y - 1) * 32 + a.step_y + 16) - AngleWorldY()
+		var/dx = (1 + (a.x - 1) * world.icon_size + a.step_x + 16) - AngleWorldX()
+		var/dy = (1 + (a.y - 1) * world.icon_size + a.step_y + 16) - AngleWorldY()
 		if(!dx && !dy)
 			return FlightAngle
 		var/ang = arctan(dx, dy)
@@ -81,8 +81,8 @@ obj/Skills/Projectile/_Projectile
 		AngleSyncDir()
 		if(!Owner || !loc || Owner.z != z)
 			return
-		var/ox = 1 + (Owner.x - 1) * 32 + Owner.step_x + 16
-		var/oy = 1 + (Owner.y - 1) * 32 + Owner.step_y + 16
+		var/ox = 1 + (Owner.x - 1) * world.icon_size + Owner.step_x + 16
+		var/oy = 1 + (Owner.y - 1) * world.icon_size + Owner.step_y + 16
 		var/px = AngleWorldX()
 		var/py = AngleWorldY()
 		var/r = sqrt((px - ox) * (px - ox) + (py - oy) * (py - oy))
@@ -124,7 +124,7 @@ obj/Skills/Projectile/_Projectile
 			Move(loc, dir, step_x + ix, step_y + iy)
 			if(Killed || Distance < 0 || !loc)
 				return
-		Distance = max(0, DistanceMax + fa_bonus - fa_px / 32)
+		Distance = max(0, DistanceMax + fa_bonus - fa_px / world.icon_size)
 		fa_lastdist = Distance
 
 	proc/AngleSlide(total)

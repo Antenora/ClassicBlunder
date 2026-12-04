@@ -1859,12 +1859,9 @@ mob/Player/AI
 						if(Swim==0)
 							src.RemoveWaterOverlay()
 							spawn()
-								if(Q.Deluged)
-									src.overlays+=image('WaterOverlay.dmi',"Deluged")
-								else if(Q.type==/turf/Waters/Water7/LavaTile)
-									src.overlays+=image('LavaTileOverlay.dmi')
-								else
-									src.overlays+=image('WaterOverlay.dmi',"[Q.icon_state]")
+								src.WaterlineShow(Q)
+						else
+							src.WaterlineKeep(Q)
 						Swim=1
 						if(!src.KO)
 							var/amounttaken=1
@@ -1874,7 +1871,7 @@ mob/Player/AI
 								amounttaken=0
 							if(eqip!=0)
 								amounttaken=0
-							if(Q.Deluged==1)
+							if(Q.Deluged==1 && !Q.Shallow)
 								amounttaken=4
 							src.Oxygen-=amounttaken
 							if(src.Oxygen<0)
@@ -1883,6 +1880,9 @@ mob/Player/AI
 								src.LoseEnergy(5)
 								if(src.TotalFatigue>=95)
 									src.Unconscious(null,"fatigue due to swimming! They will drown if not rescued!")
+					else if(Swim==1)
+						src.RemoveWaterOverlay()
+						Swim=0
 				else
 					if(Swim==1)
 						src.RemoveWaterOverlay()

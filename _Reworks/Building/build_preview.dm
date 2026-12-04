@@ -4,6 +4,13 @@
 			var/image/I = image(brush.iconF, T, brush.icon_state)
 			if(ispath(brush.Creates, /obj))
 				I.dir = BuildPlacedDir(brush, dirv)
+				if(brush.isCustom)
+					I.pixel_x = brush.cPixelX
+					I.pixel_y = brush.cPixelY
+				else
+					var/atom/A = brush.Creates
+					I.pixel_x = initial(A.pixel_x)
+					I.pixel_y = initial(A.pixel_y)
 			I.plane = BUILD_PREVIEW_PLANE
 			I.layer = BUILD_PREVIEW_LAYER
 			I.alpha = 150

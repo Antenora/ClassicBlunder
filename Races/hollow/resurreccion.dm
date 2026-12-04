@@ -146,3 +146,7 @@ obj/Skills/Buffs/SpecialBuffs
 	src.HollowSealReleases()
 	src.HollowResId = null
 	src.HollowSyncSkills()
+
+/mob/Players/Login()
+	. = ..()
+	src.HollowResurreccionLoginGuard()

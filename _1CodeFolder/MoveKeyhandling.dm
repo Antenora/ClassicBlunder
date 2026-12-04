@@ -335,14 +335,14 @@ mob
 						if(src.dir_locked)
 							locked_dir=src.dir
 						if(src.Allow_Move(step_d))
-							step(src,step_d)
+							. = step(src,step_d)
 							if(locked_dir)
 								src.dir=locked_dir
 						else
 							return 0
 
 
-						return 1
+						return .
 					else
 						if(prob(src.Confused) || passive_handler.Get("Manic") ? prob(passive_handler.Get("Manic") * 5) : 0)
 							dir_x = pick(DIRSX)
@@ -356,11 +356,11 @@ mob
 						if(src.dir_locked)
 							locked_dir=src.dir
 						if(src.Allow_Move(step_d))
-							step(src,step_d)
+							. = step(src,step_d)
 							if(locked_dir)
 								src.dir=locked_dir
 
-						return 1
+						return .
 				else
 					if(dir_y)
 						if(prob(src.Confused) || passive_handler.Get("Manic") ? prob(passive_handler.Get("Manic") * 5) : 0)
@@ -375,12 +375,12 @@ mob
 						if(src.dir_locked)
 							locked_dir=src.dir
 						if(src.Allow_Move(step_d))
-							step(src,step_d)
+							. = step(src,step_d)
 							if(locked_dir)
 								src.dir=locked_dir
 						else
 							return 0
-						return 1
+						return .
 					else return 0
 
 			//	key press order decides which dirs win

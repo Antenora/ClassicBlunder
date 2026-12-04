@@ -117,6 +117,11 @@ obj
 						Projectile="/obj/Skills/Projectile/CorruptKinshasaProjectile"
 					else
 						Projectile=null
+				Use(mob/user, noGCD = FALSE)
+					adjust(user)
+					var/can_fire = !(Using || cooldown_remaining)
+					. = ..()
+					applyDemonInnovationEffect(user, can_fire)
 				verb/Kinshasa()
 					set category="Skills"
 					set name="Kinshasa"//Verb name.

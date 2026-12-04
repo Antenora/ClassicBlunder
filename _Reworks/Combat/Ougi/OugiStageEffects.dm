@@ -41,8 +41,12 @@
 	var/mob/M = (at == "attacker" || at == "target") ? Who(at) : null
 	if(M && T == M.loc)
 		var/list/p = OugiSceneMobPoint(M)
-		px += p[1] - ((T.x - 1) * world.icon_size + world.icon_size / 2)
-		py += p[2] - ((T.y - 1) * world.icon_size + world.icon_size / 2)
+		px += p[1] - ((T.x - 1) * world.icon_size + 16)
+		py += p[2] - ((T.y - 1) * world.icon_size + 16)
+	else if(room)
+		var/list/mk = room.MarkPx(T)
+		px += mk[1] - ((T.x - 1) * world.icon_size + 16)
+		py += mk[2] - ((T.y - 1) * world.icon_size + 16)
 	EnergyFXBurst(T, max(2, ArgNum(a, "radius", 2)), row, null, px, py)
 
 var/list/ougi_beam_templates = list()

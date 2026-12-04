@@ -21,7 +21,6 @@ var/list/MECHFX_MATS = list()
 var/list/MECHFX_POOL = list()
 var/list/MECHFX_DUE
 var/list/MECHFX_MASKS = list()
-var/list/MECHFX_MASK_ORDER = list()
 var/mechfx_live = 0
 var/mechfx_pending = 0
 var/mechfx_loop = 0
@@ -191,7 +190,28 @@ proc/MechFXEnsureMasters(client/C)
 	if(!C.mechfx_screen)
 		C.mechfx_screen = list(new /obj/mechfx_lit_master, new /obj/mechfx_occ_master, new /obj/mechfx_ghost_master, new /obj/mechfx_lit_relay, new /obj/mechfx_ghost_relay)
 	for(var/obj/O in C.mechfx_screen)
-		if(!(O in C.screen)) C.screen += O
+		if(mechfx_awake || istype(O, /obj/mechfx_occ_master))
+			if(!(O in C.screen)) C.screen += O
+
+var/mechfx_awake = 0
+var/mechfx_wake_until = 0
+
+proc/MechFXWake()
+	mechfx_wake_until = world.time + 300
+	if(mechfx_awake) return
+	mechfx_awake = 1
+	for(var/client/C)
+		MechFXEnsureMasters(C)
+	spawn(0) MechFXSleepLoop()
+
+proc/MechFXSleepLoop()
+	while(mechfx_awake)
+		sleep(50)
+		if(mechfx_live > 0 || world.time < mechfx_wake_until) continue
+		mechfx_awake = 0
+		for(var/client/C)
+			for(var/obj/O in C.mechfx_screen)
+				if(!istype(O, /obj/mechfx_occ_master)) C.screen -= O
 
 proc/MechFXNow()
 	return round(world.time / world.tick_lag, 1)
@@ -255,6 +275,7 @@ proc/MechFXGet(path)
 			O = null
 	if(!O) O = new path
 	mechfx_live++
+	MechFXWake()
 	return O
 
 proc/MechFXFree(obj/mechfx/O)
@@ -319,8 +340,8 @@ proc/MechFXPlace(obj/mechfx/O, cx, cy, z, w, h, matrix/M)
 	if(fy >= 1)
 		iy++
 		fy = 0
-	var/tx = floor(ix / 32) + 1
-	var/ty = floor(iy / 32) + 1
+	var/tx = floor(ix / world.icon_size) + 1
+	var/ty = floor(iy / world.icon_size) + 1
 	if(tx < 1 || ty < 1 || tx > world.maxx || ty > world.maxy) return 0
 	var/turf/T = locate(tx, ty, z)
 	if(!T) return 0
@@ -329,8 +350,8 @@ proc/MechFXPlace(obj/mechfx/O, cx, cy, z, w, h, matrix/M)
 		M.Translate(fx, fy)
 	O.transform = M
 	O.loc = T
-	O.step_x = ix - (tx - 1) * 32
-	O.step_y = iy - (ty - 1) * 32
+	O.step_x = ix - (tx - 1) * world.icon_size
+	O.step_y = iy - (ty - 1) * world.icon_size
 	return 1
 
 proc/MechFXDriftSteps(obj/mechfx/O, vx, vy, decel, frames, st)
@@ -408,11 +429,6 @@ proc/MechFXMask(size, travel, i)
 	else if(size == 160) f = MECHFX_GHOSTMASK160_ICON
 	I = icon(f, "[travel]_[i]")
 	MECHFX_MASKS[key] = I
-	MECHFX_MASK_ORDER += key
-	if(MECHFX_MASK_ORDER.len > 24)
-		var/old = MECHFX_MASK_ORDER[1]
-		MECHFX_MASK_ORDER.Cut(1, 2)
-		MECHFX_MASKS -= old
 	return I
 
 proc/MechFXGhostAnim(obj/mechfx/O, pmin, span, list/u, peak, pw)
@@ -563,8 +579,8 @@ mob/proc/MechFXFlight(burst)
 	if(!P) return
 	var/datum/mechfx_state/S = MechFXState()
 	var/now = MechFXNow()
-	var/X = (x - 1) * 32 + step_x
-	var/Y = (y - 1) * 32 + step_y
+	var/X = (x - 1) * world.icon_size + step_x
+	var/Y = (y - 1) * world.icon_size + step_y
 	var/d = MechFXDir4(dir)
 	var/vx = mech_vx
 	var/vy = mech_vy

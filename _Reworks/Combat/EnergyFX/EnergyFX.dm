@@ -235,7 +235,33 @@ proc/EnergyFXEnsureMasters(client/C)
 	if(!C.energyfx_screen)
 		C.energyfx_screen = list(new /obj/energyfx_master/paint, new /obj/energyfx_master/light, new /obj/energyfx_master/occ, new /obj/energyfx_master/locc, new /obj/energyfx_master/hide, new /obj/energyfx_master/rimw, new /obj/energyfx_master/rima, new /obj/energyfx_relay/paint, new /obj/energyfx_relay/light, new /obj/energyfx_relay/rimw, new /obj/energyfx_relay/rima, new /obj/energyfx_master/sharp, new /obj/energyfx_master/gpaint, new /obj/energyfx_master/grlight, new /obj/energyfx_master/fpaint, new /obj/energyfx_master/fsharp, new /obj/energyfx_master/flight, new /obj/energyfx_master/flight2, new /obj/energyfx_relay/sharp, new /obj/energyfx_relay/gpaint, new /obj/energyfx_relay/grlight, new /obj/energyfx_relay/fpaint, new /obj/energyfx_relay/fsharp, new /obj/energyfx_relay/flight, new /obj/energyfx_relay/flight2)
 	for(var/obj/O in C.energyfx_screen)
-		if(!(O in C.screen)) C.screen += O
+		if(energyfx_awake || EnergyFXAlwaysOn(O))
+			if(!(O in C.screen)) C.screen += O
+
+proc/EnergyFXAlwaysOn(obj/O)
+	return istype(O, /obj/energyfx_master/occ) || istype(O, /obj/energyfx_master/locc) || istype(O, /obj/energyfx_master/hide) || istype(O, /obj/energyfx_master/rimw) || istype(O, /obj/energyfx_master/rima) || istype(O, /obj/energyfx_relay/rimw) || istype(O, /obj/energyfx_relay/rima)
+
+var/energyfx_awake = 0
+var/energyfx_wake_until = 0
+
+proc/EnergyFXWake()
+	energyfx_wake_until = world.time + 300
+	if(energyfx_awake) return
+	energyfx_awake = 1
+	for(var/client/C)
+		EnergyFXEnsureMasters(C)
+		EnergyFXOrbMasters(C)
+	spawn(0) EnergyFXSleepLoop()
+
+proc/EnergyFXSleepLoop()
+	while(energyfx_awake)
+		sleep(50)
+		if(energyfx_live > 0 || world.time < energyfx_wake_until) continue
+		energyfx_awake = 0
+		for(var/client/C)
+			for(var/obj/O in C.energyfx_screen)
+				if(!EnergyFXAlwaysOn(O)) C.screen -= O
+			if(C.energyfx_orb_screen) C.screen -= C.energyfx_orb_screen
 
 proc/EnergyFXNow()
 	return round(world.time / world.tick_lag, 1)
@@ -279,6 +305,7 @@ proc/EnergyFXGet(path, who)
 			O = null
 	if(!O) O = new path
 	energyfx_live++
+	EnergyFXWake()
 	return O
 
 proc/EnergyFXFree(obj/energyfx/O)

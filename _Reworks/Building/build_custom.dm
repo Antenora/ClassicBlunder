@@ -4,6 +4,41 @@ var/global/list/customDefs
 var/global/list/customDefsByName
 var/global/customDefsDirty = 0
 obj/Turfs/CustomObj1/var/custom_def = ""
+var/global/list/buildMaterialNames = list("Grass", "Dirt", "Sand", "Water", "Stone", "Wood", "Ice")
+var/global/list/buildMaterialByType = list()
+
+/proc/BuildMaterialFor(turf/T)
+	if(!T)
+		return null
+	if(istype(T, /turf/Waters))
+		return "Water"
+	if(istype(T, /turf/CustomTurf))
+		return BuildCustomMaterialForTurf(T)
+	var/st = T.SecondaryTurfType
+	if(st && (st in buildMaterialNames))
+		return st
+	var/pt = "[T.type]"
+	var/memo = buildMaterialByType[pt]
+	if(memo)
+		return (memo == "none") ? null : memo
+	for(var/nm2 in buildMaterialNames)
+		if(findtext(pt, "/[nm2]"))
+			buildMaterialByType[pt] = nm2
+			return nm2
+	buildMaterialByType[pt] = "none"
+	return null
+
+/proc/BuildMaterialForType(p)
+	if(!p)
+		return null
+	if(ispath(p, /turf/Waters))
+		return "Water"
+	var/pt = "[p]"
+	for(var/nm2 in buildMaterialNames)
+		if(findtext(pt, "/[nm2]"))
+			return nm2
+	return null
+
 
 /datum/build_custom_def
 	var
@@ -21,7 +56,6 @@ obj/Turfs/CustomObj1/var/custom_def = ""
 		hash = ""
 		creator = ""
 		material = ""
-		cliff = 0
 		stairs = 0
 		profile = ""
 		fixture = ""
@@ -60,13 +94,11 @@ obj/Turfs/CustomObj1/var/custom_def = ""
 		if(f.len >= 14 && (f[14] in buildMaterialNames))
 			D.material = f[14]
 		if(f.len >= 15)
-			D.cliff = text2num(f[15]) || 0
-		if(f.len >= 16)
-			D.stairs = text2num(f[16]) || 0
-		if(f.len >= 17 && (f[17] in SurfaceProfiles()))
-			D.profile = f[17]
-		if(f.len >= 18)
-			D.fixture = BuildCustomFixtureValid(f[18])
+			D.stairs = text2num(f[15]) || 0
+		if(f.len >= 16 && (f[16] in SurfaceProfiles()))
+			D.profile = f[16]
+		if(f.len >= 17)
+			D.fixture = BuildCustomFixtureValid(f[17])
 		if(!fexists(D.fname))
 			continue
 		customDefs += D
@@ -75,7 +107,7 @@ obj/Turfs/CustomObj1/var/custom_def = ""
 /proc/BuildCustomSave()
 	var/list/lines = list()
 	for(var/datum/build_custom_def/D in customDefs)
-		lines += jointext(list(D.kind, BuildDmmEscape(D.name), BuildDmmEscape(D.fname), BuildDmmEscape(D.icon_state), "[D.density]", "[D.opacity]", "[D.roof]", "[D.layerv]", "[D.pixelX]", "[D.pixelY]", "[D.edge]", D.hash, BuildDmmEscape(D.creator), D.material, "[D.cliff]", "[D.stairs]", D.profile, D.fixture), "\t")
+		lines += jointext(list(D.kind, BuildDmmEscape(D.name), BuildDmmEscape(D.fname), BuildDmmEscape(D.icon_state), "[D.density]", "[D.opacity]", "[D.roof]", "[D.layerv]", "[D.pixelX]", "[D.pixelY]", "[D.edge]", D.hash, BuildDmmEscape(D.creator), D.material, "[D.stairs]", D.profile, D.fixture), "\t")
 	if(fexists(CUSTOM_MANIFEST))
 		fdel(CUSTOM_MANIFEST)
 	text2file(jointext(lines, "\n"), CUSTOM_MANIFEST)
@@ -417,7 +449,7 @@ var/global/list/customDefIconCache = list()
 		O.layer = D.layerv
 	GfxRefreshStructureMetadata(O)
 
-/proc/BuildCustomRetroApply(datum/build_custom_def/D, dDens, dOpac, dRoof, reEdge, reElev = 0, reProf = 0, mob/who = null, dLayer = 0)
+/proc/BuildCustomRetroApply(datum/build_custom_def/D, dDens, dOpac, dRoof, reEdge, reProf = 0, mob/who = null, dLayer = 0)
 	set waitfor = FALSE
 	set background = TRUE
 	var/list/hit = list()
@@ -443,6 +475,7 @@ var/global/list/customDefIconCache = list()
 			if(reProf || dLayer)
 				BuildCustomObjApplyDef(O, D)
 			hit += O
+		CbPathForgetSpots(hit)
 		if(reProf && hit.len && glob && glob.LIGHTING)
 			LightingApplyAll()
 		Log("Mapper", "Custom def \"[D.name]\" retro-applied to [hit.len] placed objects out of [scanned] custom objects checked (dense [dDens ? "yes" : "no"], opaque [dOpac ? "yes" : "no"], layer [dLayer ? "yes" : "no"], profile [reProf ? "yes" : "no"]).", 1)
@@ -466,10 +499,12 @@ var/global/list/customDefIconCache = list()
 			T.surface_profile = length(D.profile) ? D.profile : null
 			SurfaceApply(T)
 		hit += T
+	CbPathForgetSpots(hit)
 	if(reEdge && hit.len)
-		BuildEdgeSmoothAround(hit, 1)
-	if(reElev && hit.len)
-		ElevVisualRefresh(hit)
+		Map48RefreshAround(hit)
+	if((dDens || dOpac || reProf) && hit.len)
+		for(var/turf/HT in hit)
+			GfxAOInvalidateNear(HT)
 	if(reProf && hit.len && glob && glob.LIGHTING)
 		LightingApplyAll()
 	Log("Mapper", "Custom def \"[D.name]\" retro-applied to [hit.len] placed tiles (dense [dDens ? "yes" : "no"], opaque [dOpac ? "yes" : "no"], roof [dRoof ? "yes" : "no"], re-edge [reEdge ? "yes" : "no"], profile [reProf ? "yes" : "no"]).", 1)
@@ -503,7 +538,7 @@ mob/Mapper/verb/Custom_Registry()
 	usr << "CUSTOM REGISTRY - [customDefs.len] entries. Edit_Custom_Def changes one and re-applies the change to every placed copy (creator or Admin)."
 	for(var/datum/build_custom_def/D in customDefs)
 		var/placed = (D.kind == "obj") ? (ocount[D] || 0) : (tcount[D] || 0)
-		var/flags = "[D.density ? "D" : ""][D.opacity ? "O" : ""][D.roof ? "R" : ""][D.cliff ? "C" : ""]"
+		var/flags = "[D.density ? "D" : ""][D.opacity ? "O" : ""][D.roof ? "R" : ""]"
 		usr << "  [D.name] | [D.kind] by [D.creator] | placed [placed] | fixture [BuildCustomFixtureLabel(D)][D.kind == "obj" ? " | layer [D.layerv ? D.layerv : "default"]" : ""] | profile [length(D.profile) ? D.profile : "auto"] | material [length(D.material) ? D.material : "auto"] | flags [length(flags) ? flags : "-"] | [D.fname] state \"[D.icon_state]\""
 	if(looseO.len || looseT.len)
 		usr << "NOT LINKED to any custom: [looseO.len] placed object[looseO.len == 1 ? "" : "s"] and [looseT.len] placed tile[looseT.len == 1 ? "" : "s"]. Stand next to one and use Custom_Adopt to link every copy of that art."
@@ -530,7 +565,6 @@ mob/Mapper/verb/Custom_Registry()
 			menu += "Layer: [D.layerv ? D.layerv : "DEFAULT (3, under players)"]"
 		if(D.kind == "turf")
 			menu += "Roof: [D.roof ? "ON" : "OFF"]"
-			menu += "Cliff: [D.cliff ? "ON" : "OFF"]"
 		menu += "Fixture: [BuildCustomFixtureLabel(D)]"
 		menu += "Profile: [length(D.profile) ? D.profile : "AUTO (by type)"]"
 		menu += "Done"
@@ -540,7 +574,7 @@ mob/Mapper/verb/Custom_Registry()
 		if(findtext(choice, "Material"))
 			var/list/mats = buildMaterialNames.Copy()
 			mats += "AUTO (its own material)"
-			var/mpick = Ask(M, "Which family should \"[D.name]\" edge-blend as? Water gets cliffs and banks.", title, null, "pick", mats, 1)
+			var/mpick = Ask(M, "Which material is \"[D.name]\"?", title, null, "pick", mats, 1)
 			if(!mpick)
 				continue
 			D.material = (mpick in buildMaterialNames) ? mpick : ""
@@ -561,10 +595,8 @@ mob/Mapper/verb/Custom_Registry()
 			D.layerv = round(cl, 0.001)
 		else if(findtext(choice, "Roof"))
 			D.roof = !D.roof
-		else if(findtext(choice, "Cliff"))
-			D.cliff = !D.cliff
 		else if(findtext(choice, "Fixture"))
-			var/list/fx = list("None" = "", "Stairs - climbs raised terrain, shows over cliff faces" = "stairs", "Ladder - walk over walls and cliffs" = "ladder", "Bridge - walk over water" = "bridge")
+			var/list/fx = list("None" = "", "Stairs - walk up through cliffs and walls" = "stairs", "Ladder - walk over walls and cliffs" = "ladder", "Bridge - walk over water" = "bridge")
 			var/fpick = Ask(M, "What does \"[D.name]\" let players do?", title, null, "pick", fx, 1)
 			if(!fpick)
 				continue
@@ -598,7 +630,6 @@ mob/Mapper/verb/Edit_Custom_Def()
 	var/o0 = D.opacity
 	var/r0 = D.roof
 	var/m0 = D.material
-	var/k0 = D.cliff
 	var/s0 = D.stairs
 	var/x0 = D.fixture
 	var/p0 = D.profile
@@ -608,11 +639,10 @@ mob/Mapper/verb/Edit_Custom_Def()
 	var/dOpac = (D.opacity != o0)
 	var/dRoof = (D.roof != r0)
 	var/matChanged = (D.material != m0)
-	var/cliffChanged = (D.cliff != k0)
 	var/stairsChanged = (D.stairs != s0 || D.fixture != x0)
 	var/profChanged = (D.profile != p0)
 	var/layerChanged = (D.layerv != l0)
-	if(!dDens && !dOpac && !dRoof && !matChanged && !cliffChanged && !stairsChanged && !profChanged && !layerChanged)
+	if(!dDens && !dOpac && !dRoof && !matChanged && !stairsChanged && !profChanged && !layerChanged)
 		return
 	BuildCustomSave()
 	if(buildPalette)
@@ -624,9 +654,9 @@ mob/Mapper/verb/Edit_Custom_Def()
 				E.cLayer = D.layerv
 				break
 	usr << "Saved \"[D.name]\" - new placements use the new settings; placed copies are updating in the background."
-	Log("Mapper", "[usr] ([usr.ckey]) edited custom def \"[D.name]\" (material [length(D.material) ? D.material : "auto"], D[D.density] O[D.opacity] R[D.roof] C[D.cliff] fixture [BuildCustomFixtureLabel(D)], layer [D.layerv ? D.layerv : "default"], profile [length(D.profile) ? D.profile : "auto"]).", 1)
+	Log("Mapper", "[usr] ([usr.ckey]) edited custom def \"[D.name]\" (material [length(D.material) ? D.material : "auto"], D[D.density] O[D.opacity] R[D.roof] fixture [BuildCustomFixtureLabel(D)], layer [D.layerv ? D.layerv : "default"], profile [length(D.profile) ? D.profile : "auto"]).", 1)
 	customDefIconCache = list()
-	BuildCustomRetroApply(D, dDens, dOpac, dRoof, matChanged || cliffChanged, cliffChanged || stairsChanged, profChanged, usr, layerChanged)
+	BuildCustomRetroApply(D, dDens, dOpac, dRoof, matChanged, profChanged, usr, layerChanged)
 
 mob/Mapper/verb/Custom_Adopt()
 	set category = "Mapper"
@@ -752,8 +782,8 @@ mob/Mapper/verb/Custom_Adopt()
 			T2.surface_profile = length(D.profile) ? D.profile : null
 			hit += T2
 		if(hit.len)
-			BuildEdgeSmoothAround(hit, 1)
-			ElevVisualRefresh(hit)
+			CbPathForgetSpots(hit)
+			Map48RefreshAround(hit)
 		M << "Linked [hit.len] placed tile[hit.len == 1 ? "" : "s"] to \"[D.name]\" and applied its settings (fixture [BuildCustomFixtureLabel(D)], material [length(D.material) ? D.material : "auto"])."
 		Log("Mapper", "[M] ([M.ckey]) adopted [hit.len] placed tiles into custom def \"[D.name]\".", 1)
 

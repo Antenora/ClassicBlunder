@@ -221,7 +221,7 @@
 
 /obj/Items/Tech/Force_Field_Remote
 	name = "Force Field Remote"
-	desc = "Switches a Force Field Emitter on or off from anywhere on the same map. Drag it onto your emitter to link it, then click it in your inventory."
+	desc = "Switches a Force Field Emitter on or off from anywhere on the same map. Drag it onto your emitter once to link the two."
 	icon = 'Icons/Technology/Tech.dmi'
 	icon_state = "FFRemote"
 	TechType = "Engineering"

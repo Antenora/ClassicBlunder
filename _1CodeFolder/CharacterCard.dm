@@ -137,7 +137,7 @@ mob/proc/PortraitRefresh()
 		for(var/mob/mm in party.members)
 			if(mm.client) mm.client.RefreshPartyPortrait(src)
 	for(var/client/c)
-		if(c.tcard_last == src) c.BuildTargetComposite(src)
+		if(c.gameui_hud && c.gameui_hud.tgt == src) c.GameUIHudSync()
 
 mob/proc/PortraitPictureChanged()
 	portrait_states = null
@@ -353,110 +353,7 @@ client
 client/proc/InitCharacterCard()
 	ResetCharacterCard()
 	if(!mob) return
-	card = new
-	screen += card
-	cardtext = new
-	cardtext.layer = MCARD_LAYER + 0.5
-	cardtext.maptext_width = 162
-	cardtext.maptext_height = 40
-	cardtext.maptext_x = 80
-	cardtext.maptext_y = 60
-	screen += cardtext
-	cardstatus = new
-	cardstatus.layer = MCARD_LAYER + 0.5
-	cardstatus.maptext_width = 162
-	cardstatus.maptext_height = 40
-	cardstatus.maptext_x = 80
-	cardstatus.maptext_y = 48
-	screen += cardstatus
-	InitIntentChips()
-	InitGuardBar()
-	UpdateCharacterCard()
-	UpdateCardText()
-	PositionCharacterCard()
-	UpdateDebuffs()
-	UpdateTimedBuffs()
-	InitTargetCard()
 	InitPartyHUD()
-
-client/proc/InitTargetCard()
-	tcard = new
-	tcard.alpha = 0
-	screen += tcard
-	tcardtext = new
-	tcardtext.layer = MCARD_LAYER + 0.5
-	tcardtext.maptext_width = 162
-	tcardtext.maptext_height = 40
-	tcardtext.maptext_x = 22
-	tcardtext.maptext_y = 60
-	tcardtext.alpha = 0
-	screen += tcardtext
-	tcardstatus = new
-	tcardstatus.layer = MCARD_LAYER + 0.5
-	tcardstatus.maptext_width = 162
-	tcardstatus.maptext_height = 40
-	tcardstatus.maptext_x = 22
-	tcardstatus.maptext_y = 48
-	tcardstatus.alpha = 0
-	screen += tcardstatus
-	tbar_hp_track = new
-	tbar_hp_track.icon = 'HUD/tbar_track.png'
-	tbar_hp_track.layer = MCARD_LAYER + 0.55
-	tbar_hp_track.alpha = 0
-	screen += tbar_hp_track
-	tbar_hp_fill = new
-	tbar_hp_fill.icon = 'HUD/tbar_fill_hp.png'
-	tbar_hp_fill.layer = MCARD_LAYER + 0.56
-	tbar_hp_fill.filters = filter(type="alpha", icon='HUD/tbar_mask.png', x=-TBAR_FILL_W) // start empty
-	tbar_hp_fill.alpha = 0
-	screen += tbar_hp_fill
-	tbar_hp_text = new
-	tbar_hp_text.layer = MCARD_LAYER + 0.6
-	tbar_hp_text.maptext_width = TBAR_OUTER_W
-	tbar_hp_text.maptext_height = 16
-	tbar_hp_text.maptext_x = 0
-	tbar_hp_text.maptext_y = -3
-	tbar_hp_text.alpha = 0
-	screen += tbar_hp_text
-	tbar_en_track = new
-	tbar_en_track.icon = 'HUD/tbar_track.png'
-	tbar_en_track.layer = MCARD_LAYER + 0.55
-	tbar_en_track.alpha = 0
-	screen += tbar_en_track
-	tbar_en_fill = new
-	tbar_en_fill.icon = 'HUD/tbar_fill_en.png'
-	tbar_en_fill.layer = MCARD_LAYER + 0.56
-	tbar_en_fill.filters = filter(type="alpha", icon='HUD/tbar_mask.png', x=-TBAR_FILL_W)
-	tbar_en_fill.alpha = 0
-	screen += tbar_en_fill
-	tbar_en_text = new
-	tbar_en_text.layer = MCARD_LAYER + 0.6
-	tbar_en_text.maptext_width = TBAR_OUTER_W
-	tbar_en_text.maptext_height = 16
-	tbar_en_text.maptext_x = 0
-	tbar_en_text.maptext_y = -3
-	tbar_en_text.alpha = 0
-	screen += tbar_en_text
-	tbar_gd_track = new
-	tbar_gd_track.icon = 'HUD/tbar_track.png'
-	tbar_gd_track.layer = MCARD_LAYER + 0.55
-	tbar_gd_track.alpha = 0
-	screen += tbar_gd_track
-	tbar_gd_fill = new
-	tbar_gd_fill.icon = 'HUD/tbar_fill_en.png'
-	tbar_gd_fill.layer = MCARD_LAYER + 0.56
-	tbar_gd_fill.color = "#e8a33d"	//their guard meter, amber
-	tbar_gd_fill.filters = filter(type="alpha", icon='HUD/tbar_mask.png', x=-TBAR_FILL_W)
-	tbar_gd_fill.alpha = 0
-	screen += tbar_gd_fill
-	tdebuff_icon = new
-	tdebuff_icon.layer = MCARD_LAYER + 0.6
-	tdebuff_icon.alpha = 0
-	screen += tdebuff_icon
-	tdebuff_num = new
-	tdebuff_num.layer = MCARD_LAYER + 0.61
-	tdebuff_num.alpha = 0
-	screen += tdebuff_num
 
 client/proc/ResetTargetCard()
 	for(var/atom/movable/o in list(tcard, tcardtext, tcardstatus, tbar_hp_track, tbar_hp_fill, tbar_hp_text, tbar_en_track, tbar_en_fill, tbar_en_text, tbar_gd_track, tbar_gd_fill, tdebuff_icon, tdebuff_num))
@@ -488,174 +385,13 @@ client/proc/ScannerCardRows(mob/T)
 client/proc/ScannerCardReset()
 	return
 
-client/proc/BuildTargetComposite(mob/T)
-	if(!tcard || !T) return
-	var/icon/composite = icon('HUD/card_base.png')
-	var/icon/p = icon(T.GetPortrait())
-	p.Blend(icon('HUD/portrait_mask.png'), ICON_MULTIPLY)               // clip to the frame opening
-	composite.Blend(p, ICON_OVERLAY, 22, 40)                            // same placement as the left card
-	composite.Blend(icon('HUD/portrait_frame.png'), ICON_OVERLAY, 9, 27)
-	composite.Flip(EAST)
-	tcard.icon = composite
-
-client/proc/PositionTargetCard()
-	if(!tcard) return
-	var/list/v = splittext("[view]", "x")
-	if(v.len < 2) return
-	var/tw = text2num(v[1])
-	var/th = text2num(v[2])
-	if(!tw || !th) return
-	var/row = max(th - (MCARD_TILES_TALL - 1), 1)
-	var/leftpx = tw * 32 - MCARD_MARGIN_X - MCARD_W   // left edge so the right edge sits MARGIN_X from the view right
-	tcard_basetile = (leftpx - leftpx % 32) / 32 + 1
-	tcard_basepix = leftpx % 32
-	tcard_row = row
-	var/sl = "[tcard_basetile]:[tcard_basepix],[row]:-[MCARD_MARGIN_Y]"
-	tcard.screen_loc = sl
-	if(tcardtext) tcardtext.screen_loc = sl
-	if(tcardstatus) tcardstatus.screen_loc = sl
-	PlaceTargetBars()
-
 client/proc/TargetChildLoc(bx, by)
 	return "[tcard_basetile]:[tcard_basepix + bx],[tcard_row]:[by - MCARD_MARGIN_Y]"
 
-client/proc/PlaceTargetBars()
-	if(!tbar_hp_track) return
-	tbar_hp_track.screen_loc = TargetChildLoc(TBAR_X, TBAR_HP_Y)
-	tbar_en_track.screen_loc = TargetChildLoc(TBAR_X, TBAR_EN_Y)
-	tbar_hp_fill.screen_loc  = TargetChildLoc(TBAR_X + TBAR_FILL_INSET, TBAR_HP_Y + TBAR_FILL_INSET)
-	tbar_en_fill.screen_loc  = TargetChildLoc(TBAR_X + TBAR_FILL_INSET, TBAR_EN_Y + TBAR_FILL_INSET)
-	tbar_hp_text.screen_loc  = TargetChildLoc(TBAR_X, TBAR_HP_Y)
-	tbar_en_text.screen_loc  = TargetChildLoc(TBAR_X, TBAR_EN_Y)
-	if(tbar_gd_track)
-		tbar_gd_track.screen_loc = TargetChildLoc(TBAR_X, TBAR_GD_Y)
-		tbar_gd_fill.screen_loc  = TargetChildLoc(TBAR_X + TBAR_FILL_INSET, TBAR_GD_Y + TBAR_FILL_INSET)
-	if(tdebuff_icon) tdebuff_icon.screen_loc = TargetChildLoc(TDBUFF_X, TDBUFF_Y)
-	if(tdebuff_num)  tdebuff_num.screen_loc  = TargetChildLoc(TDBUFF_X, TDBUFF_Y)
-
-client/proc/SetTargetCardAlpha(a)
-	for(var/atom/movable/o in list(tcard, tcardtext, tcardstatus, tbar_hp_track, tbar_hp_fill, tbar_hp_text, tbar_en_track, tbar_en_fill, tbar_en_text, tdebuff_icon, tdebuff_num))
-		if(o) o.alpha = a
-	if(!a)
-		if(tbar_gd_track) tbar_gd_track.alpha = 0
-		if(tbar_gd_fill) tbar_gd_fill.alpha = 0
-
-client/proc/UpdateTargetBars(hp, en, snap, gd = 0)
-	if(!tbar_hp_fill || !tbar_en_fill) return
-	var/iconToUse = 'HUD/tbar_fill_hp.png'
-	var/mob/T = mob.Target
-	var/fakeHP = T.passive_handler.Get("Health Obfuscation")
-	var/valid = (T && T != mob && (isplayer(T) || istype(T, /mob/Player)))
-	if(valid)
-		if(fakeHP) // Used for "Heatlh Obfuscation" passive to make your HP bar seemingly infinite
-			iconToUse = 'HUD/tbar_infinite.gif'
-		else
-			iconToUse = 'HUD/tbar_fill_hp.png'
-	tbar_hp_fill.icon = iconToUse
-	var/hpx = round(TBAR_FILL_W * hp / 100) - TBAR_FILL_W
-	var/enx = round(TBAR_FILL_W * en / 100) - TBAR_FILL_W
-	var/gdx = round(TBAR_FILL_W * gd / 100) - TBAR_FILL_W
-	if(snap)
-		if(fakeHP)
-			tbar_hp_fill.filters = filter(type="alpha", icon='HUD/tbar_mask.png', x=0)
-		else
-			tbar_hp_fill.filters = filter(type="alpha", icon='HUD/tbar_mask.png', x=hpx)
-		tbar_en_fill.filters = filter(type="alpha", icon='HUD/tbar_mask.png', x=enx)
-		if(tbar_gd_fill) tbar_gd_fill.filters = filter(type="alpha", icon='HUD/tbar_mask.png', x=gdx)
-	else
-		var/tt = OrbAnimTime(tcard_hp_last, hp)
-		if(fakeHP)
-			if(tt) animate(tbar_hp_fill.filters[1], x = 0, time = tt, easing = SINE_EASING)
-		else
-			if(tt) animate(tbar_hp_fill.filters[1], x = hpx, time = tt, easing = SINE_EASING)
-		var/te = OrbAnimTime(tcard_en_last, en)
-		if(te) animate(tbar_en_fill.filters[1], x = enx, time = te, easing = SINE_EASING)
-		if(tbar_gd_fill)
-			var/tg = OrbAnimTime(tcard_gd_last, gd)
-			if(tg) animate(tbar_gd_fill.filters[1], x = gdx, time = tg, easing = SINE_EASING)
-	if(valid)
-		if(fakeHP)
-			tbar_hp_text.maptext = "<center><span style=\"[TBAR_FONT]; color:#ffffff\">???%</span></center>"
-		else
-			tbar_hp_text.maptext = "<center><span style=\"[TBAR_FONT]; color:#ffffff\">[hp]%</span></center>"
-	tcard_hp_last = hp
-	tcard_en_last = en
-	tcard_gd_last = gd
-	tbar_en_text.maptext = "<center><span style=\"[TBAR_FONT]; color:#ffffff\">[en]%</span></center>"
-
 client/proc/UpdateTargetCard()
-	if(!tcard || !mob) return
-	var/mob/T = mob.Target
-	var/valid = (T && T != mob && (isplayer(T) || istype(T, /mob/Player)))
-	if(!valid)
-		SetTargetCardAlpha(0)
-		tcard_last = null
-		ScannerCardRows(null)
-		return
-	SetTargetCardAlpha(255)
-	var/newtarget = (T != tcard_last) // composite and bar snap only happen on a target swap
-	if(newtarget)
-		BuildTargetComposite(T)
-		tcard_last = T
-	PositionTargetCard()
-	var/nm = T.name
-	if(length(nm) > 24)
-		nm = copytext(nm, 1, 22) + "..."
-	tcardtext.maptext = "<center><span style=\"[MCARD_FONT]; color:#ffffff\">[nm]</span></center>"
-	var/showinj = !(T.HasFakePeace() || (T.WoundIntent == 0 && !T.SwordWounds() && !T.CursedWounds() && !(mob.IsEvil() && T.HasPurity())))
-	var/showltl = !(T.HasFakePeace() || (T.Lethal == 0 && !T.CursedWounds() && !(mob.IsEvil() && T.HasPurity())))
-	var/intent = showltl ? "<span style=\"color:#ff5050\">LTL</span>&nbsp;&nbsp;" : (showinj ? "<span style=\"color:#ff5050\">INJ</span>&nbsp;&nbsp;" : "")
-	var/rp = T.PureRPMode ? "<span style=\"color:#55ee55\">RP</span>&nbsp;&nbsp;" : ""
-	tcardstatus.maptext = "<center><span style=\"[MCARD_FONT]; color:#bfefff\">[intent][rp][get_dist(mob, T)] Tiles</span></center>"
-	var/hp = min(max(round(T.HealthPct(), 0.01), 0), 100)
-	var/en = T.EnergyMax ? min(max(round((T.Energy / T.EnergyMax) * 100, 0.01), 0), 100) : 0
-	var/gd = 0
-	gd = min(max(round((T.GuardMeter / max(glob.GUARD_METER_MAX, 1)) * 100, 0.01), 0), 100)
-	var/showgd = (T.Guarding || T.GuardMeter > 0)
-	if(tbar_gd_track) tbar_gd_track.alpha = showgd ? 255 : 0
-	if(tbar_gd_fill) tbar_gd_fill.alpha = showgd ? 255 : 0
-	UpdateTargetBars(hp, en, newtarget, gd)
-	UpdateTargetDebuff(T)
-	ScannerCardRows(T)
-
-client/proc/UpdateTargetDebuff(mob/T)
-	if(!tdebuff_icon || !tdebuff_num) return
-	var/passive/ph = mob.passive_handler
-	var/dicon = null
-	var/dcount = null
-	if(ph && ph.Get("EruptingBlows") && T.Burn > 0)
-		dicon = 'HUD/debuff_burn.png'
-		dcount = "[round(T.Burn)]"
-	else if(ph && ph.Get("SilentPoison") && T.Poison > 0)
-		dicon = 'HUD/debuff_poison.png'
-		dcount = "[round(T.Poison)]"
-	if(dicon)
-		tdebuff_icon.icon = dicon
-		tdebuff_icon.alpha = 255
-		tdebuff_num.alpha = 255
-		tdebuff_num.maptext = "<span style=\"[TBAR_FONT]; color:#ffffff\">[dcount]</span>"
-	else
-		tdebuff_icon.alpha = 0
-		tdebuff_num.alpha = 0
-
-client/proc/PositionCharacterCard()
-	if(!card) return
-	var/list/v = splittext("[view]", "x")
-	if(v.len < 2) return
-	var/th = text2num(v[2])
-	if(!th) return
-	var/row = max(th - (MCARD_TILES_TALL - 1), 1) // bottom row of the card
-	var/sl = "1:[MCARD_MARGIN_X],[row]:-[MCARD_MARGIN_Y]"
-	card.screen_loc = sl
-	if(cardtext) cardtext.screen_loc = sl
-	if(cardstatus) cardstatus.screen_loc = sl
-	PlaceIntentChips() // re-place on resize
-	UpdateDebuffs() // re-place on resize
-	UpdateTimedBuffs() // re-place on resize
-	PositionGuardBar() // re-place on resize
+	GameUIHudSync()
 
 client/proc/ResetCharacterCard()
-	ResetGuardBar()
 	if(card)
 		screen -= card
 		del card
@@ -684,30 +420,10 @@ client/proc/ResetCharacterCard()
 	ResetPartyHUD()
 
 client/proc/UpdateCharacterCard()
-	if(!card || !mob) return
-	var/icon/composite = icon('HUD/card_base.png')
-	var/icon/p = icon(mob.GetPortrait())
-	p.Blend(icon('HUD/portrait_mask.png'), ICON_MULTIPLY)               // clip to the frame opening
-	composite.Blend(p, ICON_OVERLAY, 22, 40)
-	composite.Blend(icon('HUD/portrait_frame.png'), ICON_OVERLAY, 9, 27)
-	card.icon = composite
+	GameUIHudSync()
 
 client/proc/UpdateCardText()
-	if(!cardtext || !cardstatus || !mob) return
-	var/nm = mob.name
-	if(length(nm) > 24)
-		nm = copytext(nm, 1, 22) + "..." // fits the 24-char plate
-	var/intent
-	if(mob.Lethal >= 1)
-		intent = "<span style=\"[MCARD_FONT]; color:#ff5050\">LTL</span>"
-	else if(mob.WoundIntent >= 1)
-		intent = "<span style=\"[MCARD_FONT]; color:#ff5050\">INJ</span>"
-	else
-		intent = "<span style=\"[MCARD_FONT]\">&nbsp;&nbsp;&nbsp;</span>"
-	var/rp = (mob.PureRPMode == 1) ? "<span style=\"[MCARD_FONT]; color:#55ee55\">RP</span>" : ""
-	cardtext.maptext = "<center><span style=\"[MCARD_FONT]; color:#ffffff\">[nm]</span></center>"
-	cardstatus.maptext = "<span style=\"[MCARD_FONT]; color:#bfefff\">PWR [mob.GetCardPower()]%</span>&nbsp;&nbsp;&nbsp;[intent]&nbsp;&nbsp;&nbsp;[rp]"
-	UpdateIntentChips()
+	return
 
 client/proc/InitIntentChips()
 	intent_chips = list()
@@ -869,59 +585,7 @@ mob/proc/GetTimedBuffs()
 	return out
 
 client/proc/UpdateTimedBuffs()
-	if(!tbuff_icons) tbuff_icons = list()
-	var/list/active = (mob && card) ? mob.GetTimedBuffs() : list()
-	var/list/v = splittext("[view]", "x")
-	var/th = (v.len >= 2) ? (text2num(v[2]) || 20) : 20
-	var/row = max(th - (MCARD_TILES_TALL - 1), 1)            // card's bottom tile, same anchor as the intent chips
-	var/intent_total = 4 * INTENT_CHIP_W + 3 * INTENT_CHIP_GAP
-	var/start_x = MCARD_MARGIN_X + round((MCARD_W - intent_total) / 2)
-	var/ypix0 = -(MCARD_MARGIN_Y + INTENT_CHIP_BELOW + INTENT_CHIP_H) - TBUFF_BELOW_INTENT - TBUFF_ICON
-	var/col = 0
-	var/rw = 0
-	var/i = 0
-	for(var/obj/Skills/Buffs/b in active)
-		i++
-		var/atom/movable/shud/tbufficon/di
-		if(i <= tbuff_icons.len)
-			di = tbuff_icons[i]
-		else
-			di = new
-			tbuff_icons += di
-			screen += di
-		if(di.buff != b)                                     // only rebuild the scaled icon when the slot changes
-			var/icon/I
-			if(istype(b, /obj/Skills/Buffs/SpiritCommands/Instant))
-				I = icon('HUD/spirit_commands.dmi', b.name)
-			else
-				I = icon(SkillMenuIcon(b), SkillMenuIconState(b))
-			I.Scale(TBUFF_ICON, TBUFF_ICON)
-			di.icon = I
-			di.buff = b
-		var/x = start_x + col * (TBUFF_ICON + TBUFF_GAP)
-		var/y = ypix0 - rw * (TBUFF_ICON + TBUFF_GAP)
-		di.screen_loc = "1:[x],[row]:[y]"
-		di.alpha = 255
-		if(istype(b, /obj/Skills/Buffs/SpiritCommands/Instant))
-			di.num.maptext = ""
-		else
-			var/rem = b.TimerLimit - b.Timer
-			var/secs = round(rem)
-			if(secs < rem) secs++
-			if(secs < 0) secs = 0
-			di.num.maptext = "<span style=\"[TBUFF_NUM_FONT]; color:#ffffff; text-align:right\">[secs]</span>"
-		di.num.alpha = (di.num.alpha == 255) ? 254 : 255     // nudge to force a maptext flush each tick
-		col++
-		if(col >= TBUFF_PER_ROW)
-			col = 0
-			rw++
-	for(var/j = active.len + 1 to tbuff_icons.len)           // hide pooled icons from a larger prior set
-		var/atom/movable/shud/tbufficon/spare = tbuff_icons[j]
-		spare.alpha = 0
-		spare.buff = null
-		spare.num.maptext = ""
-		spare.screen_loc = null
-	RepositionPartyCards()   // ally cards ride below the buff cluster, whose height just changed
+	return
 
 client/proc/GetActiveDebuffs(mob/m)
 	var/list/out = list()
@@ -953,45 +617,7 @@ client/proc/GetActiveDebuffs(mob/m)
 	return out
 
 client/proc/UpdateDebuffs()
-	if(!debuff_icons) debuff_icons = list()
-	var/list/active = (mob && card) ? GetActiveDebuffs() : list()
-	var/th = 20
-	var/list/v = splittext("[view]", "x")
-	if(v.len >= 2) th = text2num(v[2]) || 20
-	var/row = max(th - (MCARD_TILES_TALL - 1), 1)
-	var/cur_row = 0
-	var/start_x = MDEBUFF_START_X
-	var/col_x = start_x
-	var/i = 0
-	for(var/list/d in active)
-		i++
-		var/numtxt = d[3]
-		var/needed = MDEBUFF_ICON + (numtxt ? MDEBUFF_NUM_W : 0)
-		if(col_x > start_x && col_x + needed > MDEBUFF_END_X) // wrap to the next row
-			cur_row++
-			start_x = MDEBUFF_ROW2_X
-			col_x = start_x
-		var/atom/movable/shud/debufficon/di
-		if(i <= debuff_icons.len)
-			di = debuff_icons[i]
-		else
-			di = new
-			debuff_icons += di
-			screen += di
-		di.icon = d[1]
-		di.icon_state = d.len >= 4 ? d[4] : ""
-		di.debuff_name = d[2]
-		di.num.maptext = numtxt ? "<span style=\"[MDEBUFF_FONT]; color:#ffffff\">[numtxt]</span>" : ""
-		var/icy = (cur_row == 0) ? MDEBUFF_ROW0_Y : (MDEBUFF_ROW1_Y - (cur_row - 1) * MDEBUFF_ROW_H)
-		di.screen_loc = "1:[MCARD_MARGIN_X + col_x],[row]:[icy - MCARD_MARGIN_Y]"
-		di.alpha = 255
-		col_x += needed + MDEBUFF_GAP
-	// hide pooled icons left over from a larger debuff set
-	for(var/j = active.len + 1 to debuff_icons.len)
-		var/atom/movable/shud/debufficon/spare = debuff_icons[j]
-		spare.alpha = 0
-		spare.num.maptext = ""
-		spare.screen_loc = null
+	return
 
 #define MDEBUFF_LINE_H 16    // px per wrapped description line
 #define MDEBUFF_PANEL_GAP 4  // px gap between the card's bottom and the panel's top
@@ -1064,12 +690,12 @@ client/proc/ShowDebuffPanel(atom/movable/shud/debufficon/di)
 	var/content = lines * MDEBUFF_LINE_H
 	var/ph = content + 36                            // panel height: 8 + 16 name + 4 gap + content + 8
 	var/toprow = content + 12                        // panel-local y from the bottom of the symbol/name row
-	var/ptop = MCARD_TILES_TALL * 32 + MCARD_MARGIN_Y + MDEBUFF_PANEL_GAP // panel top, px below the view top
+	var/ptop = MCARD_TILES_TALL * world.icon_size + MCARD_MARGIN_Y + MDEBUFF_PANEL_GAP // panel top, px below the view top
 	var/pbot = ptop + ph
-	var/ptiles = round(pbot / 32)
-	if(ptiles * 32 < pbot) ptiles++                                       // ceil to whole tiles
+	var/ptiles = round(pbot / world.icon_size)
+	if(ptiles * world.icon_size < pbot) ptiles++                                       // ceil to whole tiles
 	var/prow = max(th - ptiles + 1, 1)
-	var/poff = (th - prow + 1) * 32 - pbot                                // slide up so the panel bottom lands at pbot
+	var/poff = (th - prow + 1) * world.icon_size - pbot                                // slide up so the panel bottom lands at pbot
 	debuff_panel_objs = list()
 	debuff_panel_name = di.debuff_name
 	var/icon/bg
@@ -1106,85 +732,3 @@ client/proc/ShowDebuffPanel(atom/movable/shud/debufficon/di)
 		screen += o
 	KineticEntrance(debuff_panel_objs)
 
-#define FIN_CX -112           // bar is 224 wide: CENTER:-112 centers it
-#define FIN_FILL_X 34         // fill sweep starts here inside the fill icon
-#define FIN_TRACKW 224
-#define FIN_SPAN 190
-#define FIN_EDGE_COLOR "#5d4f96"
-
-var/FIN_TRACK_RSC = 'HUD/fin_track.png'
-var/FIN_FILL_RSC = 'HUD/fin_fill.png'
-var/FIN_MASK_RSC = 'HUD/fin_mask.png'
-// guard meter, I plan to do something different for these visuals soon though
-#define GUARD_BAR_SOUTH 98
-#define GUARD_FILL_COLOR "#e8a33d"
-#define GUARD_HOT_COLOR "#e05545"
-
-client
-	var/tmp
-		atom/movable/shud/gd_track
-		atom/movable/shud/gd_fill
-		gd_main_last = 0
-		gd_shown = 0
-
-client/proc/InitGuardBar()
-	ResetGuardBar()
-	gd_track = new /atom/movable/shud/orbpart
-	gd_track.icon = FIN_TRACK_RSC
-	gd_track.layer = MCARD_LAYER
-	gd_track.filters = filter(type="outline", size=1, color=FIN_EDGE_COLOR)
-	screen += gd_track
-	gd_fill = new /atom/movable/shud/orbpart
-	gd_fill.icon = FIN_FILL_RSC
-	gd_fill.layer = MCARD_LAYER + 0.01
-	gd_fill.filters = filter(type="alpha", icon=FIN_MASK_RSC, x=-FIN_TRACKW)
-	gd_fill.color = GUARD_FILL_COLOR
-	screen += gd_fill
-	gd_main_last = 0
-	HideGuardBar()
-
-client/proc/ResetGuardBar()
-	for(var/atom/movable/o in list(gd_track, gd_fill))
-		if(o)
-			screen -= o
-			del o
-	gd_track = null
-	gd_fill = null
-	gd_shown = 0
-
-client/proc/HideGuardBar()
-	gd_shown = 0
-	if(gd_track) gd_track.alpha = 0
-	if(gd_fill) gd_fill.alpha = 0
-
-client/proc/PositionGuardBar()
-	if(!gd_track) return
-	var/sl = "CENTER:[FIN_CX],SOUTH:[GUARD_BAR_SOUTH]"
-	gd_track.screen_loc = sl
-	gd_fill.screen_loc = sl
-
-client/proc/UpdateGuardBar()
-	if(!mob || !gd_track) return
-	if(!mob.Guarding && mob.GuardMeter <= 0 && !mob.IsGuardBroken())
-		if(gd_shown) HideGuardBar()
-		return
-	if(!gd_shown)
-		gd_shown = 1
-		gd_track.alpha = 255
-		gd_fill.alpha = 255
-		PositionGuardBar()
-	var/frac = mob.GuardMeter / max(glob.GUARD_METER_MAX, 1)
-	if(frac > 1) frac = 1
-	if(frac < 0) frac = 0
-	var/px = frac ? FIN_FILL_X + round(FIN_SPAN * frac) : 0
-	if(px != gd_main_last)
-		var/tm = OrbAnimTime(gd_main_last, px)
-		if(tm) animate(gd_fill.filters[1], x = px - FIN_TRACKW, time = tm, easing = SINE_EASING)
-		else gd_fill.filters = filter(type="alpha", icon=FIN_MASK_RSC, x = px - FIN_TRACKW)
-		gd_main_last = px
-	if(mob.IsGuardBroken())
-		gd_fill.color = "#666666"
-	else if(frac >= 0.8)
-		gd_fill.color = GUARD_HOT_COLOR
-	else
-		gd_fill.color = GUARD_FILL_COLOR

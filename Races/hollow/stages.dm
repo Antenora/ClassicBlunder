@@ -46,11 +46,12 @@ mob
 
 /proc/HollowManagedSkillTypes()
 	var/list/out = list()
-	var/list/abstract = list(/obj/Skills/AutoHit/Hollow, /obj/Skills/Grapple/Hollow, /obj/Skills/Projectile/Hollow, /obj/Skills/Projectile/Beams/Big/Hollow, /obj/Skills/Hollow)
-	for(var/T in typesof(/obj/Skills/AutoHit/Hollow, /obj/Skills/Grapple/Hollow, /obj/Skills/Projectile/Hollow, /obj/Skills/Projectile/Beams/Big/Hollow, /obj/Skills/Hollow))
+	var/list/abstract = list(/obj/Skills/AutoHit/Hollow, /obj/Skills/Grapple/Hollow, /obj/Skills/Projectile/Hollow, /obj/Skills/Projectile/Beams/Big/Hollow, /obj/Skills/Hollow, /obj/Skills/Teleport/Hollow, /obj/Skills/Projectile/Arrancar, /obj/Skills/Arrancar, /obj/Skills/Buffs/SpecialBuffs/Resurreccion, /obj/Skills/Buffs/SpecialBuffs/Segunda_Etapa)
+	for(var/T in typesof(/obj/Skills/AutoHit/Hollow, /obj/Skills/Grapple/Hollow, /obj/Skills/Projectile/Hollow, /obj/Skills/Projectile/Beams/Big/Hollow, /obj/Skills/Hollow, /obj/Skills/Teleport/Hollow, /obj/Skills/Projectile/Arrancar, /obj/Skills/Arrancar, /obj/Skills/Buffs/SpecialBuffs/Resurreccion, /obj/Skills/Buffs/SpecialBuffs/Segunda_Etapa))
 		if(T in abstract)
 			continue
 		out += T
+	out += /obj/Skills/Buffs/SlotlessBuffs/Regeneration/High_Speed_Regeneration
 	return out
 
 /mob/proc/HollowSetStage(id)
@@ -141,13 +142,16 @@ mob
 		if(User.AscensionsAcquired < 2)
 			User << "<font color=red>You are not hollow enough yet. Ascend further first.</font>"
 			return
-		var/choice = Ask(User, "Awaken as an Adjuchas? You gain a true mind and a true self, and the Menos horde loses its hold on you. In exchange your endless rebirth ends here: from this moment your death permanent.", "Awaken", null, "confirm", null, 1, "Awaken", "Not yet")
+		var/choice = Ask(User, "Awaken as an Adjuchas? You gain a true mind and a true self, and the Menos horde loses its hold on you. In exchange your endless rebirth ends here: from this moment your death is permanent.", "Awaken", null, "confirm", null, 1, "Awaken", "Not yet")
 		if(choice != "Awaken")
 			return
-		spawn()
-			if(!User || !User.HollowDeathRegen)
-				return
-			User.HollowDeathRegen = 0
-			OMsg(User, "<b><font color=#9b59b6>[User]'s mask splits and reknits into something that thinks.</font></b>")
-			User.HollowSetStage(HOLLOW_STAGE_ADJUCHAS)
-			User.HollowVastoRollCheck()
+		User.HollowAwaken()
+
+/mob/proc/HollowAwaken()
+	spawn()
+		if(!src.HollowDeathRegen)
+			return
+		src.HollowDeathRegen = 0
+		OMsg(src, "<b><font color=#9b59b6>[src]'s mask splits and reknits into something that thinks.</font></b>")
+		src.HollowSetStage(HOLLOW_STAGE_ADJUCHAS)
+		src.HollowVastoRollCheck()

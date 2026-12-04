@@ -118,7 +118,7 @@ mob/proc/MiningPayout(obj/LifeSkills/OreNode/N, datum/ore_def/d, perf, obj/Items
 		var/obj/Items/Geode/geo = new
 		geo.tier = d.tier
 		GiveOrDrop(geo)
-		src << "<font color=#b46bff><b>A geode rolls free of the rubble!</b> Click it in your pack to crack it open.</font>"
+		src << "<font color=#b46bff><b>A geode rolls free of the rubble!</b> Crack it open from your Inventory.</font>"
 	N.charges--
 	if(N.charges <= 0)
 		src << "The [N.name] is spent."

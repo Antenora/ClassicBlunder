@@ -47,7 +47,7 @@ var/Rules={"<html>
 <li>Where possible, be kind.  If not kind, be chill.  Don't instigate.</li>
 <li>You may ask an admin to provide reasoning for their decisions.  They are not required to answer you.</li>
 <li>Do not willfully drive players from the game.  Assist new players.</li>
-<li>No form of bug abusing is allowed. If you think it�s a bug, chances are it is one.</li>
+<li>No form of bug abusing is allowed. If you think it's a bug, chances are it is one.</li>
 <li>In general, do not interact between your alts.  Admin permission to do so may be granted.</li>
 </ul>
 

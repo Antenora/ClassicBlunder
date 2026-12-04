@@ -213,9 +213,6 @@ mob/Players
 
 		GiveJobVerbs()
 		setMaxRPP()
-		if(!client.getPref("oldZanzo"))
-			client.add_hud("Zanzoken", new/obj/bar/zanzo(client, null, 3, 6))
-			client.hud_ids["Zanzoken"].Update(0, MovementCharges)
 
 		src.reward_auto()
 
@@ -405,8 +402,6 @@ mob/Players
 
 
 
-		if(AllowObservers)
-			winshow(src, "WatchersLabel",1)
 		if(PureRPMode)
 			if(Secret == "Vampire")
 				secretDatum.secretVariable["LastBloodGain"] = world.time
@@ -577,24 +572,19 @@ mob/Creation
 		client.SetupTitleDisplay()
 		client.PromptPageBoot()
 		client.ClearSkillHUD()
-		usr.client.view=18
 		usr.client?.DocShow("guide:notes", "NOTES", "Notes", "[basehtml][Notes]", "theme")
-		winshow(usr, "HungerLabel", 0)
-		winshow(usr, "Hunger", 0)
 		if(copytext(usr.key,1,6)=="Guest")
 			usr<<"Guest keys are disabled at this time, please login using a real key!"
 			sleep(10)
 			del(usr)
 
-		for(var/e in list("Power","Mana"))
-			winset(src,"Bar[e]","is-visible=false")
 		usr.CheckPunishment("Ban")
 		usr.Gender="Male"
 		if(usr.gender=="female")
 			usr.Gender="Female"
 		else if(usr.gender =="Neuter")
 			usr.Gender = "Neuter"
-		for(var/W in list("Grid1","Grid2","Finalize_Screen","Race_Screen"))
+		for(var/W in list("Grid1","Grid2"))
 			winshow(usr,"[W]",0)
 		usr.Admin("Check")
 
@@ -602,13 +592,14 @@ mob/Creation
 		usr<<"Wipe Topic: <a href='[WIPE_TOPIC]'>Click Here</a>"
 		usr<<"We have a Discord server at: [DISCORD_INVITE]<br>"
 		usr<<"<br><font color=#FFFF00>Welcome to [world.name]!"
-		usr<<"<b><small>Click the title screen to continue...</b><br>"
 		if(glob.TESTER_MODE)
 			usr<<"<font color=red><b>TESTER MODE IS ENABLED!</b></font>"
 		usr.loc=locate(1,1,13)
+		if(client.client_plane_master) client.screen -= client.client_plane_master
 		client.client_plane_master = new()
 		client.screen += client.client_plane_master
 		FxEnsureMasters(client)
+		client.GameUITitleOpen()
 	Logout()
 		if(src in admins)
 			admins -= src
@@ -620,62 +611,6 @@ mob/Creation
 
 
 mob/var/tmp/race_selecting = 1
-mob/Creation/verb
-	RaceShift(var/blah as text)
-		set hidden=1
-		set name=".RaceShift"
-		if(!race_selecting)
-			return
-		if(blah=="+")
-			UpdateRaceScreen(1)
-		if(blah=="-")
-			UpdateRaceScreen(-1)
-
-	IconSelect()
-		set hidden=1
-		set name=".Select_Icon"
-		if(!(world.time > verb_delay))
-			return
-		verb_delay=world.time+1
-		usr.Grid("BaseIcon")
-
-	NextStep()
-		set hidden=1
-		set name=".Next_Step"
-		if(!race_selecting)
-			return
-		if(!(world.time > verb_delay))
-			return
-		statArchive = new()
-		statArchive.reset(list(1,1,1,1,1,1))
-		verb_delay=world.time+1
-		race_selecting=0
-		Class = race.classes[race.current_class]
-		winset(usr, "Finalize_Screen.className", "text=\"[race.classes[race.current_class]]\"")
-		winshow(usr,"Race_Screen",0)
-		winshow(usr,"Finalize_Screen",1)
-		if(length(race.stats_per_class) > 0)
-			usr.RacialStats(race.stats_per_class[race.getClass()])
-		else
-			usr.RacialStats(race)
-		usr.UpdateBio()
-		usr.dir = SOUTH
-		usr.screen_loc = "IconUpdate:1,1"
-		client.screen += usr
-		spawn()
-			Namez
-			src.name=html_encode(copytext(Ask(src, "Name your vessel. (25 letter limit)", "", null, "text", null, 0),1,25))
-			while(sanatizeName(name))
-				src<<"Your name contains illegal characters. Please try again."
-				src.name=html_encode(copytext(Ask(src, "Name your vessel. (25 letter limit)", "", null, "text", null, 0),1,25))
-			if(!src.name)
-				goto Namez
-				return
-			if(findtext(name,"\n"))
-				world.log<<"[key] ([client.address]) tried to use their name to spam. They were booted."
-				del(src)
-				return
-			usr.UpdateBio()
 proc/sanatizeName(n)
 	var/list/nonos = list("http", ":/", ":", "<html>", "html","<font>", ".com", "www.", ".org", ".net")
 	for(var/x in nonos)
@@ -686,201 +621,11 @@ proc/sanatizeName(n)
 mob/Creation/proc
 	NextStep2(mob/usrr)
 		set hidden=1
-		set name=".Next_Step2"
-		if(!(world.time > verb_delay))
-			return
-		verb_delay=world.time+1
-		if(!usrr.race_selecting)
-			return
 		if(!usrr)
 			usrr=usr
-		usrr.race_selecting=0
-		winshow(usrr,"Race_Screen",0)
-		winshow(usrr,"Finalize_Screen",1)
-		usrr.UpdateBio()
-		if(length(race.stats_per_class) > 0)
-			usrr.RacialStats(race.stats_per_class[race.getClass()])
-		else
-			usrr.RacialStats(race)
-		usrr.UpdateBio()
-		usrr.dir = SOUTH
-		usrr.screen_loc = "IconUpdate:1,1"
-		usrr.client.screen += usr
-		spawn()
-			Namez
-			usrr.name=html_encode(copytext(Ask(usrr, "Name your vessel. (25 letter limit)", "", null, "text", null, 0),1,25))
-			while(sanatizeName(usrr.name))
-				usrr<<"Your name contains illegal characters. Please try again."
-				usrr.name=html_encode(copytext(Ask(usrr, "Name your vessel. (25 letter limit)", "", null, "text", null, 0),1,25))
-			if(!usrr.name)
-				goto Namez
-				return
-			if(findtext(usrr.name,"\n"))
-				world.log <<"[usrr.key] ([usrr.client.address]) tried to use their name to spam. They were booted."
-				del(usrr)
-				return
-			usrr.UpdateBio()
-mob/Players/verb
-	ToggleBlah(var/blah as text)
-		set name=".ToggleBlah"
-		set hidden=1
-		if(race_selecting)
-			return
-		if(!(world.time > verb_delay))
-			return
-		verb_delay=world.time+1
-		if(blah=="Name")
-			Namez
-			src.name=html_encode(copytext(Ask(src, "Name your vessel. (25 letter limit)", "", null, "text", null, 0),1,25))
-			if(!src.name)
-				goto Namez
-				return
-			if(findtext(name,"\n"))
-				world<<"[key] ([client.address]) tried to use their name to spam. They were booted."
-				del(src)
-			usr.UpdateBio()
-		if(blah=="Class")
-			if(race.current_class + 1 > length(race.classes))
-				race.current_class = 1
-			else
-				race.current_class++
-			Class = race.classes[race.current_class]
-			setAllStats()
-			winset(usr, "Finalize_Screen.className", "text=\"[race.classes[race.current_class]]\"")
-
-		if(blah=="Sex")
-			var/list/options = usr.race.gender_options
-			var/current_index = options.Find(usr.Gender)
-
-			if (current_index != -1)
-				var/next_index = (current_index + 1) % (options.len+1)
-				if(next_index == 0)
-					next_index = 1
-				usr.Gender = options[next_index]
-			else
-				usr.Gender = options[1]
-		if(length(race.stats_per_class) > 0)
-			usr.RacialStats(race.stats_per_class[race.getClass()])
-		else
-			usr.RacialStats(race)
-		spawn()usr.UpdateBio()
-mob/Creation/verb
-	AbortingCC()
-		set hidden=1
-		set name=".Aborting_CC"
-		if(!(world.time > verb_delay))
-			return
-		verb_delay=world.time+1
-		if(race_selecting)
-			return
-		verb_delay=world.time+1
-		race_selecting=1
-		winshow(usr,"Race_Screen",1)
-		winshow(usr,"Finalize_Screen",0)
-		spawn()
-			usr.UpdateRaceScreen()
-	ToggleBlah(var/blah as text)
-		set name=".ToggleBlah"
-		set hidden=1
-		if(race_selecting)
-			return
-		if(!(world.time > verb_delay))
-			return
-		verb_delay=world.time+1
-		if(blah=="Name")
-			Namez
-			src.name=html_encode(copytext(Ask(src, "Name your vessel. (25 letter limit)", "", null, "text", null, 0),1,25))
-			if(!src.name)
-				goto Namez
-				return
-			if(findtext(name,"\n"))
-				world<<"[key] ([client.address]) tried to use their name to spam. They were booted."
-				del(src)
-			usr.UpdateBio()
-		if(blah=="Class")
-			if(race.current_class + 1 > length(race.classes))
-				race.current_class = 1
-			else
-				race.current_class++
-			Class = race.classes[race.current_class]
-			setAllStats()
-			winset(usr, "Finalize_Screen.className", "text=\"[race.classes[race.current_class]]\"")
-
-		if(blah=="Sex")
-			var/list/options = usr.race.gender_options
-			var/current_index = options.Find(usr.Gender)
-
-			if (current_index != -1)
-				var/next_index = (current_index + 1) % (options.len+1)
-				if(next_index == 0)
-					next_index = 1
-				usr.Gender = options[next_index]
-			else
-				usr.Gender = options[1]
-		if(length(race.stats_per_class) > 0)
-			usr.RacialStats(race.stats_per_class[race.getClass()])
-		else
-			usr.RacialStats(race)
-		spawn()usr.UpdateBio()
-
-	ToggleHelp(var/blah as text)
-		set name=".ToggleHelp"
-		set hidden=1
-		if(!(world.time > verb_delay))
-			return
-		verb_delay=world.time+1
-		if(blah=="Name")
-			Ask(usr, "The name of your vessel, that others will address you by. Treat it with respect.", "", null, "confirm", null, 1, "Ok")
-		if(blah=="Class")
-			if(race.current_class > length(race.class_info))
-				Ask(usr, "There is no information on this class...", "", null, "confirm", null, 1, "Ok")
-			else
-				Ask(usr, "[race.class_info[race.current_class]]", "", null, "confirm", null, 1, "Ok")
-		if(blah=="Sex")
-			Ask(usr, "not used at all btw", "", null, "confirm", null, 1, "Ok")
-		if(blah=="Race")
-			Ask(usr, "Odds are you already read the blurb.", "", null, "confirm", null, 1, "Ok")
-		if(blah=="Battle Power")
-			Ask(usr, "This determines how fast (or slow) you gain Battle Power (BP).", "", null, "confirm", null, 1, "Ok")
-		if(blah=="Zenkai")
-			Ask(usr, "This determines how fast (or slow) you gain BP though being injured.", "", null, "confirm", null, 1, "Ok")
-		if(blah=="TrainRate")
-			Ask(usr, "This determines various gain rates. Training typically is used for gains related to the Train verb.", "", null, "confirm", null, 1, "Ok")
-		if(blah=="MedRate")
-			Ask(usr, "This determines various gain rates. Meditation typically is used for gains related to Meditating.", "", null, "confirm", null, 1, "Ok")
-		if(blah=="IntelMod")
-			Ask(usr, "This determines how fast (or slow) you gain Intelligence Experience. Intelligence is used to make Technology.", "", null, "confirm", null, 1, "Ok")
-		if(blah=="EnchantMod")
-			Ask(usr, "This determines how fast (or slow) you gain Enchantment Experience. Enchantment is used to make Magical Items.", "", null, "confirm", null, 1, "Ok")
-		if(blah=="EnergyMod")
-			Ask(usr, "This determines how fast (or slow) you gain Maximum Energy. Energy is used for a wide range of things, including learning new skills, using those skills, and more. If you are low on Energy, many options may become unavailable, and your movement speed will be dramatically reduced.", "", null, "confirm", null, 1, "Ok")
-		if(blah=="StrMod")
-			Ask(usr, "This determines how fast (or slow) you gain Strength. Strength is used for melee attacks for the most part, though a few ranged attacks do exist.", "", null, "confirm", null, 1, "Ok")
-		if(blah=="EndMod")
-			Ask(usr, "This determines how fast (or slow) you gain Endurance. Endurance is used for melee defense. The more you have, the less damage melee attacks will do to you.", "", null, "confirm", null, 1, "Ok")
-		if(blah=="SpdMod")
-			Ask(usr, "This determines how fast (or slow) you gain Speed. Speed has a range of uses, including Attack Speed (mod), and is a important part of the Accuracy math.", "", null, "confirm", null, 1, "Ok")
-		if(blah=="ForMod")
-			Ask(usr, "This determines how fast (or slow) you gain Force. Force is used for both Ki and Magical attacks, and determines the damage done by those.", "", null, "confirm", null, 1, "Ok")
-		if(blah=="OffMod")
-			Ask(usr, "This determines how fast (or slow) you gain Offense. Offense is extremely important in regards to hitting players.", "", null, "confirm", null, 1, "Ok")
-		if(blah=="DefMod")
-			Ask(usr, "This determines how fast (or slow) you gain Defense. Defense is extremely important in regards to avoiding attacks, both melee and ranged.", "", null, "confirm", null, 1, "Ok")
-		if(blah=="RegenerationMod")
-			Ask(usr, "This determines how fast (or slow) you recover Health while Meditating. This cannot be increased at character creation, but various items and abilities may be able to increase it.", "", null, "confirm", null, 1, "Ok")
-		if(blah=="RecoveryMod")
-			Ask(usr, "This determines how fast (or slow) you recover Energy and charge Ki attacks. It cannot be trained, but various abilities can increase or decrease it.", "", null, "confirm", null, 1, "Ok")
-		if(blah=="AngerMod")
-			Ask(usr, "This determines your peak Anger power bonus. Anger builds as you take damage - a quarter of the bonus at 75% health, half at 50% where you properly Anger, and the full bonus at 25%. Some buffs and events can push you along the curve faster.", "", null, "confirm", null, 1, "Ok")
-		if(blah=="GrowthRate")
-			Ask(usr, "For every point you invest in a certain stat, you gain an extra [glob.progress.INVESTED_STAT_PER_POINT] of that stat every time you reach a new ascension, multiplied by this number.", "", null, "confirm", null, 1, "Ok")
+		usrr.GameUIStatRedo()
 
 mob/proc/UpdateBio()
-	src.PerkDisplay()
-	winset(src,"LabelRace","text=\"[race.name]\"")
-	winset(src,"LabelSex","text=\"[Gender]\"")
-	winset(src,"LabelType","text=\"[Class]\"")
-	winset(src,"LabelName","text=\"[name]\"")
 
 var/mob/tmp/sex_ticker = 1
 mob/var/Plan=1
@@ -888,40 +633,6 @@ mob/var/Rac=1
 mob/var/Tin=1
 
 mob/var/tmp/race_index = 1
-
-mob/proc/UpdateRaceScreen(change = 0)
-	var/race/r
-
-	while (1)
-		if(change)
-			if (change > 0)
-				race_index++
-				if (race_index > races.len)
-					race_index = 1
-			else
-				race_index--
-				if (race_index == 0)
-					race_index = races.len
-
-		r = races[race_index]
-		if (CheckUnlock(r))
-			break
-
-	setRace(r,FALSE,TRUE)
-	var/list/options = usr.race.gender_options
-	var/current_index = options.Find(usr.Gender)
-
-	if (current_index != -1)
-		var/next_index = (current_index + 1) % (options.len+1)
-		if(next_index == 0)
-			next_index = 1
-		usr.Gender = options[next_index]
-	else
-		usr.Gender = options[1]
-	winset(src,"RaceName","text=[race.name]")
-	winset(usr,"Iconz","image=[race.visual]")
-	winset(src, "className", "text=[race.classes[race.current_class]]")
-	src << output(race.desc,"raceblurb")
 
 obj/Login
 	name="\[            \]"
@@ -935,40 +646,10 @@ obj/Login
 		icon='ArtificalObj.dmi'
 		icon_state="Misc"
 		layer=999
-		Click()
-			if(WorldLoading)
-				usr<<"Please wait until the world is done loading..."
-				return
-			if(usr.race)
-				usr<<"You're already making!"
-				return
-			if(fexists("Saves/Players/[usr.ckey]"))
-				var/savefile/f=new("Saves/Players/[usr.ckey]")
-				var/cc
-				f["name"] >> cc
-				del f
-				switch(Ask(usr, "WARNING: You already have a character save on this key ([cc]). Do you wish to forsake them to start anew?", "Oh snaps!", null, "confirm", null, 1, "Yes", "No"))
-					if("Yes")
-						winshow(usr,"Race_Screen",1)
-						spawn()usr.UpdateRaceScreen()
-					if("No")
-						return
-			else
-				winshow(usr,"Race_Screen",1)
-				spawn()usr.UpdateRaceScreen()
 	Loadz
 		icon='ArtificalObj.dmi'
 		icon_state="Misc"
 		layer=999
-		Click()
-			if(WorldLoading)
-				usr<<"Please wait until the world is done loading..."
-				return
-			if(usr.race)return
-			if(fexists("Saves/Players/[usr.ckey]"))
-				usr.client.LoadChar()
-			else
-				usr<<"<font color=yellow><b>Attention:</b>Savefile for [usr.key] not found!"
 
 
 
@@ -981,8 +662,11 @@ client
 	proc
 		LoadChar()
 			if(fexists("Saves/Players/[src.ckey]"))
-				var/savefile/F=new("Saves/Players/[src.ckey]")
-				F["mob"] >> src.mob
+				var/mob/loaded = CharacterLoadMob(CharacterSavePath(src.ckey))
+				if(!loaded)
+					src << "<font color=red><b>Your character could not be loaded.</b> Tell an admin; the server log has the reason.</font>"
+					return
+				src.mob = loaded
 				if(mob)
 					if(mob.isRace(MAJIN))
 						if(!mob.majinPassive)
@@ -1031,20 +715,11 @@ client
 				if(istype(src.mob, /mob/Players))
 					var/mob/p = src.mob
 					p.last_online = world.realtime
-				var/savefile/F=new("Saves/Players/[src.ckey]")
-				F["mob"] << src.mob
-				F["name"] << src.mob.name
+				if(CharacterSaveMob(src.mob, CharacterSavePath(src.ckey)))
+					GameUICardStore(src.mob, src.ckey)
 
 /proc/ArchiveSave(mob/p, deleteSav = FALSE)
-	if(p.Savable)
-		var/savefile/F=new("Saves/Players/[p.ckey]")
-		F["mob"] << p
-		F["name"] << p.name
-		var/savefile/F2=new("Saves/Players/Archives/[p.ckey]/[p.name]-[time2text(world.realtime, "MM-DD-YYYY_hh-mm-ss")]")
-		F2["mob"] << p
-		F2["name"] << p.name
-		if(deleteSav)
-			fdel("Saves/Players/[p.ckey]")
+	CharacterArchive(p, deleteSav)
 
 mob/proc
 	NewMob()
@@ -1083,6 +758,8 @@ mob/proc
 		LOL.ForceInvest=src.ForceInvest
 		LOL.OffenseInvest=src.OffenseInvest
 		LOL.DefenseInvest=src.DefenseInvest
+		LOL.creation_pick=src.creation_pick
+		LOL.CharPortrait=src.CharPortrait
 		src.client.mob=LOL
 		del(src)
 
@@ -1112,7 +789,7 @@ mob/proc
 		setStartingRPP()
 		if(!Warped)
 			if(isRace(WILDER))
-				var/Choice=Ask(src, "Do you want to possess animal characteristics?  These options will give you tails and ears.", "Choose your animal traits.", null, "pick", list("None", "Cat", "Fox", "Racoon", "Wolf", "Lizard", "Crow", "Bull"), 0)
+				var/Choice=(creation_pick && creation_pick["trait"]) ? creation_pick["trait"] : Ask(src, "Do you want to possess animal characteristics?  These options will give you tails and ears.", "Choose your animal traits.", null, "pick", list("None", "Cat", "Fox", "Racoon", "Wolf", "Lizard", "Crow", "Bull"), 0)
 				switch(Choice)
 					if("Cat")
 						src.Neko=1
@@ -1129,12 +806,13 @@ mob/proc
 					if("Bull")
 						src.Bull=1
 				if(Choice!="None")
-					var/Color=Ask(src, "Choose color", "", null, "color", null, 1)
+					var/Color=(creation_pick && creation_pick["trait_color"]) ? creation_pick["trait_color"] : Ask(src, "Choose color", "", null, "color", null, 1)
 					src.Trait_Color=Color
 					src.contents+=new/obj/FurryOptions
 					src.Hairz("Remove")
 					src.Hairz("Add")
 
+			GameUICreationFinalizePick()
 			if(isRace(ANDROID))
 				AndroidCorePick()
 
@@ -1143,7 +821,10 @@ mob/proc
 
 			DEBUGMSG("we made it through the furry zone");
 			DEBUGMSG("ok we're going to try to set to spawn");
-			src.ChooseSpawn()
+			if(creation_pick && creation_pick["spawn"])
+				ApplySpawnChoice(creation_pick["spawn"])
+			else
+				src.ChooseSpawn()
 
 			if(src.Intelligence<=0.25)
 				src.Intelligence=0.25
@@ -1156,7 +837,8 @@ mob/proc
 				if(src.Potential==DaysOfWipe())
 					src.PotentialLastDailyGain=glob.progress.DaysOfWipe-1
 
-			information.setPronouns(TRUE)
+			if(!GameUICreationPronouns())
+				information.setPronouns(TRUE)
 			killed_AI = list()
 			if(key in VuffaKeys)
 				giveVuffaMoment()

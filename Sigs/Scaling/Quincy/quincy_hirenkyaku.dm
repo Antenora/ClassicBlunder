@@ -34,11 +34,6 @@ obj/Skills/Buffs/var/IsVollstandig = 0
 			return 0
 	return QUINCY_HIRENKYAKU_MANA
 
-/proc/QuincyStepIsPit(turf/origin, turf/dest)
-	if(!isturf(origin) || !isturf(dest) || origin.z != dest.z)
-		return 0
-	return ElevAt(dest) < ElevAt(origin)
-
 turf/Click(turf/T)
 	if(!usr || !usr.client)
 		return ..()
@@ -71,16 +66,9 @@ turf/Click(turf/T)
 	var/mana_cost = usr.QuincyHirenkyakuCost()
 	if(mana_cost && usr.ManaAmount < mana_cost)
 		return
-	var/turf/origin = get_step(usr, 0)
-	var/pit = QuincyStepIsPit(origin, src)
-	var/oldSkim = usr.Skimming
-	if(pit)
-		usr.Skimming = 1
 	VanishImage(usr)
 	var/formerdir = usr.dir
 	usr.Move(src)
-	if(pit)
-		usr.Skimming = oldSkim
 	usr.dir = formerdir
 	ShadowPrewarm(usr)
 	if(usr.Energy < 1)

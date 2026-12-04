@@ -30,7 +30,7 @@ proc/OrdCenterY(atom/movable/A)
 
 proc/OrdVictims(mob/owner, atom/movable/center, cx, cy, radius)
 	. = list()
-	var/r = 32 * radius
+	var/r = world.icon_size * radius
 	for(var/mob/M in view(radius + 1, center) | BigBodiesNear(center, radius + 1, TRUE))
 		if(M.Dead || M.KO) continue
 		if(owner && owner.OrdnanceSpares(M)) continue
@@ -38,7 +38,7 @@ proc/OrdVictims(mob/owner, atom/movable/center, cx, cy, radius)
 		. += M
 
 proc/OrdEMPBurst(mob/owner, atom/movable/center, cx, cy, radius, strength)
-	var/r = 32 * radius
+	var/r = world.icon_size * radius
 	for(var/atom/movable/A in range(radius + 1, center) | BigBodiesNear(center, radius + 1))
 		if(A == center) continue
 		if(ismob(A))

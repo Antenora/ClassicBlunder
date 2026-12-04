@@ -413,8 +413,8 @@ mob/proc/MechBarrierBox(obj/Items/MechPart/Back/Fin_Funnel_Barrier/K)
 	var/d = 16
 	var/u = 16
 	if(hurt_w > 0)
-		var/cx = 1 + (x - 1) * 32 + 16
-		var/cy = 1 + (y - 1) * 32 + 16
+		var/cx = 1 + (x - 1) * world.icon_size + 16
+		var/cy = 1 + (y - 1) * world.icon_size + 16
 		l = cx - HurtL()
 		r = HurtL() + hurt_w - cx
 		d = cy - HurtB()
@@ -423,7 +423,7 @@ mob/proc/MechBarrierBox(obj/Items/MechPart/Back/Fin_Funnel_Barrier/K)
 	return list(MechBarrierReach(l) + pad, MechBarrierReach(r) + pad, MechBarrierReach(d) + pad, MechBarrierReach(u) + pad)
 
 proc/MechBarrierReach(px)
-	return max(1, MechCeil((px + 16) / 32))
+	return max(1, MechCeil((px + world.icon_size / 2) / world.icon_size))
 
 mob/proc/MechBarrierLoop(token, obj/Items/MechPart/Back/Fin_Funnel_Barrier/K)
 	set waitfor = 0

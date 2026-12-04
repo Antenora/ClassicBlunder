@@ -95,8 +95,8 @@ proc/BeamFXAnchor(datum/beam/B, datum/beamfx/F)
 	if(!B.anchor) return
 	var/want = BeamFXDirText(B.bdir)
 	if(want != F.d) F.SetDir(want)
-	F.Ox = (B.anchor.x - 1) * 32 + 16 + B.ox
-	F.Oy = (B.anchor.y - 1) * 32 + 16 + B.oy
+	F.Ox = (B.anchor.x - 1) * world.icon_size + 16 + B.ox
+	F.Oy = (B.anchor.y - 1) * world.icon_size + 16 + B.oy
 	F.z = B.anchor.z
 
 proc/BeamFXBlocker(datum/beam/B)
@@ -139,8 +139,8 @@ proc/BeamFXTickFrom(datum/beam/B)
 		var/mob/m = BeamFXBlocker(B)
 		F.target_mob = m
 		if(m)
-			var/cx = (m.x - 1) * 32 + m.step_x + m.bound_x + m.bound_width / 2
-			var/cy = (m.y - 1) * 32 + m.step_y + m.bound_y + m.bound_height / 2
+			var/cx = ReachCenterX(m)
+			var/cy = ReachCenterY(m)
 			F.target_d = (cx - F.Ox) * F.ax + (cy - F.Oy) * F.ay
 		else
 			var/obj/Skills/Projectile/_Projectile/pb = BeamFXBeamBlocker(B)
@@ -148,8 +148,8 @@ proc/BeamFXTickFrom(datum/beam/B)
 			if(PF && PF != F && !PF.finished && PF.death_k < 0)
 				if(F.partner != PF) BeamFXPair(F, PF, PF.partner == F ? 0 : 1)
 			else if(pb)
-				var/px = (pb.x - 1) * 32 + pb.step_x + pb.bound_x + pb.bound_width / 2
-				var/py = (pb.y - 1) * 32 + pb.step_y + pb.bound_y + pb.bound_height / 2
+				var/px = (pb.x - 1) * world.icon_size + pb.step_x + pb.bound_x + pb.bound_width / 2
+				var/py = (pb.y - 1) * world.icon_size + pb.step_y + pb.bound_y + pb.bound_height / 2
 				F.target_d = (px - F.Ox) * F.ax + (py - F.Oy) * F.ay
 			else
 				F.target_d = (F.s_travelled + F.s_n) * F.D

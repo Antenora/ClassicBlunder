@@ -239,6 +239,18 @@
 			SecretOugi = 1 // only used from Giga Drill Breaker at full tension
 			OugiSecondary = "Shearing 2"
 			OugiShearing = 2
+		Knights_of_the_Round
+			name = "Knights of the Round"
+			OugiScene = "knights_of_the_round"
+			OugiGround = /turf/OugiStage/Ground/Dirt
+			OugiStrBlend = 0.5
+			OugiForBlend = 0.5
+			SecretOugi = 1
+			SkillCost = 0
+			OugiSecondary = "Shearing 3, Stunner 2, knockback"
+			OugiShearing = 3
+			OugiStunner = 2
+			OugiKnockback = 5
 
 	Secret
 		SecretOugi = 1
@@ -573,7 +585,7 @@ mob/proc/OugiSecretSync()
 			if(EquippedOugi == "[T]") EquippedOugi = null
 			src << "<font color=#ffd278>You no longer hold the skills [have.name] needs, so the Secret Ougi is gone.</font>"
 			DeleteSkill(have)
-	if(client) client.UpdateGuardBar()
+	if(client) client.GameUIHudOugi()
 
 var/list/ougi_secret_templates = list()
 
@@ -601,7 +613,7 @@ mob/proc/OugiAfterBuy(obj/Skills/Ougi/O)
 	if(!EquippedOugi || !OugiEquipped())
 		EquippedOugi = "[O.type]"
 		src << "<font color=#ffd278>[O.name] is now your equipped Ougi.</font>"
-	if(client) client.UpdateGuardBar()
+	if(client) client.GameUIHudOugi()
 
 mob/proc/OugiEquip(obj/Skills/Ougi/O)
 	if(!O || O.loc != src) return 0
@@ -613,7 +625,7 @@ mob/proc/OugiEquip(obj/Skills/Ougi/O)
 		src << saga
 		return 0
 	EquippedOugi = "[O.type]"
-	if(client) client.UpdateGuardBar()
+	if(client) client.GameUIHudOugi()
 	return 1
 
 /obj/Skills/Ougi/Saga

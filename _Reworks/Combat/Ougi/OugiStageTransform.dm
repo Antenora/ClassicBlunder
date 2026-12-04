@@ -179,49 +179,78 @@ proc/OugiMatrixLerp(matrix/A, matrix/B, p)
 	alpha = 1
 
 /datum/ougi_scene/var/tmp/list/ougi_warm_objs
+/datum/ougi_scene/var/tmp/list/ougi_warm_clients
+/datum/ougi_scene/var/tmp/ougi_warm_generation = 0
+/client/var/tmp/list/ougi_warm_seen
 
-/datum/ougi_scene/proc/OugiWarmCollect(v, list/out, state)
-	if(islist(v))
-		var/list/L = v
-		var/st = state
-		if(L.len && !isnull(L["state"]) && istext(L["state"])) st = L["state"]
-		for(var/k in L)
-			if(istext(k) && !isnull(L[k])) OugiWarmCollect(L[k], out, st)
-			else OugiWarmCollect(k, out, st)
-		return
-	if(isicon(v) || isfile(v))
-		out["[v]|[state]"] = list(v, istext(state) ? state : "")
+/datum/ougi_scene/proc/OugiWarmCollect(list/L, list/out, state = "", source)
+	if(!islist(L)) return
+	if(isicon(L["icon"]) || isfile(L["icon"])) source = L["icon"]
+	if(istext(L["state"])) state = L["state"]
+	if(source)
+		var/key = "[source]"
+		if(!length(key)) key = "\ref[source]"
+		key += "|[state]"
+		if(!out[key]) out[key] = list(source, state)
+	for(var/k in L)
+		var/value = istext(k) ? L[k] : k
+		if(islist(value)) OugiWarmCollect(value, out, state, source)
 
 /datum/ougi_scene/FlashIn()
 	..()
+	OugiWarmClear()
 	var/list/found = list()
-	for(var/list/beat in beats)
-		if(beat.len >= 3) OugiWarmCollect(beat[3], found, "")
 	if(run_prelude && prelude)
 		for(var/list/beat in prelude)
-			if(beat.len >= 3) OugiWarmCollect(beat[3], found, "")
+			if(beat.len >= 3) OugiWarmCollect(beat[3], found)
+	for(var/list/beat in beats)
+		if(beat.len >= 3) OugiWarmCollect(beat[3], found)
 	if(!found.len) return
 	ougi_warm_objs = list()
+	ougi_warm_clients = list()
+	OugiWarmRun(found, ougi_warm_generation)
+
+/datum/ougi_scene/proc/OugiWarmRun(list/found, generation)
+	set waitfor = 0
 	var/matrix/tiny = matrix()
 	tiny.Scale(0.02)
 	for(var/k in found)
+		if(!live || generation != ougi_warm_generation) return
 		var/list/p = found[k]
+		var/list/recipients = list()
+		for(var/client/C in clients)
+			if(C.ougi_warm_seen && C.ougi_warm_seen[k])
+				C.ougi_warm_seen -= k
+				C.ougi_warm_seen[k] = p[1]
+			else recipients += C
+		if(!recipients.len) continue
 		var/obj/ougi_screen/warm/W = new
 		W.icon = p[1]
 		W.icon_state = p[2]
 		W.transform = tiny
 		ougi_warm_objs += W
-	for(var/client/C in clients)
-		C.screen += ougi_warm_objs
-	spawn(OUGI_FLASH_DS + OUGI_WIPE_IN_DS + OUGI_WIPE_HOLD_DS) OugiWarmClear()
+		ougi_warm_clients |= recipients
+		for(var/client/C in recipients) C.screen += W
+		sleep(max(1, world.tick_lag * 2))
+		if(!live || generation != ougi_warm_generation) return
+		for(var/client/C in recipients)
+			C.screen -= W
+			if(!C.ougi_warm_seen) C.ougi_warm_seen = list()
+			C.ougi_warm_seen[k] = p[1]
+			while(C.ougi_warm_seen.len > 128) C.ougi_warm_seen.Cut(1, 2)
+		ougi_warm_objs -= W
+		del W
+	OugiWarmClear()
 
 /datum/ougi_scene/proc/OugiWarmClear()
+	ougi_warm_generation++
 	if(!ougi_warm_objs) return
-	for(var/client/C in clients)
+	for(var/client/C in ougi_warm_clients)
 		C.screen -= ougi_warm_objs
 	for(var/obj/O in ougi_warm_objs)
 		del O
 	ougi_warm_objs = null
+	ougi_warm_clients = null
 
 /datum/ougi_scene/End(force = 0)
 	OugiWarmClear()

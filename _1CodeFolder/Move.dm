@@ -88,7 +88,7 @@ mob/Move()
 		for(var/obj/Turfs/CustomObj1/customObject in loc)
 			if(customObject.edge && (customObject.dir in list(dir,turn(dir,45),turn(dir,-45))))
 				return
-	..()
+	. = ..()
 
 	if(shadow_pool && length(shadow_pool) && glob && glob.WORLD_SHADOWS)
 		for(var/obj/fx_worldshadow/s in shadow_pool)
@@ -99,10 +99,12 @@ mob/Move()
 		for(var/obj/Turfs/Edges/A in loc)
 			if(!(A.dir in list(dir,turn(dir,90),turn(dir,-90),turn(dir,45),turn(dir,-45))))
 				loc=Former_Location
+				. = 0
 				break
 		for(var/obj/Turfs/CustomObj1/customObject in loc)
 			if(customObject.edge && (customObject.dir in list(dir,turn(dir,90),turn(dir,-90),turn(dir,45),turn(dir,-45))))
 				loc = Former_Location
+				. = 0
 				break
 	if(Bleed > 0 && !Knockback && !is_dashing && client && (!PmActive() || loc != Former_Location))
 		WoundSelf(0.01)

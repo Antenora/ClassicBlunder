@@ -20,6 +20,11 @@ obj/Skills/Queue/Lightning_Plasma_Strike
 	HitSparkDispersion=32
 	ActiveMessage="is surrounded by roar of thunder!"
 	HitMessage="tears their opponent apart with golden fangs of light!"
+	Use(mob/user, noGCD = FALSE)
+		if(user.SagaLevel<5 && user.HealthPct()>15 && !user.InjuryAnnounce)
+			user << "You can't use this technique except when in a dire pinch!"
+			return 0
+		return ..()
 	verb/Lightning_Plasma_Strike()
 		set category="Skills"
 		set name="Lightning Plasma (Strike)"

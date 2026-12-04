@@ -49,6 +49,9 @@ obj/Skills/Queue
 				src.DamageMult=4.45
 				src.Stunner=2
 				src.Quaking=8
+		Use(mob/user, noGCD = FALSE)
+			adjust(user)
+			return ..()
 		verb/Ars_Arcanum()
 			set category="Skills"
 			adjust(usr)

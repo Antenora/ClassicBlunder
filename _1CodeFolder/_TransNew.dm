@@ -151,13 +151,12 @@ mob/proc/CanTransform()
 			if(transActive+1 == 4 && race.transformations[4].first_time)
 				// first time super saiyan god has special conditions
 				var/num_of_saiyans = 0
-				for(var/mob/player in party)
+				for(var/mob/Players/player in players)
 					if(num_of_saiyans>=4) break
-					if(player == src)
+					if(player == src || player.Transfering != src || player.KO || get_dist(player, src) > 15)
 						continue
 					if((player.isRace(SAIYAN) || player.isRace(HALFSAIYAN)))
-						if(player.Transfering && player.Transfering == src)
-							num_of_saiyans++
+						num_of_saiyans++
 				if(num_of_saiyans<4)
 					src << "You can't transform into this form like that."
 					return 0
@@ -168,7 +167,7 @@ mob/proc/CanTransform()
 		if(length(race.transformations) >= 4 && race.transformations[4].type == /transformation/saiyan/super_saiyan_4 && transActive+1 == 4)
 			src << "You can't transform into this form like that."
 			return 0
-		if(length(race.transformations) >= 4 && race.transformations[5].type == /transformation/saiyan/super_saiyan_god && transActive==0 && src.SSJ4FromBase && src.transUnlocked>=4)
+		if(length(race.transformations) >= 4 && race.transformations[4].type == /transformation/saiyan/super_saiyan_god && !race.transformations[4].first_time && transActive==0 && src.SSJ4FromBase && src.transUnlocked>=4)
 			src.transActive = 3
 			src.race.transformations[4].transform(src, TRUE)
 			return 0
@@ -566,7 +565,7 @@ mob/proc/WeaponSoul() // OverSoul Mechanic
 				passive_handler.Increase("DarknessFlame")
 				passive_handler.Increase("Aspect of Death")
 				passive_handler.Increase("AbyssMod", 3)
-				var/i='amaterasu.dmi'
+				var/i='Icons/Effects/amaterasu.dmi'
 				var/image/w=image(icon=s.icon, pixel_x=s.pixel_x, pixel_y=s.pixel_y, loc=src, layer=EFFECTS_LAYER)
 				animate(w, alpha=0, color=list(0,0,0, 0,0,0, 0,0,0, 0,0,0))
 				for(var/turf/t in Turf_Circle(src, 5))

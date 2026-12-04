@@ -169,7 +169,7 @@
 	proc/SetEnergy(on, value = 0)
 		plate_on = on
 		eplate.alpha = (on && shown) ? 255 : 0
-		etext.alpha = eplate.alpha
+		etext.alpha = 0
 		if(!on)
 			last_energy = -1
 			return
@@ -177,10 +177,7 @@
 		if(n == last_energy)
 			return
 		last_energy = n
-		var/len = length("[n]")
-		etext.maptext_width = HEAT_DIGIT_W * len + 2
-		etext.pixel_x = HEAT_BAR_W + HEAT_PLATE_GAP + HEAT_PLATE_W - HEAT_TEXT_RIGHT - HEAT_DIGIT_W * len
-		etext.maptext = "<span style=\"[SHUD_FONT_STYLE]; color:[n > 0 ? HEAT_TEXT_ON : HEAT_TEXT_DRY]\">[n]</span>"
+
 	proc/Idle()
 		track.alpha = 0
 		fill.alpha = 0
@@ -233,7 +230,6 @@ client/InitHeatHUD()
 	ResetHeatHUD()
 	if(!mob) return
 	heat_bar = new
-	screen += heat_bar
 	PositionHeatHUD()
 	RefreshHeatHUD()
 
@@ -244,11 +240,7 @@ client/ResetHeatHUD()
 	heat_bar = null
 
 client/PositionHeatHUD()
-	if(!heat_bar) return
-	var/cx = GunBarCenterX()
-	if(isnull(cx)) return
-	var/total = HEAT_BAR_W + (heat_bar.plate_on ? HEAT_PLATE_GAP + HEAT_PLATE_W : 0)
-	heat_bar.screen_loc = "1:[cx - round(total / 2)],SOUTH:[HEAT_BAR_Y]"
+	return
 
 client/RefreshHeatHUD()
 	if(!heat_bar || !mob) return
@@ -256,6 +248,7 @@ client/RefreshHeatHUD()
 	if(!S)
 		if(heat_bar.shown)
 			heat_bar.SetShown(0)
+			GameUIHudMeters()
 		return
 	if(!heat_bar.shown)
 		heat_bar.SetShown(1)
@@ -278,3 +271,4 @@ client/RefreshHeatHUD()
 	heat_bar.last_heat = S.heat
 	heat_bar.last_tick = S.heat_tick
 	heat_bar.last_over = S.overheated
+	GameUIHudMeter("heat")

@@ -32,12 +32,8 @@ atom/movable
 		gfx_wind_phase = 0
 		gfx_wind_loop_key
 		gfx_wind_loop_id = 0
+		gfx_wind_static = 0
 		gfx_material_bucket_key
-
-turf
-	var/tmp
-		_gfx_ao_mask = -1
-		list/_gfx_ao_overlays
 
 client
 	var/tmp
@@ -45,11 +41,6 @@ client
 		list/gfx_foreground_targets
 		list/gfx_foreground_tokens
 		gfx_foreground_serial = 0
-		gfx_ao_scan_x = 0
-		gfx_ao_scan_y = 0
-		gfx_ao_scan_z = 0
-		gfx_ao_scan_radius = 0
-		gfx_ao_scan_incomplete = TRUE
 		gfx_depth_key
 		list/gfx_depth_materials
 
@@ -59,12 +50,12 @@ mob
 	standing = TRUE
 	var/tmp/_gfx_reflection_cardinal_dir = SOUTH
 
-mob/gfx_camera
+obj/gfx_camera
 	casts_contact_shadow = 0
 	gfx_directional_response = 0
 
 //CustomTurf copies water art without the Water vars, so match by icon too
-var/list/_gfx_reflective_water_icons = list('Waters.dmi', 'PurpleWaterfall.dmi', 'water_tile.dmi')
+var/list/_gfx_reflective_water_icons = list('Waters.dmi')
 
 proc/GfxIsWaterSurface(turf/T)
 	if(!T) return FALSE
@@ -77,10 +68,10 @@ proc/GfxIsPermanentReflectiveSurface(turf/T)
 
 //pixel movement can leave loc a tile behind the visible center - ground checks use these
 proc/GfxWorldPixelCenterX(atom/movable/A)
-	return A ? (A.x - 1) * world.icon_size + A.step_x + world.icon_size / 2 : 0
+	return A ? (A.x - 1) * world.icon_size + A.step_x + 16 : 0
 
 proc/GfxWorldPixelCenterY(atom/movable/A)
-	return A ? (A.y - 1) * world.icon_size + A.step_y + world.icon_size / 2 : 0
+	return A ? (A.y - 1) * world.icon_size + A.step_y + 16 : 0
 
 proc/GfxGroundTurf(atom/movable/A)
 	if(!A || !A.z) return null
@@ -101,10 +92,6 @@ turf/Waters
 	gfx_wettable = 1
 	gfx_reflectivity = 0.9
 
-turf/Waterfall
-	gfx_material_id = "water"
-	gfx_wettable = 1
-	gfx_reflectivity = 0.85
 
 obj/LifeSkills/Tree
 	gfx_material_id = "foliage"
@@ -116,56 +103,6 @@ obj/LifeSkills/Tree
 	gfx_directional_response = 0.55
 	gfx_occlusion_height = 2
 
-obj/Turfs/Trees
-	gfx_material_id = "foliage"
-	casts_contact_shadow = 1
-	gfx_contact_width = 1.45
-	gfx_contact_depth = 0.62
-	foreground_occluder = 1
-	gfx_wind_response = 0.55
-	gfx_directional_response = 0.5
-	gfx_occlusion_height = 2
-
-obj/Turfs/LightProp
-	gfx_material_id = "emissive_prop"
-	casts_contact_shadow = 1
-	gfx_emissive_color = "#ffc078"
-	gfx_emissive_strength = 90
-	gfx_directional_response = 0.28
-
-obj/Turfs/LightProp/Campfire
-	gfx_emissive_color = "#ff8038"
-	gfx_emissive_strength = 110
-
-obj/Turfs/LightProp/BlueLamp
-	gfx_emissive_color = "#7fb0ff"
-
-obj/Turfs/LightProp/GreenLamp
-	gfx_emissive_color = "#8fffb0"
-
-obj/Turfs/Torch1
-	gfx_material_id = "emissive_prop"
-	casts_contact_shadow = 1
-	gfx_emissive_color = "#ffb060"
-	gfx_emissive_strength = 80
-
-obj/Turfs/Torch2
-	gfx_material_id = "emissive_prop"
-	casts_contact_shadow = 1
-	gfx_emissive_color = "#ffb060"
-	gfx_emissive_strength = 80
-
-obj/Turfs/Torch3
-	gfx_material_id = "emissive_prop"
-	casts_contact_shadow = 1
-	gfx_emissive_color = "#ffb060"
-	gfx_emissive_strength = 80
-
-obj/Turfs/Fire
-	gfx_material_id = "emissive_prop"
-	casts_contact_shadow = 1
-	gfx_emissive_color = "#ff8038"
-	gfx_emissive_strength = 105
 
 obj/Turfs/Edges
 	gfx_material_id = "stone_edge"
@@ -175,30 +112,6 @@ obj/Turfs/Edges
 	gfx_directional_response = 0.62
 	foreground_fade_alpha = 125
 
-obj/Turfs/bridgeN
-	gfx_structure_role = GFX_STRUCTURE_RAIL
-	gfx_elevation_level = 1
-	gfx_occlusion_height = 1
-	gfx_directional_response = 0.48
-	foreground_fade_alpha = 135
-obj/Turfs/bridgeS
-	gfx_structure_role = GFX_STRUCTURE_RAIL
-	gfx_elevation_level = 1
-	gfx_occlusion_height = 1
-	gfx_directional_response = 0.48
-	foreground_fade_alpha = 135
-obj/Turfs/bridgeE
-	gfx_structure_role = GFX_STRUCTURE_RAIL
-	gfx_elevation_level = 1
-	gfx_occlusion_height = 1
-	gfx_directional_response = 0.48
-	foreground_fade_alpha = 135
-obj/Turfs/bridgeW
-	gfx_structure_role = GFX_STRUCTURE_RAIL
-	gfx_elevation_level = 1
-	gfx_occlusion_height = 1
-	gfx_directional_response = 0.48
-	foreground_fade_alpha = 135
 
 obj/Turfs/Newturfs/IndustrialBridge
 	gfx_material_id = "metal_deck"
@@ -206,12 +119,9 @@ obj/Turfs/Newturfs/IndustrialBridge
 	gfx_walk_elevation = 1
 	gfx_directional_response = 0.42
 
-var/icon/_gfx_contact_icon
-var/list/_gfx_ao_icons = list()
-var/list/_gfx_ao_dirty = list()
-var/list/_gfx_direction_masks = list()
-var/icon/_gfx_reflection_fade_icon
-var/icon/_gfx_light_reflection_icon
+var/icon/_gfx_contact_icon = 'Icons/small_shadow.dmi'
+var/list/_gfx_direction_masks = list("1" = BAKED_GFX_DIRMASK_NORTH, "2" = BAKED_GFX_DIRMASK_SOUTH, "4" = BAKED_GFX_DIRMASK_EAST, "8" = BAKED_GFX_DIRMASK_WEST)
+var/icon/_gfx_light_reflection_icon = BAKED_GFX_LIGHT_REFLECTION
 var/list/_gfx_material_atoms = list()
 var/list/_gfx_material_buckets = list()
 var/list/_gfx_highlight_atoms = list()
@@ -312,7 +222,6 @@ var/_gfx_actor_reflection_ticks = 0
 
 	proc/Refresh(strength)
 		if(!owner || !surface) return
-		_GfxDepthBuildIcons()
 		loc = surface
 		icon = _gfx_light_reflection_icon
 		icon_state = null
@@ -349,52 +258,6 @@ proc/GfxDirectionalKey(dx, dy)
 	var/ay = abs(dy)
 	if(ay >= ax) return dy >= 0 ? NORTH : SOUTH
 	return dx >= 0 ? EAST : WEST
-
-proc/_GfxDepthBuildIcons()
-	if(_gfx_contact_icon && _gfx_direction_masks.len && _gfx_reflection_fade_icon && _gfx_light_reflection_icon) return
-	if(!_gfx_contact_icon)
-		_gfx_contact_icon = icon('Icons/small_shadow.dmi')
-	if(!_gfx_ao_icons.len)
-		for(var/d in list(NORTH, SOUTH, EAST, WEST))
-			var/icon/I = icon('sandstorm.dmi')
-			I.Scale(32, 32)
-			I.DrawBox(null, 1, 1, 32, 32)
-			for(var/n = 0, n < 7, n++)
-				var/a = round(105 * (1 - n / 7) * (1 - n / 7))
-				switch(d)
-					if(NORTH) I.DrawBox(rgb(0, 0, 0, a), 1, 32 - n, 32, 32 - n)
-					if(SOUTH) I.DrawBox(rgb(0, 0, 0, a), 1, 1 + n, 32, 1 + n)
-					if(EAST) I.DrawBox(rgb(0, 0, 0, a), 32 - n, 1, 32 - n, 32)
-					if(WEST) I.DrawBox(rgb(0, 0, 0, a), 1 + n, 1, 1 + n, 32)
-			_gfx_ao_icons["[d]"] = I
-	if(!_gfx_direction_masks.len)
-		//fallback cardinal gradient masks for sprites without a normal map
-		for(var/d in list(NORTH,SOUTH,EAST,WEST))
-			var/icon/M = icon('sandstorm.dmi')
-			M.Scale(128,128)
-			M.DrawBox(null,1,1,128,128)
-			for(var/n = 1, n <= 128, n++)
-				var/f = clamp(0.16 + (n - 1) / 127 * 0.84, 0, 1)
-				var/a = round(f*f*230)
-				switch(d)
-					if(NORTH) M.DrawBox(rgb(255,255,255,a),1,n,128,n)
-					if(SOUTH) M.DrawBox(rgb(255,255,255,a),1,129-n,128,129-n)
-					if(EAST) M.DrawBox(rgb(255,255,255,a),n,1,n,128)
-					if(WEST) M.DrawBox(rgb(255,255,255,a),129-n,1,129-n,128)
-			_gfx_direction_masks["[d]"] = M
-	if(!_gfx_reflection_fade_icon)
-		var/icon/F = icon('sandstorm.dmi')
-		F.Scale(128,128)
-		F.DrawBox(null,1,1,128,128)
-		for(var/py = 1, py <= 128, py++)
-			var/f = clamp((128 - py) / 104, 0, 1)
-			F.DrawBox(rgb(255,255,255,round(f*f*255)),1,py,128,py)
-		_gfx_reflection_fade_icon = F
-	if(!_gfx_light_reflection_icon)
-		var/icon/R = icon('Icons/small_shadow.dmi')
-		R.Scale(18,30)
-		R.Blend("#ffffff", ICON_ADD)
-		_gfx_light_reflection_icon = R
 
 proc/GfxMaterialBucketKey(atom/movable/A)
 	if(!A || !get_turf(A)) return null
@@ -462,6 +325,7 @@ proc/GfxRefreshStructureMetadata(atom/movable/A)
 		_gfx_material_atoms |= A
 		GfxMaterialBucketRegister(A)
 		if(!A.gfx_wind_phase) A.gfx_wind_phase = rand(0, 359)
+		if(A.gfx_wind_response > 0 && !A.gfx_wind_base_transform) GfxWindDropSwayFrame(A)
 		GfxApplyStructureVisuals(A)
 		GfxRefreshMaterialVisuals(A)
 
@@ -673,6 +537,7 @@ proc/GfxRefreshMaterialVisuals(atom/movable/A)
 	GfxEnsureEmissiveReflection(A)
 
 var/_gfx_wind_epoch = 1
+var/_gfx_wind_held = 0
 
 proc/GfxWindChanged()
 	_gfx_wind_epoch++
@@ -717,7 +582,8 @@ proc/GfxWindLoop(atom/movable/X, list/keys, f, phase, loop_id, list/kids, list/k
 			GfxWindChain(K, kidkeys, j, quarter)
 
 proc/GfxApplyMaterialWind(atom/movable/A)
-	if(!A || A.gfx_wind_response <= 0) return
+	if(!A || A.gfx_wind_response <= 0 || _gfx_wind_held) return
+	if(A.GfxLeafWind()) return
 	if(A.gfx_canopy_obj)
 		var/obj/gfx_canopy/CN = A.gfx_canopy_obj
 		var/turf/PT = get_turf(A)
@@ -746,8 +612,7 @@ proc/GfxApplyMaterialWind(atom/movable/A)
 	var/mx = (glob && glob.WIND_MAX_PX) ? glob.WIND_MAX_PX : 24
 	var/list/kids = list()
 	for(var/atom/movable/V in A.vis_contents)
-		if(V == A.gfx_canopy_obj) continue
-		if(V == A.gfx_canopy_shaft_obj) continue //the sun shaft holds its own lean, not the sway
+		if(V == A.gfx_canopy_obj || V.gfx_wind_static) continue
 		kids += V
 	var/wkey = "[round(power, 0.02)]:[amp]:[mn]:[mx]:[A.gfx_wind_response]:[kids.len]"
 	if(A.gfx_wind_loop_key == wkey) return
@@ -779,6 +644,33 @@ proc/GfxApplyMaterialWind(atom/movable/A)
 	var/list/kidkeys = list(SP, ID, SN, ID)
 	GfxWindLoop(A, keys, 2.4 + power * 2.2, A.gfx_wind_phase, A.gfx_wind_loop_id, kids, kidkeys)
 
+atom/movable/proc/GfxLeafWind()
+	return 0
+
+atom/movable/proc/GfxLeafWindRest()
+	return
+
+proc/GfxWindDropSwayFrame(atom/movable/A)
+	var/matrix/M = A.transform
+	if(M && M.a == 1 && M.d == 0 && M.e == 1 && M.f == 0 && M.b != 0)
+		A.transform = null
+
+proc/GfxWindRestForSave(list/objs)
+	_gfx_wind_held = 1
+	for(var/atom/movable/A in objs)
+		A.GfxLeafWindRest()
+		if(!A.gfx_wind_base_transform) continue
+		A.gfx_wind_loop_id++
+		A.gfx_wind_loop_key = null
+		animate(A, transform = A.gfx_wind_base_transform, time = 5, flags = ANIMATION_LINEAR_TRANSFORM)
+		for(var/atom/movable/V in A.vis_contents)
+			if(V == A.gfx_canopy_obj || V.gfx_wind_static) continue
+			animate(V, transform = matrix(), time = 5, flags = ANIMATION_LINEAR_TRANSFORM)
+
+proc/GfxWindResumeAfterSave()
+	_gfx_wind_held = 0
+	GfxWindChanged()
+
 proc/GfxClearMaterialVisuals(atom/movable/A)
 	if(!A) return
 	if(A.gfx_contact_shadow)
@@ -799,7 +691,6 @@ proc/GfxEnsureContactShadow(atom/movable/A)
 		GfxClearContactShadow(A)
 		return
 	if(!A.casts_contact_shadow || !A.icon || !get_turf(A)) return
-	_GfxDepthBuildIcons()
 	//sweep untracked strays
 	for(var/obj/gfx_contact_shadow/stray in A.vis_contents)
 		if(stray != A.gfx_contact_shadow)
@@ -816,8 +707,9 @@ proc/GfxEnsureContactShadow(atom/movable/A)
 	A.gfx_contact_shadow.pixel_x = -A.pixel_x
 	A.gfx_contact_shadow.pixel_y = -A.pixel_y - A.pixel_z - 2
 	var/alt = clamp(A.pixel_z / 64, 0, 1)
-	var/foot_w = max(1, A.bound_width) / 32
-	var/foot_h = max(1, A.bound_height) / 32
+	var/list/fr = ismob(A) ? list(0, 0, 32, 32) : ReachRect(A)
+	var/foot_w = max(1, fr[3]) / 32
+	var/foot_h = max(1, fr[4]) / 32
 	var/base_w = A.gfx_contact_width > 0 ? A.gfx_contact_width : clamp(foot_w * 0.82, 0.7, 2.5)
 	var/base_d = A.gfx_contact_depth > 0 ? A.gfx_contact_depth : clamp(0.46 + (foot_h - 1) * 0.12, 0.42, 1)
 	var/alt_scale = 1 - alt * 0.4
@@ -836,32 +728,8 @@ proc/GfxAOInvalidateNear(turf/T)
 	Hd2dInvalidateColumn(T) //wall-shadow stack heights go stale on the same edits
 	GfxWaterIndexInvalidate(T)
 	Hd2dSeedChunkInvalidate(T)
-	for(var/turf/N in range(1, T))
-		N._gfx_ao_mask = -1
-		_gfx_ao_dirty |= N
-
-proc/GfxAORecompute(turf/T)
-	if(!T) return
-	_gfx_ao_dirty -= T
-	_GfxDepthBuildIcons()
-	if(T._gfx_ao_overlays)
-		for(var/image/I in T._gfx_ao_overlays)
-			T.overlays -= I
-	T._gfx_ao_overlays = null
-	var/mask = 0
-	if(!IsLightOccluder(T))
-		for(var/d in list(NORTH, SOUTH, EAST, WEST))
-			var/turf/N = get_step(T, d)
-			if(!IsLightOccluder(N) || istype(N, /turf/swapmap_border)) continue
-			mask |= d
-			var/image/I = image(_gfx_ao_icons["[d]"], T)
-			I.plane = SHADOW_PLANE
-			I.layer = 0.5
-			I.appearance_flags = RESET_COLOR | RESET_ALPHA | KEEP_APART
-			T.overlays += I
-			if(!T._gfx_ao_overlays) T._gfx_ao_overlays = list()
-			T._gfx_ao_overlays += I
-	T._gfx_ao_mask = mask
+	VisibleTilesTurfChanged(T)
+	perditionTerrainDirty += T
 
 proc/GfxAreaReflectionStrength(area/A)
 	var/datum/environment_profile/P = EnvProfile(A)
@@ -881,7 +749,7 @@ proc/_GfxScanReflectionDir(turf/source, direction, offset_x, offset_y, radius = 
 	for(var/tiles = 1, tiles <= radius, tiles++)
 		T = get_step(T, direction)
 		if(!T) return null
-		if(GfxIsWaterSurface(T) && !T.Lava && T.gfx_reflectivity != 0)
+		if(GfxIsWaterSurface(T) && !T.Lava && T.gfx_reflectivity != 0 && !Map48IsFall(T))
 			var/axis_offset = 0
 			switch(direction)
 				if(SOUTH) axis_offset = max(0, offset_y)
@@ -1013,13 +881,6 @@ proc/_GfxDepthProcess()
 	var/list/seen_wind = list()
 	var/list/held_materials = list()
 	var/wstamp = GfxWindStamp()
-	var/ao_budget = max(80, round(280 * GfxBudgetScale() / (1 + GfxAdaptiveTier())))
-	while(_gfx_ao_dirty.len && ao_budget > 0)
-		var/turf/dirty = _gfx_ao_dirty[1]
-		_gfx_ao_dirty.Cut(1, 2)
-		if(!dirty || dirty._gfx_ao_mask >= 0) continue
-		GfxAORecompute(dirty)
-		ao_budget--
 	for(var/mob/Players/P in players)
 		if(!P.client) continue
 		GfxForegroundPass(P.client)
@@ -1053,20 +914,7 @@ proc/_GfxDepthProcess()
 					seen_wind[A] = 1
 			P.client.gfx_depth_key = dkey
 			P.client.gfx_depth_materials = cm
-		var/needs_ao_scan = P.client.gfx_ao_scan_incomplete || P.client.gfx_ao_scan_x != view_turf.x || P.client.gfx_ao_scan_y != view_turf.y || P.client.gfx_ao_scan_z != view_turf.z || P.client.gfx_ao_scan_radius != visible_r
-		if(needs_ao_scan)
-			P.client.gfx_ao_scan_x = view_turf.x
-			P.client.gfx_ao_scan_y = view_turf.y
-			P.client.gfx_ao_scan_z = view_turf.z
-			P.client.gfx_ao_scan_radius = visible_r
-			P.client.gfx_ao_scan_incomplete = FALSE
-			for(var/turf/T in view(visible_r, view_anchor))
-				if(T._gfx_ao_mask >= 0) continue
-				if(ao_budget <= 0)
-					P.client.gfx_ao_scan_incomplete = TRUE
-					break
-				GfxAORecompute(T)
-				ao_budget--
+		LightBakeClientPass(P.client, view_turf, visible_r)
 	for(var/mob/M in seen_mobs)
 		GfxEnsureContactShadow(M)
 		GfxEnsureMaterialHighlight(M)
@@ -1099,7 +947,6 @@ var/_gfx_depth_boot = _GfxDepthBoot()
 
 proc/_GfxDepthBoot()
 	spawn(110)
-		_GfxDepthBuildIcons()
 		_GfxActorReflectionLoop()
 		_GfxDepthLoop()
 	return 1

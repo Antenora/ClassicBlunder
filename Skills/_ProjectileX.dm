@@ -145,6 +145,7 @@ obj
 				FireFromEnemy=1//With this, the zone will be centered on the enemy you're targeting.
 				FireFromSelf=0//With this, the zone will be centered on you.
 				StormFall//Only go down.
+				StormFallHoming = 0
 				Piercing//passthrough
 				PiercingBang//explode when it passes through. purely visual
 				AttackReplace//triggers on melee attack facing nothing
@@ -1448,6 +1449,7 @@ obj
 				SkillCost=40
 				Copyable=2
 				ZoneAttack=1
+				StormFallHoming=1
 				EnergyCost=3
 				Distance=24
 				DropDistance=22
@@ -5383,7 +5385,7 @@ mob
 							var/obj/leftOver/Blood/b = new(T, src, be)
 							T.applyLeftOver(src, b, b.lifetime)
 					last_style_effect = world.time
-			if(Z.StormFall)
+			if(Z.StormFall && !Z.StormFallHoming)
 				Z.Homing=0//You can't home if you're just going down, down, in an earlier round...
 			if(Z.IsSpell)
 				src.SpellWeave(Z)
@@ -5463,7 +5465,7 @@ mob
 						if(!src.EnergyFXChargeHook(Z))
 							src.Chargez("Add")
 						if(src.HasQuickCast())
-							sleep(10*Z.Charge/(src.GetQuickCast()*(1+(src.GetKiControlMastery()*0.1))))
+							sleep(10*Z.Charge/((src.GetQuickCast()+1)*(1+(src.GetKiControlMastery()*0.1))))
 						else
 							sleep(10*Z.Charge/(1+(src.GetKiControlMastery()*0.1)))
 						src.Chargez("Remove")
@@ -5475,7 +5477,7 @@ mob
 								else
 									src.Chargez("Add", image(icon=Z.ChargeIcon, pixel_x=Z.ChargeIconX, pixel_y=Z.ChargeIconY), 0)
 							if(src.HasQuickCast())
-								sleep(10*Z.Charge/(src.GetQuickCast()*(1+(src.GetKiControlMastery()*0.1))))
+								sleep(10*Z.Charge/((src.GetQuickCast()+1)*(1+(src.GetKiControlMastery()*0.1))))
 							else
 								sleep(10*Z.Charge/(1+(src.GetKiControlMastery()*0.1)))
 							src.Chargez("Remove", image(icon=Z.ChargeIcon, pixel_x=Z.ChargeIconX, pixel_y=Z.ChargeIconY))
@@ -5485,7 +5487,7 @@ mob
 							else
 								KenShockwave(src,icon='KenShockwaveFocus.dmi',Size=0.3, Blend=2, Time=2)
 							if(src.HasQuickCast())
-								sleep(10*Z.Charge/(src.GetQuickCast()*(1+(src.GetKiControlMastery()*0.1))))
+								sleep(10*Z.Charge/((src.GetQuickCast()+1)*(1+(src.GetKiControlMastery()*0.1))))
 							else
 								sleep(10*Z.Charge/(1+(src.GetKiControlMastery()*0.1)))
 
@@ -5772,7 +5774,7 @@ mob
 			if(Z.Stream&&Z.Area=="Blast")
 				src.Beaming=0
 				src.icon_state=""
-			if(Z.MultiShots==0)
+			if(Z.MultiShots==0 && !(Z.Buster && Z.Charging))
 				if(Z.Area!="Beam")
 					if(Z.TempDamage)
 						Z.TempDamage=0
@@ -5917,7 +5919,7 @@ obj
 							src.loc = Origin
 						else if(!Z.IconChargeOverhead && !Z.HyperHoming && !Z.Continuous && !Z.ClusterBit)
 							src.loc = src.Owner.loc
-							walk_to(src, Origin, 0, 0, 32)
+							walk_to(src, Origin, 0, 0, world.icon_size)
 						else
 							src.loc = Origin
 					else
@@ -6094,6 +6096,7 @@ obj
 					src.SoulFire=Z.SoulFire
 					src.Stasis=Z.Stasis
 					src.StormFall=Z.StormFall
+					src.StormFallHoming=Z.StormFallHoming
 					src.Excruciating=Z.Excruciating
 					src.MaimStrike=Z.MaimStrike
 					src.BuffSelf=Z.BuffSelf
@@ -6108,7 +6111,11 @@ obj
 					src.WarpUserBehind=Z.WarpUserBehind
 					src.WarpUserFlashChange=Z.WarpUserFlashChange
 					src.LingeringTornado=Z.LingeringTornado
-					src.Backfire=Z.BackfireShot
+					if(Z.BackfireShot)
+						spawn(1)
+							while(src && src.loc && src.Owner && !src.Killed && get_dist(src, src.Owner) < 2)
+								sleep(1)
+							if(src) src.Backfire=1
 					src.FadeOut=Z.FadeOut
 					src.GoldScatter = Z.GoldScatter
 					src.Primordial = Z.Primordial
@@ -6195,7 +6202,7 @@ obj
 						overhead_caster.Beaming=0.5
 						var/T
 						if(src.Owner.HasQuickCast())
-							T=10*Z.Charge/(src.Owner.GetQuickCast()*(1+(src.Owner.GetKiControlMastery()*0.1)))*(1/(src.Owner.GetRecov()**(1/2)))
+							T=10*Z.Charge/((src.Owner.GetQuickCast()+1)*(1+(src.Owner.GetKiControlMastery()*0.1)))*(1/(src.Owner.GetRecov()**(1/2)))
 						else
 							T=10*Z.Charge/(1+(src.Owner.GetKiControlMastery()*0.1))*(1/(src.Owner.GetRecov()**(1/2)))
 						EnergyFXProjectileCharge(src, T)
@@ -6581,6 +6588,11 @@ obj
 										Dirs.Remove(src.dir)
 										Dirs.Remove(turn(a:dir,180))
 										src.dir=pick(Dirs)
+										if(!isnull(src.FlightAngle))
+											src.FlightAngle += 180
+											if(src.FlightAngle >= 360)
+												src.FlightAngle -= 360
+											src.dir = GunAngleDir(src.FlightAngle)
 										if(ismob(a))
 											FlashDeflect(a, src)
 										if(a:CheckSlotless("Deflector Shield"))
@@ -6995,10 +7007,10 @@ obj
 									if((src.SpellElement == "Water" || src.SpellElement == "Ice") && m.passive_handler.Get("ChillAbsorb"))
 										_stdAbsorb = 1
 										m.HealHealth(EffectiveDamage * (0.1 * m.passive_handler.Get("ChillAbsorb")))
-									else if(src.Shocking && m.passive_handler.Get("ShockAbsorb"))
+									else if(src.SpellElement == "Lightning" && m.passive_handler.Get("ShockAbsorb"))
 										_stdAbsorb = 1
 										m.HealHealth(EffectiveDamage * (0.1 * m.passive_handler.Get("ShockAbsorb")))
-									else if(src.Shearing && m.passive_handler.Get("WindAbsorb"))
+									else if(src.SpellElement == "Wind" && m.passive_handler.Get("WindAbsorb"))
 										_stdAbsorb = 1
 										m.HealHealth(EffectiveDamage * (0.1 * m.passive_handler.Get("WindAbsorb")))
 									else if(EnergyAbsorbHit(m, EffectiveDamage))
@@ -7293,7 +7305,7 @@ obj
 								var/pcx = LowerX() + Width()/2 + vhb_ax //FireOffset skills detonate where the art died
 								var/pcy = LowerY() + Height()/2 + vhb_ay
 								if(glob.PIXEL_DEBUG) world.log << "PXC: [src] endpoint blast at ([x],[y]) r=[pr]"
-								for(var/mob/m in view(round(pr/32)+2, src) | BigBodiesNear(src, round(pr/32)+2, TRUE))
+								for(var/mob/m in view(round(pr/world.icon_size)+2, src) | BigBodiesNear(src, round(pr/world.icon_size)+2, TRUE))
 									if(src.Killed || !src.Owner)
 										break
 									if(CircleHitsBody(pcx, pcy, pr, m))
@@ -7448,10 +7460,11 @@ obj
 										var/ODir=src.dir
 										while(src.dir==ODir)
 											src.dir=pick(NORTH, NORTHEAST, NORTHWEST, EAST, WEST, SOUTHEAST, SOUTHWEST, SOUTH)
-								if(!src.Static&&!src.StormFall)
+								if(!src.Static&&(!src.StormFall||(src.StormFallHoming&&src.Homing&&src.pixel_z<=0)))
 									step(src, src.dir)
 								else//for statics
-									src.Distance--
+									if(!(src.StormFallHoming && src.Homing && src.pixel_z > 0))
+										src.Distance--
 									if(src.StormFall && !src.storm_dropped)
 										animate(src, pixel_z=-1, flags=ANIMATION_RELATIVE)
 							if(src.Area=="Beam"&&!src.clash_lock) //a clash formed mid-iteration: no extra step

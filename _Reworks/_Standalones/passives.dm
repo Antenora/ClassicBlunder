@@ -26,7 +26,11 @@ passive
 
 		Get(passive) // returns value of passive if it exists/has anything
 			var/list/L = plist(passive)
-			return L[passive] ? L[passive] : 0
+			. = L[passive] ? L[passive] : 0
+			if(cfgp_live_count)
+				var/list/H = cfgp_live_passives[src]
+				if(H && H[passive] && isnum(.))
+					. += H[passive]
 		operator[](passive)
 			return Get(passive)
 		plist(passive)

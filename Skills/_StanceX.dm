@@ -83,7 +83,7 @@ obj
 							src.Selecting=0
 							return
 						Selected=Ask(usr, "What style would you like to use?", "Set Style", null, "pick", Styles, 0)
-						if(Selected=="Cancel")
+						if(!istype(Selected, /obj/Skills/Buffs/NuStyle))
 							src.Selecting=0
 							return
 						Selected.Trigger(usr)

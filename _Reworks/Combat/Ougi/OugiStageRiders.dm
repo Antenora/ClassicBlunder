@@ -8,11 +8,11 @@
 var/list/ougi_icon_sizes = list()
 
 proc/OugiIconSize(ic)
-	if(!ic) return list(world.icon_size, world.icon_size)
+	if(!ic) return list(32, 32)
 	var/list/s = ougi_icon_sizes[ic]
 	if(!s)
 		var/icon/I = icon(ic)
-		s = I ? list(I.Width(), I.Height()) : list(world.icon_size, world.icon_size)
+		s = I ? list(I.Width(), I.Height()) : list(32, 32)
 		ougi_icon_sizes[ic] = s
 	return s
 

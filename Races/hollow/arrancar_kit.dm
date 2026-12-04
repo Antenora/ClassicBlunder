@@ -62,7 +62,7 @@ mob/var/list/HollowHierroApplied
 	verb/High_Speed_Regeneration()
 		set name = "High-Speed Regeneration"
 		set category = "Skills"
-		src.Trigger(usr)
+		call(src, "Regenerate")()
 
 /obj/Skills/Hollow/Specialize
 	name = "Specialize"
@@ -102,8 +102,8 @@ mob/var/list/HollowHierroApplied
 				return
 			User.HollowSpec = choice
 			User.HollowGrantHierro()
-			User.HollowSyncSkills()
 			OMsg(User, "<b><font color=#e8e8e8>[User] settles into the shape they will keep.</font></b>")
+			User.HollowSyncSkills()
 
 mob/var/tmp/HollowRegenNext = 0
 

@@ -641,7 +641,7 @@ NEW VARIABLES
 				if(altered) return
 				if(selectedPassive == "None")
 					p.PoweredFormSetup()
-				passives = list("[selectedPassive]" = 1, "KiControl" = 1, "EnergyLeak" = 1)
+				passives = (selectedPassive && selectedPassive != "None") ? list("[selectedPassive]" = 1, "KiControl" = 1, "EnergyLeak" = 1) : list("KiControl" = 1, "EnergyLeak" = 1)
 				vars["[selectedStats[1]]Mult"] = 1.15+herobuff
 				vars["[selectedStats[2]]Mult"] = 1.1+(herobuff*0.75)
 				vars["[selectedStats[3]]Mult"] = 1.05+(herobuff*0.5)
@@ -1578,6 +1578,7 @@ NEW VARIABLES
 				adjust(usr)
 				src.Trigger(usr)
 		SaiyanRoar
+			BuffName = "Saiyan Roar"
 			SignatureTechnique=3
 			Mastery=1
 			UnrestrictedBuff=1
@@ -1599,6 +1600,7 @@ NEW VARIABLES
 				set category="Skills"
 				src.Trigger(usr)
 		RoyalLineage
+			BuffName = "Royal Lineage"
 			SignatureTechnique=3
 			Mastery=1
 			UnrestrictedBuff=1
@@ -1609,11 +1611,14 @@ NEW VARIABLES
 			OffMessage="contains their superiority."
 			adjust(mob/p)
 				if(p.Potential>=glob.progress.T3_SIGS[1])
-					passives = list()
+					StrMult=1.4
+					ForMult=1.4
+					OffMult=1.35
 			verb/Royal_Lineage()
 				set category="Skills"
 				src.Trigger(usr)
 		SaiyanFervor
+			BuffName = "Saiyan Fervor"
 			SignatureTechnique=3
 			Mastery=1
 			UnrestrictedBuff=1
@@ -2031,7 +2036,7 @@ NEW VARIABLES
 			IconLockBlend=4
 			LockX=-32
 			LockY=-32
-			ActiveMessage="ignites their life-force into a sacrifical pyre!!"
+			ActiveMessage="ignites their life-force into a sacrificial pyre!!"
 			OffMessage="burns out..."
 			TextColor=rgb(255, 55, 0)
 			adjust(mob/p)
@@ -4900,7 +4905,7 @@ NEW VARIABLES
 				var/zenkaiLevel = user.AscensionsAcquired/10
 				passives = list("Adrenaline" = 1)
 				//scales off how low hp is
-				PowerMult = clamp((1+(zenkaiLevel/2))/user.HealthPct(),1, 1.5)
+				PowerMult = clamp((1+(zenkaiLevel/2))/(user.HealthPct()/100),1, 1.5)
 			verb/Saiyan_Grit()
 				set category="Skills"
 				if(!usr.BuffOn(src))
@@ -4934,7 +4939,7 @@ NEW VARIABLES
 				passives["TechniqueMastery"] = 0.5*zenkaiLevel
 				var/passiveLimit = zenkaiLevel
 				var/passiveNumber = 0
-				for(var/x in user.Target.StyleBuff.passives)
+				for(var/x in user.Target?.StyleBuff?.passives)
 					if(passiveNumber>=passiveLimit+1)
 						continue
 					// passives
@@ -10595,7 +10600,7 @@ mob
 							src << "You need to be in base form to use this!"
 							return
 					else
-						if(isRace(SAIYAN)&&src.transActive!=B.NeedsSSJ)
+						if((isRace(SAIYAN)||isRace(HUMAN))&&src.transActive!=B.NeedsSSJ)
 							src << "You need to be in Super Saiyan [B.NeedsSSJ] to use this!"
 							return
 				if(B.NeedsTrans)

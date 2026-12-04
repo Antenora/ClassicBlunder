@@ -158,7 +158,7 @@ client/proc/AHput(atom/movable/o, dx, dyTop, h = 0, atom/movable/H = null)
 	if(H) H.vis_contents += o
 
 client/proc/AhHolderSync()
-	PanelMoveTo(ah_holder, (ah_atx - 1) * 32 + ah_pan_x, (ah_aty - 1) * 32 + ah_pan_y)
+	PanelMoveTo(ah_holder, (ah_atx - 1) * world.icon_size + ah_pan_x, (ah_aty - 1) * world.icon_size + ah_pan_y)
 
 client/proc/AhObj(path, chrome = 0)
 	if(chrome)
@@ -229,8 +229,8 @@ client/proc/OpenAhMenu(obj/AuctionHouse/hall)
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
 	if(isnull(vw)) vw = 20
 	if(isnull(vh)) vh = 15
-	var/mtw = round(AH_W / 32); if(mtw * 32 < AH_W) mtw++
-	var/mth = round(AH_H / 32); if(mth * 32 < AH_H) mth++
+	var/mtw = round(AH_W / world.icon_size); if(mtw * world.icon_size < AH_W) mtw++
+	var/mth = round(AH_H / world.icon_size); if(mth * world.icon_size < AH_H) mth++
 	ah_atx = max(1, round((vw - mtw) / 2) + 1)
 	ah_aty = max(1, round((vh - mth) / 2) + 1)
 	ah_pan_x = getPref("ahPanX"); if(isnull(ah_pan_x)) ah_pan_x = 0
@@ -1240,12 +1240,12 @@ client/proc/AHPanBounds()
 	var/list/vd = splittext("[view]", "x")
 	var/vw = (vd.len >= 1) ? text2num(vd[1]) : 20
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
-	var/bx = (ah_atx - 1) * 32
-	var/by = (ah_aty - 1) * 32
+	var/bx = (ah_atx - 1) * world.icon_size
+	var/by = (ah_aty - 1) * world.icon_size
 	var/minx = -bx; if(minx > 0) minx = 0
-	var/maxx = vw * 32 - AH_W - bx; if(maxx < 0) maxx = 0
+	var/maxx = vw * world.icon_size - AH_W - bx; if(maxx < 0) maxx = 0
 	var/miny = -by; if(miny > 0) miny = 0
-	var/maxy = vh * 32 - AH_H - by; if(maxy < 0) maxy = 0
+	var/maxy = vh * world.icon_size - AH_H - by; if(maxy < 0) maxy = 0
 	return list(minx, maxx, miny, maxy)
 
 client/proc/AhPanelStart(params)

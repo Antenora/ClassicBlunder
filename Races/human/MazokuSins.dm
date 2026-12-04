@@ -331,6 +331,24 @@ obj/Skills/Queue/Kibou_ou_Hope
 	Delayer = 0.25
 	ActiveMessage = "embraces a dream that exists beyond hope..."
 	HitMessage = "goes beyond their limits and seizes the future in their hands!"
+	Use(mob/user, noGCD = FALSE)
+		if(!user.isInHighTension())
+			user << "You are not a Mazoku Human."
+			return 0
+		if(!user.passive_handler || !user.passive_handler.Get("HopeFactor"))
+			user << "You aren't hopeful enough to use this power."
+			return 0
+		if(user.isInMazokuDT())
+			user << "You cannot use this in Mazoku DT."
+			return 0
+		if(user.HealthPct() >= 40)
+			user << "You cannot use this until your health is low."
+			return 0
+		var/healthDiff = 0
+		if(user.Target && istype(user.Target, /mob/Players) && user.Target != user)
+			healthDiff = max(0, user.Target:HealthPct() - user.HealthPct())
+		src.DamageMult = 20 + (healthDiff * 2)
+		return ..()
 	verb/Kibou_ou_Hope()
 		set category = "Skills"
 		if(!usr.isInHighTension())

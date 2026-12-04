@@ -161,6 +161,11 @@ obj/Skills/AutoHit/Desperation
 		HitSparkTurns=1
 		HitSparkSize=1.1
 		HitStep=/obj/Skills/Queue/Desperation/LunarRave2
+		Use(mob/user, noGCD = FALSE)
+			var/asc = user.AscensionsAcquired
+			DamageMult=0.5*(1+asc/2)
+			Cooldown=300-(10*(asc))
+			return ..()
 		verb/Lunar_Rave()
 			set category="Skills"
 			var/asc = usr.AscensionsAcquired
@@ -184,6 +189,9 @@ obj/Skills/AutoHit/Desperation
 		HitSparkY=-32
 		HitSparkTurns=0
 		HitSparkSize=2
+		adjust(mob/p)
+			var/asc = p.AscensionsAcquired
+			DamageMult=12*(1+asc/2)
 		verb/Lunar_Rave()
 			set category="Skills"
 			var/asc = usr.AscensionsAcquired

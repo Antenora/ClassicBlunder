@@ -363,7 +363,7 @@ obj/Skills/Buffs/SpecialBuffs/Heavenly_Regalia
 		OffMult=1.25
 		ActiveMessage= "invokes the Origin of Ruin, stewing in Primordial Hate!"
 		OffMessage= "casts aside the Origin of Ruin..."
-		passives= list("DeathField" = 5,  "Duelist" = 3)
+		passives= list("DeathField" = 5)
 		verb/Fundament_Hatred()
 			set category="Skills"
 			src.Trigger(usr)

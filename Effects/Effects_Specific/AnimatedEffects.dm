@@ -1,5 +1,6 @@
 /mob/var/in_grapple
 /client/var/tmp/obj/client_plane_master/client_plane_master
+var/list/turf_shift_art_kinds = list()
 proc
 	LeaveImage(var/mob/Players/User=0, var/Image, var/PX=0, var/PY=0, var/PZ=0, var/Size=1, var/Under=0, var/Time, var/turf/AltLoc=0, var/Dir=SOUTH)
 		var/image/i
@@ -538,8 +539,8 @@ proc
 		Target.Frozen=2
 		var/x=(User.x-Target.x)/2
 		var/y=(User.y-Target.y)/2
-		animate(User, pixel_x=x*(-32), pixel_y=y*(-32), color=list(1,0,0, 0,1,0, 0,0,1, 1,1,1), time=15)
-		animate(Target, pixel_x=x*(32), pixel_y=y*(32), color=list(1,0,0, 0,1,0, 0,0,1, 1,1,1), time=15)
+		animate(User, pixel_x=x*(-world.icon_size), pixel_y=y*(-world.icon_size), color=list(1,0,0, 0,1,0, 0,0,1, 1,1,1), time=15)
+		animate(Target, pixel_x=x*(world.icon_size), pixel_y=y*(world.icon_size), color=list(1,0,0, 0,1,0, 0,0,1, 1,1,1), time=15)
 		sleep(20)
 		if(User)
 			User.Frozen=0
@@ -555,27 +556,10 @@ proc
 
 	TurfShift(var/Shift, var/turf/t, var/Time=30, var/mob/m, var/layer=MOB_LAYER-0.5, var/Spawn=10, var/Despawn=10,var/state, _piX, piY)
 		if(!m) return
-		var/image/i=image(icon=Shift, layer=layer, loc=t, dir = m.dir, pixel_x = _piX, pixel_y = piY)
-		i.dir = m.dir
+		var/image/i=TurfShiftPaint(Shift, t, m, layer, state, _piX, piY)
 		i.mouse_opacity = 0
 		animate(i, alpha=0)
 		GfxSendImage(i)
-		if(Shift=='Icons/Turfs/GalSpace.dmi')
-			i.icon_state = "[rand(1,25)]"
-		if(Shift=='StarPixel.dmi')
-			i.icon_state="[rand(1,2500)]"
-		else if(state)
-			i.icon_state=state
-		else if(Shift=='Mandala.dmi')
-			if(i.loc==m.loc||(get_dist(m.loc,i.loc)==1&&(i.x==m.x||i.y==m.y)))
-				i.icon_state="2"
-			else if(get_dist(m.loc,i.loc)==1)
-				i.icon_state="3"
-			else
-				i.icon_state="[pick(4,1)]"
-		else if(Shift=='amaterasu.dmi')
-			i.layer=MOB_LAYER
-			i.icon_state="[rand(1,13)]"
 		flick(i.icon_state, i)
 		animate(i, alpha=255, time=Spawn)
 		spawn(10+Time)
@@ -585,33 +569,109 @@ proc
 
 	InstantTurfShift(var/Shift, var/turf/t, var/Time=30, var/mob/m, var/layer=MOB_LAYER-0.5, var/Spawn=10, var/Despawn=10,var/state, _piX, piY)
 		if(!m) return
-		var/image/i=image(icon=Shift, layer=layer, loc=t, dir = m.dir, pixel_x = _piX, pixel_y = piY)
-		i.dir = m.dir
+		var/image/i=TurfShiftPaint(Shift, t, m, layer, state, _piX, piY)
 		i.mouse_opacity = 0
 		i.alpha = 160
 		GfxSendImage(i)
-		if(Shift=='Icons/Turfs/GalSpace.dmi')
-			i.icon_state = "[rand(1,25)]"
-		if(Shift=='StarPixel.dmi')
-			i.icon_state="[rand(1,2500)]"
-		else if(state)
-			i.icon_state=state
-		else if(Shift=='Mandala.dmi')
-			if(i.loc==m.loc||(get_dist(m.loc,i.loc)==1&&(i.x==m.x||i.y==m.y)))
-				i.icon_state="2"
-			else if(get_dist(m.loc,i.loc)==1)
-				i.icon_state="3"
-			else
-				i.icon_state="[pick(4,1)]"
-		else if(Shift=='amaterasu.dmi')
-			i.layer=MOB_LAYER
-			i.icon_state="[rand(1,13)]"
 		flick(i.icon_state, i)
 		animate(i, alpha=160, time=0)
 		spawn(10)
 			animate(i, alpha=0, time=Despawn)
 			sleep(10)
 			GfxReleaseImage(i)
+
+	TurfShiftPaint(Shift, turf/t, mob/m, layer, state, _piX, piY)
+		var/S = world.icon_size
+		var/art_tile = 32
+		var/kind = TurfShiftArtKind(Shift)
+		var/image/i
+		if(kind == "ground")
+			i = image(icon=EnvWhiteIcon(), layer=layer, loc=t)
+			i.appearance_flags |= KEEP_TOGETHER
+			var/ox = -(((t.x - 1) * S) % art_tile)
+			var/oy = -(((t.y - 1) * S) % art_tile)
+			var/list/blocks = list()
+			for(var/bx = ox, bx < S, bx += art_tile)
+				for(var/by = oy, by < S, by += art_tile)
+					var/image/o = image(icon=Shift, icon_state=TurfShiftPickState(Shift, state, m, t), dir=m.dir, layer=FLOAT_LAYER)
+					o.pixel_x = bx + _piX
+					o.pixel_y = by + piY
+					o.blend_mode = BLEND_INSET_OVERLAY
+					blocks += o
+			i.overlays += blocks
+		else if(kind == "tint")
+			i = image(icon=Shift, icon_state=TurfShiftPickState(Shift, state, m, t), layer=layer, loc=t, dir=m.dir, pixel_x=_piX, pixel_y=piY)
+			i.appearance_flags |= PIXEL_SCALE
+			i.transform = matrix(S / art_tile, 0, (S - art_tile) / 2, 0, S / art_tile, (S - art_tile) / 2)
+		else if(kind == "sprite")
+			var/fx = (art_tile - ((t.x - 1) * S) % art_tile) % art_tile
+			var/fy = (art_tile - ((t.y - 1) * S) % art_tile) % art_tile
+			i = image(icon=Shift, icon_state=TurfShiftPickState(Shift, state, m, t), layer=layer, loc=t, dir=m.dir, pixel_x=_piX + fx, pixel_y=piY + fy)
+			var/list/more = list()
+			for(var/bx = fx, bx < S, bx += art_tile)
+				for(var/by = fy, by < S, by += art_tile)
+					if(bx == fx && by == fy)
+						continue
+					var/image/o = image(icon=Shift, icon_state=TurfShiftPickState(Shift, state, m, t), dir=m.dir, layer=FLOAT_LAYER)
+					o.pixel_x = bx - fx
+					o.pixel_y = by - fy
+					more += o
+			i.overlays += more
+		else
+			i = image(icon=Shift, icon_state=TurfShiftPickState(Shift, state, m, t), layer=layer, loc=t, dir=m.dir, pixel_x=_piX, pixel_y=piY)
+		if(Shift=='Icons/Effects/amaterasu.dmi')
+			i.layer=MOB_LAYER
+		i.dir = m.dir
+		return i
+
+	TurfShiftPickState(Shift, state, mob/m, turf/t)
+		if(Shift=='Icons/Turfs/GalSpace.dmi')
+			. = "[rand(1,25)]"
+		if(Shift=='StarPixel.dmi')
+			return "[rand(1,2500)]"
+		if(state)
+			return state
+		if(Shift=='Mandala.dmi')
+			if(t==m.loc||(get_dist(m.loc,t)==1&&(t.x==m.x||t.y==m.y)))
+				return "2"
+			if(get_dist(m.loc,t)==1)
+				return "3"
+			return "[pick(4,1)]"
+		if(Shift=='Icons/Effects/amaterasu.dmi')
+			return "[rand(1,13)]"
+
+	TurfShiftArtKind(Shift)
+		if(!Shift)
+			return "cell"
+		var/kind = turf_shift_art_kinds[Shift]
+		if(kind)
+			return kind
+		var/icon/I = icon(Shift)
+		var/w = I.Width()
+		var/h = I.Height()
+		var/art_tile = 32
+		if(w == world.icon_size && h == world.icon_size)
+			kind = "cell"
+		else if(w != art_tile || h != art_tile || Shift=='Mandala.dmi')
+			kind = "sprite"
+		else
+			var/list/states = icon_states(I)
+			var/first_state = length(states) ? states[1] : ""
+			var/first = I.GetPixel(1, 1, first_state, 0, 1)
+			var/same = 1
+			var/solid = 1
+			for(var/y = 1 to art_tile)
+				for(var/x = 1 to art_tile)
+					var/p = I.GetPixel(x, y, first_state, 0, 1)
+					if(p != first)
+						same = 0
+					if(!p || length(p) > 7)
+						solid = 0
+				if(!same && !solid)
+					break
+			kind = same ? "tint" : (solid ? "ground" : "sprite")
+		turf_shift_art_kinds[Shift] = kind
+		return kind
 
 
 	Crater(atom/A, Size=1)

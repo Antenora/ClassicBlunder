@@ -258,18 +258,11 @@
 	var/path = "Saves/Players/[ckey]"
 	if(!length("[ckey]") || !fexists(path))
 		return "missing"
-	var/savefile/F = new(path)
-	var/saved
-	F["name"] >> saved
-	if("[saved]" != "[name]")
+	if("[CharacterSaveName(ckey)]" != "[name]")
 		return "rerolled"
-	F.cd = "/mob/.0"
-	var/flag
-	F["NamekAssimilated"] >> flag
-	if(!flag)
+	if(!CharacterSaveReadVar(ckey, "NamekAssimilated"))
 		return "rerolled"
-	F["NamekAssimilated"] << 0
-	F["NamekAssimilatedInto"] << null
+	CharacterSavePatch(ckey, list("NamekAssimilated" = 0, "NamekAssimilatedInto" = null))
 	return "unlocked"
 
 /proc/NamekFusionArchivePath(list/E)

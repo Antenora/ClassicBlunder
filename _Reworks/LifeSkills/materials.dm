@@ -132,7 +132,7 @@ proc/LifeOreSeedWeight(D)
 	Savable = 1
 	Grabbable = 1
 	Cost = 0
-	desc = "A heavy, unassuming stone. Something glitters in the cracks - click it to break it open."
+	desc = "A heavy, unassuming stone. Something glitters in the cracks."
 	var/tier = 1
 	Click()
 		if(!usr || loc != usr) return

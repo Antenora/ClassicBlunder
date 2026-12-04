@@ -300,22 +300,9 @@ client/proc/AQloc(dx, dyTop, h = 0)
 	var/py = AQ_H - dyTop - h
 	var/ax = dx + aq_pan_x
 	var/ay = py + aq_pan_y
-	var/axp = ((ax % 32) + 32) % 32
-	var/ayp = ((ay % 32) + 32) % 32
-	return "[aq_atx + (ax - axp) / 32]:[axp],[aq_aty + (ay - ayp) / 32]:[ayp]"
-
-client/proc/InitAcquireButton()
-	btn_acquire = new('HUD/ui_icon_skills.png')
-	btn_acquire.btn_id = "acquire"
-	RepositionTopStrip()
-	shud_parts += btn_acquire
-	btn_acquire_label = new
-	btn_acquire_label.maptext_width = 64
-	btn_acquire_label.SetText("Acquire")
-	btn_acquire_label.pixel_x = -70
-	btn_acquire_label.pixel_y = 8
-	btn_acquire.label = btn_acquire_label
-	btn_acquire.vis_contents += btn_acquire_label
+	var/axp = ((ax % world.icon_size) + world.icon_size) % world.icon_size
+	var/ayp = ((ay % world.icon_size) + world.icon_size) % world.icon_size
+	return "[aq_atx + (ax - axp) / world.icon_size]:[axp],[aq_aty + (ay - ayp) / world.icon_size]:[ayp]"
 
 client/proc/ResetAcquireHUD()
 	CloseAcquireMenu()
@@ -327,49 +314,9 @@ client/proc/ToggleAcquireMenu()
 	else OpenAcquireMenu()
 
 client/proc/OpenAcquireMenu()
-	if(aqmenu_open || !mob) return
-	CloseMenu()          // one big panel at a time
-	CloseInventory()
-	CloseCharacterMenu()
-	CloseSkillMenu()
-	CloseTechMenu()
-	CloseLifeSkillsMenu()
-	CloseStationMenu()
-	CloseArcaneMenu()
-	CloseArcaneAcquire(0)
-	aqmenu_open = 1
-	aq_tab = "Unarmed"
-	aq_scroll_px = 0
-	aq_scroll_target = 0
-	// aq_buying deliberately NOT reset here, prevents dupe skill buying
+	if(!mob) return
+	GameUISkillsOpen(2)
 
-	var/list/vd = splittext("[view]", "x")
-	var/vw = (vd.len >= 1) ? text2num(vd[1]) : 20
-	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
-	if(isnull(vw)) vw = 20
-	if(isnull(vh)) vh = 15
-	var/mtw = round(AQ_W / 32); if(mtw * 32 < AQ_W) mtw++
-	var/mth = round(AQ_H / 32); if(mth * 32 < AQ_H) mth++
-	aq_atx = max(1, round((vw - mtw) / 2) + 1)
-	aq_aty = max(1, round((vh - mth) / 2) + 1)
-	aq_pan_x = getPref("aqPanX"); if(isnull(aq_pan_x)) aq_pan_x = 0
-	aq_pan_y = getPref("aqPanY"); if(isnull(aq_pan_y)) aq_pan_y = 0
-	var/list/b = AQPanBounds()
-	aq_pan_x = clamp(aq_pan_x, b[1], b[2])
-	aq_pan_y = clamp(aq_pan_y, b[3], b[4])
-
-	if(btn_acquire)
-		btn_acquire.icon = 'HUD/ui_slot_unavailable.png'
-		btn_acquire.SetGlyphDimmed(TRUE)
-	if(btn_acquire_label) btn_acquire_label.alpha = 0
-
-	BuildAcquireChrome()
-	AqBuildEntries()
-	RefreshAcquireRows()
-	RefreshAqTabLook()
-	var/list/all = aq_chrome.Copy()
-	all += aq_rows
-	KineticEntrance(all)
 
 client/proc/CloseAcquireMenu()
 	if(!aqmenu_open && !aq_chrome) return
@@ -821,7 +768,7 @@ client/proc/AqScrollTrackTo(params)
 	var/row = text2num(yp[1])
 	var/py = text2num(yp[2])
 	if(isnull(row) || isnull(py)) return
-	var/local_h = (row - 1) * 32 + py - (aq_aty - 1) * 32 - aq_pan_y
+	var/local_h = (row - 1) * world.icon_size + py - (aq_aty - 1) * world.icon_size - aq_pan_y
 	var/frac = ((AQ_H - AQ_TRACK_Y) - local_h) / AQ_TRACK_H
 	frac = clamp(frac, 0, 1)
 	aq_scroll_px = round(frac * maxpx)
@@ -840,7 +787,7 @@ client/proc/AqClickInBand(params)
 	var/row = text2num(yp[1])
 	var/py = text2num(yp[2])
 	if(isnull(row) || isnull(py)) return 0
-	var/dyTop = AQ_H - ((row - 1) * 32 + py - (aq_aty - 1) * 32 - aq_pan_y)
+	var/dyTop = AQ_H - ((row - 1) * world.icon_size + py - (aq_aty - 1) * world.icon_size - aq_pan_y)
 	return (dyTop >= AQ_ROW_Y0 && dyTop <= AQ_ROW_Y0 + AQ_BAND_H)
 
 client/proc/AqRowClick(idx)
@@ -1080,15 +1027,15 @@ client/proc/AQPanBounds()
 	var/list/vd = splittext("[view]", "x")
 	var/vw = (vd.len >= 1) ? text2num(vd[1]) : 20
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
-	var/bx = (aq_atx - 1) * 32
-	var/by = (aq_aty - 1) * 32
+	var/bx = (aq_atx - 1) * world.icon_size
+	var/by = (aq_aty - 1) * world.icon_size
 	var/minx = -bx
 	if(minx > 0) minx = 0
-	var/maxx = vw * 32 - AQ_W - bx
+	var/maxx = vw * world.icon_size - AQ_W - bx
 	if(maxx < 0) maxx = 0
 	var/miny = -by
 	if(miny > 0) miny = 0
-	var/maxy = vh * 32 - AQ_H - by
+	var/maxy = vh * world.icon_size - AQ_H - by
 	if(maxy < 0) maxy = 0
 	return list(minx, maxx, miny, maxy)
 

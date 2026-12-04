@@ -26,8 +26,6 @@
         bg.vis_contents += fill
         mask.vis_contents += bg
     proc/setValue(ratio=1.0, duration=0)
-        if(ratio <=1)
-            ratio *= 1.25
         ratio = clamp(ratio, 0, 1)
         var/fx = 0
         var/fy = 0
@@ -75,14 +73,13 @@ bloodGauge
 			del src
 		else
 			root = new()
-			root.screen_loc = "1:[screen_x], 1:[screen_y]"
 			root.width = 32
 			root.height = 32
 			root.orientation = NORTH
 			root.setValue(0, 10)
 			root.maptext_width = 64
 			root.maptext_y = -16
-			p.client.screen += root
+			p.client?.GameUIHudMeters()
 
 
 	proc/fillGauge(y_offset, time2death)

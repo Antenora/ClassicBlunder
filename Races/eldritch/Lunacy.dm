@@ -9,7 +9,7 @@
         src.LunacyDrank=0;
 
 /mob/proc/LunaticModeEffect()
-    var/image/img = image(icon='Novabolt.dmi', pixel_x=-15, pixel_y=-15);
+    var/image/img = image(icon='Icons/Blasts/NovaBolt.dmi', pixel_x=-15, pixel_y=-15);
     KKTShockwave(src, img, 5, 75, 75, Blend=BLEND_ADD);
     spawn(2) LightningBolt(src, 3);
     spawn(3) RedShock(src, 1);

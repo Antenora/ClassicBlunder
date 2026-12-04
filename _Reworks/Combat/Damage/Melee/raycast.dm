@@ -7,12 +7,12 @@
     // normally get the block in front and return anybody on it
     if(passive_handler["Hit Scan"])
         var/hs = 1 + passive_handler["Hit Scan"]
-        if(get_dist(get_turf(src), get_turf(Target)) <= hs || InBodyReach(Target, 32*(hs-1))) //-1: the base tile is the body edge itself
+        if(get_dist(get_turf(src), get_turf(Target)) <= hs || InBodyReach(Target, world.icon_size*(hs-1))) //-1: the base tile is the body edge itself
             people += Target
             if(!(Target in get_step(src,dir)) && !InBodyReach(Target))
                 NextAttack+=glob.HIT_SCAN_DELAY
     if(q && q.PrecisionStrike)
-        if(get_dist(get_turf(src), get_turf(Target)) <= q.PrecisionStrike || InBodyReach(Target, 32*(q.PrecisionStrike-1)))
+        if(get_dist(get_turf(src), get_turf(Target)) <= q.PrecisionStrike || InBodyReach(Target, world.icon_size*(q.PrecisionStrike-1)))
             people += Target
             if(!(Target in get_step(src,dir)) && !InBodyReach(Target))
                 NextAttack+=10
@@ -24,7 +24,7 @@
                 if(istype(M, /mob/irlNPC))
                     continue
                 people += M
-        for(var/mob/M in BodyReachMobs(32*(range-1)))
+        for(var/mob/M in BodyReachMobs(world.icon_size*(range-1)))
             if(M in people) continue
             if(istype(M, /mob/irlNPC)) continue
             people += M
@@ -134,7 +134,7 @@
     //bodies can touch while loc tiles sit apart (giants, pixel offsets)
     var/held = dir
     dir = get_dir(src, M)
-    . = InBodyReach(M, 32*(reach-1))
+    . = InBodyReach(M, world.icon_size*(reach-1))
     dir = held
 
 /mob/Admin2/verb/Melee_Debug_Toggle()

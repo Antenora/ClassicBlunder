@@ -238,7 +238,7 @@
 					var/dx = dust_dx[i]
 					var/dy = dust_dy[i]
 					if(!D || !D.loc) continue
-					animate(D, pixel_x = -(dx*32), pixel_y = -(dy*32), time=6, easing=CUBIC_EASING)
+					animate(D, pixel_x = -(dx*world.icon_size), pixel_y = -(dy*world.icon_size), time=6, easing=CUBIC_EASING)
 				sleep(6)
 				// delete spawn fresh dust objects at
 				// the player's tile so transition is clean

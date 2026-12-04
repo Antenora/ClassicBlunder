@@ -9,13 +9,6 @@ proc
 		return z;
 	}
 
-mob/proc/RemoveWaterOverlay()
-	var/list/meh=list("1","2","3","4","5","6","7","8","9","10","11","12","13","waterfall","14","15", "Deluged")
-	for(var/x in meh)
-		src.overlays-=image('WaterOverlay.dmi',"[x]")
-	src.overlays-=image('LavaTileOverlay.dmi')
-	src.underlays-=image('The Ripple.dmi', pixel_x=-32, pixel_y=-32)
-
 mob/var/calmcounter=5
 mob/var/tmp/last_gain_loop
 var/global/update_loop/gain_loop/gain_loop = new()
@@ -504,39 +497,8 @@ mob
 					fa_jin_effect.loc = null
 					fa_jin_effect = null
 
-				if(UsingStyleEffects())
-					if(hudIsLive("MysticT0", /obj/hud/mystic))
-						client.hud_ids["MysticT0"]?:Update()
-					// we must find the aura buff
-					var/obj/Skills/Buffs/SlotlessBuffs/Autonomous/Aura/aura
-					for(var/a in SlotlessBuffs)
-						a = SlotlessBuffs[a]
-						if(istype(a, /obj/Skills/Buffs/SlotlessBuffs/Autonomous/Aura ))
-							aura = a
-					if(aura)
-						if(hudIsLive("MysticT1", /obj/hud/mystic, src, "last_aura_toss"))
-							client.hud_ids["MysticT1"]?:Update()
-				else
-					if(client&&client.hud_ids["MysticT0"])
-						client.remove_hud("MysticT0")
-					if(client&&client.hud_ids["MysticT1"])
-						client.remove_hud("MysticT1")
-				if(passive_handler["SuperCharge"])
-					if(hudIsLive("SuperCharge", /obj/hud/mystic, StyleBuff, "last_super_charge" ))
-						client.hud_ids["SuperCharge"].Update()
-				else
-					if(client&&client.hud_ids["SuperCharge"])
-						client.remove_hud("SuperCharge")
-
-
-
-
-				if(UsingFTG())
-					if(client&&hudIsLive("Iaido", /obj/hud/iaido))
-						client.hud_ids["Iaido"]?:Update()
-				else
-					if(client&&client.hud_ids["Iaido"])
-						client.remove_hud("Iaido")
+				if(client)
+					client.GameUIHudMeters()
 
 			if(scrollTicker)
 				scrollTicker--
@@ -957,19 +919,19 @@ mob
 					if(src.Slow > SagaLevel * 10) // When you Power Up and get too cold, you start injurying yourself.
 						src.TotalInjury += 0.00025 * (src.Slow-(SagaLevel * 10))
 			if(passive_handler["Grit"])
-				if(client&&hudIsLive("Grit", /obj/bar))
-					client.hud_ids["Grit"]?:Update()
+				if(client)
+					client.GameUIHudMeter("grit")
 			if(HardenAccumulated)
 				HardenAccumulated = max(0, HardenAccumulated - glob.BASE_STACK_REDUCTION)
-				if(client&&hudIsLive("Harden", /obj/bar))
-					client.hud_ids["Harden"]?:Update()
+				if(client)
+					client.GameUIHudMeter("harden")
 			if(Momentum)
 				if(passive_handler["Relentlessness"])
 					Momentum = round(Momentum - (glob.BASE_STACK_REDUCTION + Momentum/40))
 				else
 					Momentum -= glob.BASE_STACK_REDUCTION
-				if(client&&hudIsLive("Momentum", /obj/bar))
-					client.hud_ids["Momentum"]?:Update()
+				if(client)
+					client.GameUIHudMeter("momentum")
 				if(Momentum <0)
 					Momentum=0
 			if(FuryAccumulated)
@@ -977,15 +939,15 @@ mob
 					FuryAccumulated = round(FuryAccumulated - (glob.BASE_STACK_REDUCTION + FuryAccumulated/50))
 				else
 					FuryAccumulated -= glob.BASE_STACK_REDUCTION
-				if(client&&hudIsLive("Fury", /obj/bar))
-					client.hud_ids["Fury"]?:Update()
+				if(client)
+					client.GameUIHudMeter("fury")
 				if(FuryAccumulated<0)
 					FuryAccumulated=0
 			if(cursedSheathValue)
 				cursedSheathValue -= 0.5/SagaLevel
 				cursedSheathValue = clamp(0, cursedSheathValue, SagaLevel*100)
-				if(client && hudIsLive("CursedSheath", /obj/Bar))
-					client.hud_ids["CursedSheath"]?:Update()
+				if(client)
+					client.GameUIHudMeter("bloodlust")
 
 
 			if(src.SureHitTimerLimit)
@@ -1767,7 +1729,7 @@ mob
 					if(SM.suffix)
 						BreathingMaskOn=1
 				if(BreathingMaskOn==0)
-					if(!passive_handler.Get("SpaceWalk")&&!(src.race in list(MAJIN, WILDER, ELDRITCH)))
+					if(!passive_handler.Get("SpaceWalk")&&!(src.isRace(MAJIN)||src.isRace(ELDRITCH)))
 						src.Oxygen-=rand(2,4)
 						if(src.Oxygen<0)
 							src.Oxygen=0
@@ -1794,7 +1756,7 @@ mob
 									src.Death(null,"oxygen deprivation!")
 			else if((T.Deluged||istype(T,/turf/Waters)||istype(T,/turf/Special/Ichor_Water)||istype(T,/turf/Special/Midgar_Ichor)) && !BuildBridgeAt(T))
 				var/IgnoresWater=0
-				if(passive_handler.Get("Fishman")||passive_handler.Get("SpaceWalk")||src.race in list(MAJIN, WILDER, ELDRITCH))
+				if(passive_handler.Get("Fishman")||passive_handler.Get("SpaceWalk")||src.isRace(MAJIN)||src.isRace(ELDRITCH))
 					BreathingMaskOn=1
 				for(var/obj/Items/Tech/SpaceMask/SM in src)
 					if(SM.suffix)
@@ -1846,17 +1808,17 @@ mob
 						src.RemoveWaterOverlay()
 						spawn()
 							if(T.Deluged)
-								src.overlays+=image('WaterOverlay.dmi',"Deluged")
+								src.WaterlineShow(T)
 								var/mob/p = T.ownerOfEffect
 								if(p!= src && p)
 									src.AddSlow(10 + (5 * p.AscensionsAcquired))
 									src.AddShock(10 + (5 * p.AscensionsAcquired))
 							else if(src.SlotlessBuffs["Sparkling Ripple"] && src.Secret=="Hamon")
 								src.underlays+=image('The Ripple.dmi', pixel_x=-32, pixel_y=-32)
-							else if(T.type==/turf/Waters/Water7/LavaTile)
-								src.overlays+=image('LavaTileOverlay.dmi')
 							else
-								src.overlays+=image('WaterOverlay.dmi',"[T.icon_state]")
+								src.WaterlineShow(T)
+					else
+						src.WaterlineKeep(T)
 					if(!Swim)
 						Swim=1
 						if(isplayer(src))
@@ -1869,7 +1831,7 @@ mob
 							amounttaken=0
 						if(BreathingMaskOn)
 							amounttaken=0
-						if(T.Deluged==1)
+						if(T.Deluged==1 && !T.Shallow)
 							amounttaken=4
 						if(isRace(WILDER))
 							amounttaken=0

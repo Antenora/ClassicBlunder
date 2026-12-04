@@ -181,6 +181,9 @@ obj/Skills/Queue/Cursed_Blade
 		if(p.cursedSheathValue)
 			DamageMult = (1.5 + p.cursedSheathValue/200) * 0.375
 			Combo = 5 + p.cursedSheathValue/100
+	Use(mob/user, noGCD = FALSE)
+		adjust(user)
+		return ..()
 	verb/Cursed_Blade()
 		set category="Skills"
 		adjust(usr)

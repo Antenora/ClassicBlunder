@@ -70,6 +70,7 @@ mob/proc/ShowAssess(mob/viewer)
 	rows[++rows.len] = list("sec" = "POWER")
 	rows[++rows.len] = list("t" = "Current Anger", "c" = list("[(EffectiveAnger+src.AngerAdd)*100]%"), "w" = 1)
 	rows[++rows.len] = list("t" = "Current Power", "c" = list("[Power]"), "w" = 1)
+	opts["badge"] = list("Current Power", "[Power]")
 	rows[++rows.len] = list("t" = "Base Power", "c" = list("[BaseDisplay*PowerBoost*RPPower*potential_power_mult]/([BaseDisplay])"), "w" = 1)
 	rows[++rows.len] = list("t" = "Power From Potential", "c" = list("[PotentialPowerDisplay]"), "w" = 1)
 	if(HasPowerReplacement())
@@ -96,7 +97,7 @@ mob/proc/ShowAssess(mob/viewer)
 	rows[++rows.len] = list("t" = "Average Stats", "c" = list("[StatAverage]"), "w" = 1)
 	rows[++rows.len] = list("t" = "Growth Rate", "c" = list("[GrowthRate]"), "w" = 1)
 	rows[++rows.len] = list("t" = "Magic Level", "c" = list("[src.getTotalMagicLevel()]"), "w" = 1)
-	rows[++rows.len] = list("t" = "Stat Enhancement Chips", "c" = list("[src.EnhanceChips] ([src.EnhanceChipsMax] max)"), "w" = 1)
+	rows[++rows.len] = list("t" = "Chip Load", "c" = list("[src.chipLoad] ([src.ChipCap()] max)"), "w" = 1)
 	viewer.client.TableShow("assess:\ref[src]", "ASSESS", "[src.name]", "", cols, rows, "", null, opts)
 
 mob
@@ -976,6 +977,8 @@ mob/proc/
 		if(src.KO)
 			Power*=0.05
 
+		if(cfgp_live_count)
+			Ratio*=CfgpMult(src, "Power")
 		Power=Ratio*GetPowerUpRatio()
 
 		if(Power < 1)
@@ -1240,7 +1243,6 @@ mob/proc/Update_Stat_Labels()
 	set waitfor=0
 	if(!client) return
 	if(!src.ha)
-		var/ManaMessage="%"
 		UpdateResourceOrbs()
 		client.UpdateCardText()
 		client.UpdateDebuffs()
@@ -1248,164 +1250,6 @@ mob/proc/Update_Stat_Labels()
 		client.UpdateTargetCard()
 		client.UpdatePartyCards()
 		client.UpdateCharacterMenu()
-		if(round(TotalCapacity))
-			ManaMessage=" (Capacity:[100-round(TotalCapacity)]%)"
-		if(src.CheckSlotless("Mang Resonance") || src.CheckSlotless("Shin Radiance"))
-			src<<output("Shin: [round(ManaAmount/ManaMax*100)][ManaMessage]","BarMana")
-		else if(Saga && Saga=="Ansatsuken"&&src.UsingAnsatsuken())
-			src<<output("SUPER: [round(ManaAmount/ManaMax*100)]","BarMana")
-		else if(SagaLevel>1&&Saga=="Path of a Hero: Rebirth")
-			src<<output("ACT: [round(ManaAmount/ManaMax*100)]","BarMana")
-		else if(src.HasMechanized())
-			src<<output("Battery: [round(ManaAmount/ManaMax*100)]","BarMana")
-		else
-			src<<output("Mana: [round(ManaAmount / max(1, (ManaMax - TotalCapacity) * GetManaCapMult() + MageManaBonus()) * 100)][ManaMessage]","BarMana")
-		if(!src.Kaioken&&!src.passive_handler.Get("Red Hot Rage"))
-			if(src.PoweringUp)
-				src<<output("Power: [round((Energy/EnergyMax)*100)*round(src.GetPowerUpRatioVisble(), 0.01)]% (+)","BarPower")
-			else if(src.PowerControl<100)
-				src<<output("Power: [round((Energy/EnergyMax)*100)*round(src.GetPowerUpRatioVisble(), 0.01)]% (-)","BarPower")
-			else
-				src<<output("Power: [round((Energy/EnergyMax)*100)*round(src.GetPowerUpRatioVisble(), 0.01)]%","BarPower")
-		else
-			if(src.PoweringUp)
-				src<<output("Power: [round((100/EnergyMax)*100)*round(src.GetPowerUpRatioVisble(), 0.01)*src.KaiokenBP]% (+)","BarPower")
-			else if(src.PowerControl<100)
-				src<<output("Power: [round((100/EnergyMax)*100)*round(src.GetPowerUpRatioVisble(), 0.01)*src.KaiokenBP]% (-)","BarPower")
-			else
-				src<<output("Power: [round((100/EnergyMax)*100)*round(src.GetPowerUpRatioVisble(), 0.01)*src.KaiokenBP]%","BarPower")
-		if(src.passive_handler.Get("Red Hot Rage"))
-			src<<output("Fury: [(src.AngerMax+src.AngerAdd)*100]% (+)","BarPower")
-		var/visiblePoison = max(0, src.Poison - src.SilentPoisonAmount)
-		if(visiblePoison > 0)
-			winshow(src, "BarPoison",1)
-			src<<output("POI: [round(visiblePoison, 1)]","BarPoison")
-		else
-			winshow(src, "BarPoison",0)
-		var/visibleBurn = max(0, src.Burn - src.SilentBurnAmount)
-		if(visibleBurn>0)
-			winshow(src, "BarBurning",1)
-			src<<output("BUR: [round(visibleBurn, 1)]","BarBurning")
-		else
-			winshow(src, "BarBurning",0)
-		if(src.Bleed>0)
-			winshow(src, "BarBleed",1)
-			src<<output("BLD: [round(Bleed, 1)]","BarBleed")
-		else
-			winshow(src, "BarBleed",0)
-		if(src.Doomed>0||src.DownToEarth>0)
-			winshow(src, "BarDoomed",1)
-			if(src.Doomed>0)
-				src<<output("DOOM: [round(Doomed, 1)]","BarDoomed")
-			else if(src.DownToEarth>0)
-				src<<output("DTH: [round(DownToEarth, 1)]","BarDoomed")
-		else
-			winshow(src, "BarDoomed",0)
-		if(src.Shatter>0)
-			winshow(src, "BarBreak",1)
-			src<<output("SHT: [round(Shatter, 1)]","BarBreak")
-		else
-			winshow(src, "BarBreak",0)
-		if(src.Shock>0)
-			winshow(src, "BarShock",1)
-			src<<output("SHK: [round(Shock, 1)]","BarShock")
-		else
-			winshow(src, "BarShock",0)
-		if(src.Slow>0)
-			winshow(src, "BarSlow",1)
-			src<<output("CHL: [round(Slow, 1)]","BarSlow")
-		else
-			winshow(src, "BarSlow",0)
-		if(src.Frenzy>0)
-			winshow(src, "BarFrenzy",1)
-			src<<output("FRENZY: [round(Frenzy, 1)]","BarFrenzy")
-		else
-			winshow(src, "BarFrenzy",0)
-		if(src.Sheared>0 && !(src.Frenzy>0 && !src.IsDarkDragonPlayer()))
-			winshow(src, "BarPotion",1)
-			src<<output("SHR: [round(Sheared, 1)]","BarPotion")
-		else
-			winshow(src, "BarPotion",0)
-		if(src.Crippled>0)
-			winshow(src, "BarCripple",1)
-			src<<output("CRP: [round(Crippled, 1)]","BarCripple")
-		else
-			winshow(src, "BarCripple",0)
-		winshow(src, "BarRP",0)
-		winshow(src, "BarWound",0)
-		winshow(src, "BarPoison",0)
-		winshow(src, "BarBurning",0)
-		winshow(src, "BarBleed",0)
-		winshow(src, "BarDoomed",0)
-		winshow(src, "BarBreak",0)
-		winshow(src, "BarShock",0)
-		winshow(src, "BarSlow",0)
-		winshow(src, "BarFrenzy",0)
-		winshow(src, "BarPotion",0)
-		winshow(src, "BarCripple",0)
-		if(client) client.UpdateGuardBar()
-		if(src.StyleActive)
-			winshow(src, "StyleLabel",1)
-			winshow(src, "StanceLabel",1)
-			src<<output("[src.StyleActive]","StyleLabel")
-			src<<output("[src.StanceActive]","StanceLabel")
-			if(client.getPref("oldZanzo"))
-				winshow(src, "MovementBar", 1)
-				winshow(src, "MovementLabel", 1)
-				if(src.MovementCharges<1)
-					winset(src, "MovementBar", "bar-color=#666")
-					winset(src, "MovementLabel", "text-color=#666")
-				else if(src.MovementCharges<2)
-					winset(src, "MovementBar", "bar-color=#0F0")
-					winset(src, "MovementLabel","text-color=#0F0")
-				else if(src.MovementCharges<3)
-					winset(src, "MovementBar", "bar-color=#F00")
-					winset(src, "MovementLabel", "text-color=#F00")
-				else
-					winset(src, "MovementBar", "bar-color=#FF0")
-					winset(src, "MovementLabel", "text-color=#FF0")
-				winset(src, "MovementBar", "value=[(src.MovementCharges-round(src.MovementCharges))*100]")
-				winset(src, "MovementLabel", "text=[round(src.MovementCharges)]")
-		else
-			winshow(src, "StyleLabel",0)
-			winshow(src, "StanceLabel",0)
-			winshow(src, "MovementBar", 0)
-			winshow(src, "MovementLabel", 0)
-	if(Secret)
-		switch(Secret)
-			if("Eldritch")
-				var/SecretInformation/Eldritch/s = secretDatum
-				var/maxMadness = s:getMadnessLimit(src)
-				var/currentMadness = secretDatum.secretVariable["Madness"]
-				if(currentMadness > 0)
-					winshow(src, "Hunger", 1)
-					winset(src, "Hunger", "value=[round(currentMadness/maxMadness*100)]")
-					src<<output("Madness:[round(currentMadness/maxMadness*100)]", "Hunger")
-				else
-					winshow(src,"Hunger", 0)
-	else//using hunger bar for dainsleif
-		if(cursedSheathValue)
-			var/max = SagaLevel*100;
-			winshow(src, "Hunger", 1)
-			winset(src, "Hunger", "value=[round(cursedSheathValue/max*100)]")
-			src << output("Bloodlust:[round(cursedSheathValue/max*100)]", "Hunger");
-		else
-			winshow(src,"Hunger", 0);
-	if(isRace(DEMON))
-		if(Corruption > 0)
-			winshow(src, "Hunger", 1)
-			winset(src, "Hunger", "value=[round(Corruption/MaxCorruption*100)]")
-		else
-			winshow(src,"Hunger", 0)
-	if(SpecialBuff&&SpecialBuff.BuffName == "Gluttony")
-		if(SpecialBuff:gluttonStorage>0)
-			winshow(src, "Storage",1)
-			winshow(src, "StorageLabel",1)
-			winset(src, "Storage", "value=[round(SpecialBuff:gluttonStorage/SpecialBuff:maxGluttonStorage*100)]")
-			winset(src, "StorageLabel", "text=[round(SpecialBuff:gluttonStorage)]")
-		else
-			winshow(src, "Storage",0)
-			winshow(src, "StorageLabel",0)
 
 mob/var/tmp/ha=0
 

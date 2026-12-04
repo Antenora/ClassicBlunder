@@ -116,9 +116,6 @@ mob/Admin3/verb/LoadSwapMap()
 		if(worldSaveBusy)
 			world << "<small>Server: waiting for the world save in progress to finish before restarting..."
 		WorldSaveLock()
-		if(mapVisWriting)
-			world << "<small>Server: waiting for the map visuals save to finish before restarting..."
-		MapVisWaitWrite()
 		world.Reboot()
 
 
@@ -150,10 +147,10 @@ mob/Admin3/verb/LoadSwapMap()
 				var/list/row = list(
 					"name" = k,
 					"path" = "[p]",
-					"cooldown"   = probe.vars["Cooldown"],
-					"manacost"   = probe.vars["ManaCost"],
-					"energycost" = probe.vars["EnergyCost"],
-					"damagemult" = probe.vars["DamageMult"]
+					"cooldown"   = ("Cooldown" in probe.vars) ? probe.vars["Cooldown"] : null,
+					"manacost"   = ("ManaCost" in probe.vars) ? probe.vars["ManaCost"] : null,
+					"energycost" = ("EnergyCost" in probe.vars) ? probe.vars["EnergyCost"] : null,
+					"damagemult" = ("DamageMult" in probe.vars) ? probe.vars["DamageMult"] : null
 				)
 				sigsByTier[tierKey] += list(row)
 				del probe
@@ -2142,9 +2139,6 @@ mob/Admin3/verb
 			if(worldSaveBusy)
 				world << "<small>Server: waiting for the world save in progress to finish before shutting down..."
 			WorldSaveLock()
-			if(mapVisWriting)
-				world << "<small>Server: waiting for the map visuals save to finish before shutting down..."
-			MapVisWaitWrite()
 			shutdown()
 
 	SaveWorld()
@@ -3168,3 +3162,297 @@ mob/proc/AdminPickTarget(var/prompt, var/title, var/include_objects = 0)
 		return null
 	var/atom/target = Ask(src, prompt, title, null, "pick", targets, 1)
 	return target
+
+#define CFGP_FILE "Saves/ClientTuning"
+
+var/list/cfgp_store
+var/cfgp_live_count = 0
+var/list/cfgp_live_mults = list()
+var/list/cfgp_live_passives = list()
+var/list/CFGP_STATS = list("Str", "For", "End", "Spd", "Off", "Def", "Recov", "Vit", "Power")
+
+proc/CfgpStore()
+	if(!cfgp_store)
+		cfgp_store = list()
+		if(fexists(CFGP_FILE))
+			var/savefile/F = new(CFGP_FILE)
+			var/list/L
+			F["d"] >> L
+			if(islist(L))
+				cfgp_store = L
+	return cfgp_store
+
+proc/CfgpSave()
+	if(!cfgp_store)
+		return
+	if(fexists(CFGP_FILE))
+		fdel(CFGP_FILE)
+	var/savefile/F = new(CFGP_FILE)
+	F["d"] << cfgp_store
+
+proc/CfgpMult(mob/M, stat)
+	var/list/L = cfgp_live_mults[M]
+	if(!L)
+		return 1
+	var/v = L[stat]
+	return v ? v : 1
+
+proc/CfgpRecount()
+	while(null in cfgp_live_mults)
+		cfgp_live_mults -= null
+	while(null in cfgp_live_passives)
+		cfgp_live_passives -= null
+	cfgp_live_count = cfgp_live_mults.len + cfgp_live_passives.len
+
+proc/CfgpDetach(mob/M)
+	if(!M)
+		return
+	cfgp_live_mults -= M
+	if(M.passive_handler)
+		cfgp_live_passives -= M.passive_handler
+	CfgpRecount()
+
+proc/CfgpAttach(mob/M)
+	if(!M)
+		return
+	cfgp_live_mults -= M
+	if(M.passive_handler)
+		cfgp_live_passives -= M.passive_handler
+	if(!isnull(M.UniqueID))
+		var/list/S = CfgpStore()
+		var/list/G = S["[M.UniqueID]"]
+		if(islist(G))
+			var/list/mults = list()
+			var/list/pas = list()
+			for(var/g in G)
+				var/list/E = G[g]
+				if(!islist(E))
+					continue
+				if(E["k"] && E["k"] != M.ckey)
+					continue
+				var/list/em = E["m"]
+				if(islist(em))
+					for(var/s in em)
+						var/v = em[s]
+						if(isnum(v) && v > 0 && v != 1)
+							mults[s] = (mults[s] ? mults[s] : 1) * v
+				var/list/ep = E["p"]
+				if(islist(ep))
+					for(var/p in ep)
+						var/v = ep[p]
+						if(isnum(v) && v)
+							pas[p] += v
+			if(mults.len)
+				cfgp_live_mults[M] = mults
+			if(pas.len && M.passive_handler)
+				cfgp_live_passives[M.passive_handler] = pas
+	CfgpRecount()
+
+proc/CfgpEntry(uid, granter, create)
+	var/list/S = CfgpStore()
+	var/k = "[uid]"
+	var/list/G = S[k]
+	if(!islist(G))
+		if(!create)
+			return null
+		G = list()
+		S[k] = G
+	var/list/E = G[granter]
+	if(!islist(E))
+		if(!create)
+			return null
+		E = list("n" = "", "m" = list(), "p" = list())
+		G[granter] = E
+	if(!islist(E["m"]))
+		E["m"] = list()
+	if(!islist(E["p"]))
+		E["p"] = list()
+	return E
+
+proc/CfgpPrune(uid, granter)
+	var/list/S = CfgpStore()
+	var/k = "[uid]"
+	var/list/G = S[k]
+	if(!islist(G))
+		return
+	var/list/E = G[granter]
+	if(islist(E))
+		var/list/em = E["m"]
+		var/list/ep = E["p"]
+		if((!islist(em) || !em.len) && (!islist(ep) || !ep.len))
+			G -= granter
+	if(!G.len)
+		S -= k
+
+proc/CfgpCommit(uid, granter)
+	var/mob/T = findPlayerByUID(text2num(uid))
+	if(T)
+		var/list/E = CfgpEntry(uid, granter, 0)
+		if(E)
+			E["k"] = T.ckey
+	CfgpPrune(uid, granter)
+	CfgpSave()
+	if(T)
+		CfgpAttach(T)
+
+proc/CfgpSummary(list/E)
+	if(!islist(E))
+		return "No parameters set."
+	var/list/lines = list()
+	var/list/em = E["m"]
+	if(islist(em))
+		for(var/s in CFGP_STATS)
+			if(em[s])
+				lines += "[s] x[em[s]]"
+	var/list/ep = E["p"]
+	if(islist(ep))
+		for(var/p in ep)
+			lines += "[p] [ep[p] > 0 ? "+" : ""][ep[p]]"
+	if(!lines.len)
+		return "No parameters set."
+	return jointext(lines, ", ")
+
+proc/CfgpLabel(label, list/taken)
+	var/out = label
+	var/n = 2
+	while(taken[out])
+		out = "[label] #[n]"
+		n++
+	return out
+
+proc/CfgpEditStats(mob/A, uid, name)
+	var/g = A.ckey
+	while(A && A.client)
+		var/list/E = CfgpEntry(uid, g, 0)
+		var/list/em = E ? E["m"] : null
+		var/list/map = list()
+		var/list/opts = list()
+		for(var/s in CFGP_STATS)
+			var/cur = (islist(em) && em[s]) ? em[s] : 1
+			var/label = "[s]  x[cur]"
+			map[label] = s
+			opts += label
+		opts += "Back"
+		var/pick = Ask(A, "[name]: multipliers. 1 means no change.", "Configure Parameters", null, "pick", opts, 1)
+		if(isnull(pick) || pick == "Back" || !map[pick])
+			return
+		var/s = map[pick]
+		var/cur = (islist(em) && em[s]) ? em[s] : 1
+		var/v = Ask(A, "[name]: multiplier for [s]. 1 clears it.", "Configure Parameters", cur, "num", null, 1)
+		if(isnull(v) || !isnum(v))
+			continue
+		if(v <= 0)
+			continue
+		E = CfgpEntry(uid, g, 1)
+		E["n"] = name
+		em = E["m"]
+		if(v == 1)
+			em -= s
+		else
+			em[s] = v
+		CfgpCommit(uid, g)
+
+proc/CfgpEditPassives(mob/A, uid, name)
+	var/g = A.ckey
+	while(A && A.client)
+		var/list/E = CfgpEntry(uid, g, 0)
+		var/list/ep = E ? E["p"] : null
+		var/list/map = list()
+		var/list/opts = list("Add passive")
+		if(islist(ep))
+			for(var/p in ep)
+				var/label = CfgpLabel("[p]  [ep[p] > 0 ? "+" : ""][ep[p]]", map)
+				map[label] = p
+				opts += label
+		opts += "Back"
+		var/pick = Ask(A, "[name]: passives", "Configure Parameters", null, "pick", opts, 1)
+		if(isnull(pick) || pick == "Back")
+			return
+		var/p
+		var/cur = 0
+		if(pick == "Add passive")
+			p = Ask(A, "[name]: passive name", "Configure Parameters", null, "text", null, 1)
+			if(!istext(p) || !length(p))
+				continue
+		else
+			p = map[pick]
+			if(!p)
+				continue
+			cur = ep[p]
+		var/v = Ask(A, "[name]: value for [p].", "Configure Parameters", cur, "num", null, 1)
+		if(isnull(v) || !isnum(v))
+			continue
+		E = CfgpEntry(uid, g, 1)
+		E["n"] = name
+		ep = E["p"]
+		if(v == 0)
+			ep -= p
+		else
+			ep[p] = v
+		CfgpCommit(uid, g)
+
+proc/CfgpEditTarget(mob/A, uid)
+	var/g = A.ckey
+	while(A && A.client)
+		var/mob/T = findPlayerByUID(text2num(uid))
+		var/list/E = CfgpEntry(uid, g, 0)
+		var/name = T ? "[T.name]" : (E ? "[E["n"]]" : "Unknown")
+		var/state = T ? "" : " (offline)"
+		var/pick = Ask(A, "[name][state]\n[CfgpSummary(E)]", "Configure Parameters", null, "pick", list("Stats and Power", "Passives", "Clear all", "Back"), 1)
+		switch(pick)
+			if("Stats and Power")
+				CfgpEditStats(A, uid, name)
+			if("Passives")
+				CfgpEditPassives(A, uid, name)
+			if("Clear all")
+				if(E && Ask(A, "Clear every parameter you set on [name]?", "Configure Parameters", null, "confirm", null, 1, "Clear", "Cancel") == "Clear")
+					E["m"] = list()
+					E["p"] = list()
+					CfgpCommit(uid, g)
+			else
+				return
+
+/mob/Admin4/verb/Configure_Parameters()
+	set name = "Configure Parameters"
+	set hidden = 1
+	if(!usr || !usr.client || usr.Admin < 4)
+		return
+	var/g = usr.ckey
+	while(usr && usr.client)
+		var/list/map = list()
+		var/list/opts = list()
+		var/list/seen = list()
+		for(var/mob/Players/P in players)
+			if(!P.client || isnull(P.UniqueID))
+				continue
+			var/uid = "[P.UniqueID]"
+			var/label = CfgpLabel("[P.name] ([P.key])[CfgpEntry(uid, g, 0) ? " *" : ""]", map)
+			map[label] = uid
+			opts += label
+			seen[uid] = 1
+		var/list/S = CfgpStore()
+		for(var/uid in S)
+			if(seen[uid])
+				continue
+			var/list/E = CfgpEntry(uid, g, 0)
+			if(!E)
+				continue
+			var/label = CfgpLabel("[E["n"]] (offline) *", map)
+			map[label] = uid
+			opts += label
+		if(!opts.len)
+			return
+		var/pick = Ask(usr, "Select a character. * marks ones you have configured.", "Configure Parameters", null, "pick", opts, 1)
+		if(isnull(pick) || !map[pick])
+			return
+		CfgpEditTarget(usr, map[pick])
+
+/mob/Players/Login()
+	..()
+	spawn(20)
+		if(src)
+			CfgpAttach(src)
+
+/mob/Players/Logout()
+	CfgpDetach(src)
+	..()

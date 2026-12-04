@@ -16,16 +16,16 @@ proc/BeamFXXform(list/sp, bx, by)
 
 proc/EnergyFXPlace(obj/energyfx/O, x, y, zz)
 	if(O.fx_car) return 0
-	var/tx = floor(x / 32) + 1
-	var/ty = floor(y / 32) + 1
+	var/tx = floor(x / world.icon_size) + 1
+	var/ty = floor(y / world.icon_size) + 1
 	if(tx < 1 || ty < 1 || tx > world.maxx || ty > world.maxy) return 0
 	var/turf/T = locate(tx, ty, zz)
 	if(!T) return 0
 	O.loc = T
 	O.step_x = 0
 	O.step_y = 0
-	O.fx_bx = (tx - 1) * 32 + O.fx_w / 2
-	O.fx_by = (ty - 1) * 32 + O.fx_h / 2
+	O.fx_bx = (tx - 1) * world.icon_size + O.fx_w / 2
+	O.fx_by = (ty - 1) * world.icon_size + O.fx_h / 2
 	return 1
 
 proc/BeamFXCool(a)
@@ -130,7 +130,7 @@ proc/BeamFXFoldA(list/c, al)
 		for(var/w in want)
 			if(islist(w))
 				var/list/ws = w
-				if(abs(ws[BFX_X] - O.fx_bx) > 48 || abs(ws[BFX_Y] - O.fx_by) > 48) ref = ws
+				if(abs(ws[BFX_X] - O.fx_bx) > world.icon_size * 3 / 2 || abs(ws[BFX_Y] - O.fx_by) > world.icon_size * 3 / 2) ref = ws
 		if(ref && EnergyFXPlace(O, ref[BFX_X], ref[BFX_Y], z))
 			animate(O, transform = BeamFXXform(SL.last, O.fx_bx, O.fx_by), time = 0, flags = ANIMATION_END_NOW)
 			started = 1

@@ -1277,7 +1277,7 @@ mob/Player/AI/Nympharum
 						step_to(src, (hold_position ? hold_position : return_position), max_hold_distance)
 						var delay = MovementSpeed()
 						next_move = world.time + delay
-						glide_size = 32 / delay * world.tick_lag
+						glide_size = world.icon_size / delay * world.tick_lag
 						if(return_position && get_dist(src, return_position) <=3)
 							return return_position = null
 				else
@@ -1296,7 +1296,7 @@ mob/Player/AI/Nympharum
 								loc = locate(ai_owner.x, ai_owner.y,ai_owner.z)
 							var delay = ai_owner.MovementSpeed()/1.5
 							next_move = world.time + delay
-							glide_size = 32 / delay * world.tick_lag
+							glide_size = world.icon_size / delay * world.tick_lag
 							if(get_dist(src, src.ai_owner)>=10)
 								step_to(src, src.ai_owner, 2)
 								next_move = world.time+2

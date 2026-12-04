@@ -205,121 +205,22 @@ obj/Effects
 	KatenWater/plane = FLOAT_PLANE //ground water sheet, lives under mobs
 	Shadowbringer_Shadow/plane = FLOAT_PLANE //under-caster shadow decal
 
-var/icon/_fx_glow_icon
-var/icon/_fx_fill_icon //flat disc, soft rim: the indirect-fill bounce layer inside light composites
-var/icon/_fx_ring_icon
-var/icon/_fx_heat_icon
+var/icon/_fx_glow_icon = BAKED_FX_GLOW
+var/icon/_fx_ring_icon = BAKED_FX_RING
+var/icon/_fx_heat_icon = BAKED_FX_HEAT
 var/list/_fx_lit_paths = list()
 var/_fx_boot = _FxBoot()
 
 proc/_FxBoot()
 	spawn(40)
-		_FxBuildIcons()
-		for(var/v = 0, v <= 2, v++)
-			_FxConeIcon(v)
-			sleep(world.tick_lag)
 		_FxBuildLitPaths()
 	return 1
 
-//boot-built icons: radial glow, displacement ring (red=x, green=y, 128=neutral), heat blob
-proc/_FxBuildIcons()
-	if(_fx_glow_icon && _fx_ring_icon && _fx_heat_icon) return
-	var/px
-	var/py
-	var/icon/G = new('sandstorm.dmi')
-	G.Scale(64, 64)
-	G.DrawBox(rgb(0,0,0,0), 1, 1, 64, 64)
-	for(py = 1, py <= 64, py++)
-		for(px = 1, px <= 64, px++)
-			var/dx = px - 32.5
-			var/dy = py - 32.5
-			var/d = sqrt(dx*dx + dy*dy) / 31
-			if(d < 1)
-				G.DrawBox(rgb(255, 255, 255, round((1-d)*(1-d)*255)), px, py, px, py)
-	_fx_glow_icon = G
-	//flat inside, smooth rim: bounce fill must be even across the room, not a second hotspot
-	var/icon/FD = new('sandstorm.dmi')
-	FD.Scale(64, 64)
-	FD.DrawBox(rgb(0,0,0,0), 1, 1, 64, 64)
-	for(py = 1, py <= 64, py++)
-		for(px = 1, px <= 64, px++)
-			var/dx = px - 32.5
-			var/dy = py - 32.5
-			var/d = sqrt(dx*dx + dy*dy) / 31
-			if(d < 1)
-				var/e = (d <= 0.8) ? 1 : (1 - d) / 0.2
-				FD.DrawBox(rgb(255, 255, 255, round(255 * e * e * (3 - 2 * e))), px, py, px, py)
-	_fx_fill_icon = FD
-	var/icon/R = new('sandstorm.dmi')
-	R.Scale(64, 64)
-	R.DrawBox(rgb(128,128,128,0), 1, 1, 64, 64)
-	for(py = 1, py <= 64, py++)
-		for(px = 1, px <= 64, px++)
-			var/dx = px - 32.5
-			var/dy = py - 32.5
-			var/dpx = sqrt(dx*dx + dy*dy)
-			var/d = dpx / 31
-			if(d > 0.5 && d < 1)
-				var/band = 1 - abs(d - 0.75) * 4
-				if(band > 0)
-					R.DrawBox(rgb(round(128 + dx/max(dpx,1)*120), round(128 + dy/max(dpx,1)*120), 128, round(band*230)), px, py, px, py)
-	_fx_ring_icon = R
-	var/icon/H = new('sandstorm.dmi')
-	H.Scale(64, 64)
-	H.DrawBox(rgb(128,128,128,0), 1, 1, 64, 64)
-	for(py = 1, py <= 64, py++)
-		for(px = 1, px <= 64, px++)
-			var/dx = px - 32.5
-			var/dy = py - 32.5
-			var/d = sqrt(dx*dx + dy*dy) / 31
-			if(d < 1)
-				H.DrawBox(rgb(128, round(128 + 40*(1-d)), 128, round(150*(1-d))), px, py, px, py)
-	_fx_heat_icon = H
 
-#define FX_CONE_PX 96 //cone texture cell; apex sits at the center so Turn() aims it cleanly
-
-var/list/_fx_cone_icons = list()
+var/list/_fx_cone_icons = list("cone0" = BAKED_FX_CONE0, "cone1" = BAKED_FX_CONE1, "cone2" = BAKED_FX_CONE2)
 
 proc/_FxConeIcon(variant = 0)
-	var/key = "cone[variant]"
-	if(_fx_cone_icons[key]) return _fx_cone_icons[key]
-	var/half = FX_CONE_PX / 2 + 0.5
-	var/rad = FX_CONE_PX / 2 - 1
-	var/list/rays = list()
-	if(variant) //deterministic spread per variant, no rand() at boot
-		for(var/i = 1, i <= 7, i++)
-			rays += (((i * 17 + variant * 11) % 53) - 26)
-	var/icon/C = new('sandstorm.dmi')
-	C.Scale(FX_CONE_PX, FX_CONE_PX)
-	C.DrawBox(rgb(0,0,0,0), 1, 1, FX_CONE_PX, FX_CONE_PX)
-	for(var/py = 1, py <= FX_CONE_PX, py++)
-		for(var/px = 1, px <= FX_CONE_PX, px++)
-			var/dx = px - half
-			var/dy = py - half
-			var/r = sqrt(dx*dx + dy*dy)
-			var/d = r / rad
-			if(d >= 1) continue
-			var/ang = (r > 1) ? arccos(dx / r) : 0 //degrees off +x, 0..180
-			var/angK = (ang <= 30) ? 1 : max(0, 1 - (ang - 30) / 9)
-			if(angK <= 0) continue
-			//solid body with a soft rim: gentle falloff across the length, then a short feather
-			var/radial = 1 - 0.45 * d
-			if(d > 0.8) radial *= (1 - d) / 0.2
-			var/a = 0
-			if(!variant)
-				a = radial * angK * 225
-			else
-				var/signed = (dy < 0) ? -ang : ang //mirror for the ray bands
-				var/rk = 0
-				for(var/ra in rays)
-					var/off = abs(signed - ra)
-					if(off < 7) rk = max(rk, 1 - off / 7)
-				if(rk <= 0) continue
-				a = radial * angK * rk * 250
-			if(a < 3) continue
-			C.DrawBox(rgb(255, 255, 255, round(min(a, 255))), px, py, px, py)
-	_fx_cone_icons[key] = C
-	return C
+	return _fx_cone_icons["cone[variant]"]
 
 //combat light child: additive, aimable, torn down by ref
 /obj/fx_clashlight
@@ -912,7 +813,6 @@ proc/_AuraCycleDrive(obj/fx_lightglow/L, list/cyc, frac)
 
 proc/MobAuraLightOn(mob/M, aicon)
 	if(!M || !aicon || !glob || !glob.CHARGE_LIGHTS || !glob.LIGHTING || !glob.DYNAMIC_LIGHTS) return
-	if(!_fx_glow_icon) _FxBuildIcons()
 	if(!_fx_glow_icon) return
 	var/turf/t = get_turf(M)
 	if(!t) return
@@ -1041,7 +941,7 @@ proc/MobAuraLightOff(mob/M)
 var/list/_fx_glow_reg = list()
 
 proc/FxGlowCrowdScale(gx, gy, gz, reach, obj/fx_lightglow/skip)
-	if(!glob || !glob.LIGHT_SOFTCLIP || reach <= 0) return 1
+	if(!glob || reach <= 0) return 1
 	var/o = 0
 	for(var/obj/fx_lightglow/M in _fx_glow_reg)
 		if(M == skip || M.gz != gz) continue
@@ -1336,7 +1236,7 @@ proc/OccLightPaint(obj/fx_occlight/O, turf/s)
 	var/list/anc = FxChildAnchor(O.host) //re-anchor each paint so pixel-glide drift resyncs per tile
 	if(!OccOccluderNear(s, rr))
 		O.icon = _fx_glow_icon
-		O.transform = matrix() * rr
+		O.transform = matrix() * (rr * world.icon_size / 32)
 		O.color = O.lcolor
 		O.alpha = LightGlowBudget(s, O.lcolor, round(glob.LIGHT_MAX_ALPHA * frac), FxIconLum(O.host ? O.host.icon : null)) //match the near-wall peak so no pop when a wall enters radius
 		O.pixel_x = anc[1]
@@ -1358,7 +1258,7 @@ proc/OccLightPaint(obj/fx_occlight/O, turf/s)
 		if(a < 8) continue
 		ic.DrawBox(rgb(255, 255, 255, a), ddx + rr + 1, ddy + rr + 1, ddx + rr + 1, ddy + rr + 1)
 	O.icon = ic //stays N-px: upscaling here would transmit a fresh ~288px resource every repaint
-	O.transform = matrix() * 32 //blow the tiny icon up client-side (PIXEL_SCALE plane + the master blur soften it)
+	O.transform = matrix() * world.icon_size //blow the tiny icon up client-side (PIXEL_SCALE plane + the master blur soften it)
 	O.color = O.lcolor
 	O.alpha = LightGlowBudget(s, O.lcolor, round(glob.LIGHT_MAX_ALPHA * frac), FxIconLum(O.host ? O.host.icon : null))
 	O.pixel_x = anc[1] + 32 - N / 2 //center the N-px icon (scaled about its own center) on the host tile
@@ -1419,12 +1319,10 @@ proc/CpmApply(client/C)
 		C.screen += C.client_plane_master
 		C.ApplyWorldMag()
 	var/list/fl = list()
+	fl += PerditionOverbrightGainFilters(C)
 	if(glob && glob.COLOR_GRADE && GfxQualityRank(C) >= GFX_QUALITY_MEDIUM)
 		fl += Hd2dGradeFilter(C) //zone-aware grade: plane-0 master only, the HUD (plane 100) stays clean
 	var/wt = Hd2dWorldBloomOn(C) ? WorldBloomThreshold(C) : 0
-	if(wt)
-		//whole-scene night bloom: placed fires/lights blossom (skill-FX bloom never sees them)
-		fl += filter(type="bloom", threshold=rgb(wt, wt, wt), size=glob.WORLD_BLOOM_SIZE)
 	C.hd2d_bloom_t = wt //0 = no bloom filter installed
 	if(C.cpm_blur_size > 0)
 		fl += filter(type="blur", size=C.cpm_blur_size)
@@ -1500,7 +1398,7 @@ proc/FxApplyRelayBlend(client/C)
 	if(!C || !C.fxlight_relay) return
 	if(glob && glob.MULTIPLY_REVEAL)
 		C.fxlight_relay.blend_mode = BLEND_MULTIPLY
-		C.fxlight_relay.render_source = "*fxbase"
+		C.fxlight_relay.render_source = C.perdition_key_on ? "*perditionkeyed" : "*fxbase"
 	else
 		C.fxlight_relay.blend_mode = BLEND_ADD
 		C.fxlight_relay.render_source = "*fxlight"

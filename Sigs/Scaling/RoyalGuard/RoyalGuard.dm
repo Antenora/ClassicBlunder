@@ -110,26 +110,15 @@ obj/RGMeter
 	if(!mob) return
 	var/obj/Skills/Buffs/SlotlessBuffs/RoyalGuard/RG = locate(/obj/Skills/Buffs/SlotlessBuffs/RoyalGuard) in mob.contents
 	if(!RG)
-		screen -= rgMeterHolderNorm
-		screen -= rgMeterHolderOutlines
+		GameUIHudMeters()
 		return
 	if(!rgMeterHolderNorm) rgMeterHolderNorm = new()
 	if(!rgMeterHolderOutlines) rgMeterHolderOutlines = new()
-	if(!(rgMeterHolderNorm in screen))
-		rgMeterHolderNorm.screen_loc = "CENTER+9,BOTTOM+0.7"
-		rgMeterHolderOutlines.screen_loc = rgMeterHolderNorm.screen_loc
-		rgMeterHolderNorm.plane = HUD_PLANE
-		rgMeterHolderOutlines.plane = HUD_PLANE
-		rgMeterHolderNorm.layer = 2
-		rgMeterHolderOutlines.layer = 1
-		rgMeterHolderNorm.mouse_opacity = 0
-		rgMeterHolderOutlines.mouse_opacity = 0
-		rgMeterHolderNorm.maptext = ""
-		rgMeterHolderOutlines.maptext = ""
-		rgMeterHolderOutlines.icon = 'RoyalGuardMeter.dmi'
-		rgMeterHolderOutlines.icon_state = "Back"
-		screen += rgMeterHolderOutlines
-		screen += rgMeterHolderNorm
+	rgMeterHolderNorm.layer = 2
+	rgMeterHolderOutlines.layer = 1
+	rgMeterHolderNorm.mouse_opacity = 0
+	rgMeterHolderOutlines.mouse_opacity = 0
+	rgMeterHolderOutlines.icon = 'RoyalGuardMeter.dmi'
 	var/meter = min(max(RG.RoyalMeter, 0), 200)
 	rgMeterHolderOutlines.icon_state = "Back"
 	rgMeterHolderNorm.overlays.Cut()
@@ -138,3 +127,4 @@ obj/RGMeter
 	if(meter > 100)
 		var/image/overflow = image(icon = RGMeterFillIcon(meter - 100, "200"))
 		rgMeterHolderNorm.overlays += overflow
+	GameUIHudMeters()

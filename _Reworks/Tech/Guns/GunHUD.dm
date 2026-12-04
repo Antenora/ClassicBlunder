@@ -158,19 +158,11 @@ client/proc/PositionHeatHUD()
 client/proc/RefreshHeatHUD()
 	return
 
-client/proc/GunBarCenterX()
-	var/list/v = splittext("[view]", "x")
-	if(v.len < 2) return null
-	var/tw = text2num(v[1])
-	if(!tw) return null
-	return round((tw * world.icon_size) / 2) + BELT_ROW_LEFT + round(BELT_SLOTS * BELT_PITCH / 2)
-
 client/InitAmmoHUD()
 	ResetAmmoHUD()
 	if(!mob) return
 	ammo_bar = new
 	ammo_bar.SetShown(0)
-	screen += ammo_bar
 	InitHeatHUD()
 	RefreshAmmoHUD()
 
@@ -183,10 +175,6 @@ client/ResetAmmoHUD()
 
 client/PositionAmmoHUD()
 	PositionHeatHUD()
-	if(!ammo_bar || ammo_bar.shown_mag <= 0) return
-	var/cx = GunBarCenterX()
-	if(isnull(cx)) return
-	ammo_bar.screen_loc = "1:[cx - round(AmmoBarWidth(ammo_bar.shown_mag) / 2)],SOUTH:[AMMO_BAR_Y]"
 
 client/RefreshAmmoHUD()
 	RefreshHeatHUD()
@@ -197,6 +185,7 @@ client/RefreshAmmoHUD()
 			ammo_bar.shown_mag = 0
 			ammo_bar.shown_loaded = -1
 			ammo_bar.SetShown(0)
+			GameUIHudMeters()
 		return
 	var/mag = min(G.MagSize, AMMO_MAX_SLOTS)
 	var/loaded = min(max(G.Loaded, 0), mag)
@@ -206,3 +195,4 @@ client/RefreshAmmoHUD()
 	if(loaded != ammo_bar.shown_loaded)
 		ammo_bar.SetLoaded(loaded)
 		ammo_bar.SetShown(1, loaded <= 0)
+		GameUIHudMeters()

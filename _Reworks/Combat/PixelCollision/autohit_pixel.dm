@@ -45,12 +45,12 @@ obj/AutoHitter
 		//tile-locked to match the VFX ring, not the caster's mid-tile sprite
 		var/turf/e = get_turf(epicenter)
 		if(!e) return
-		var/cx = (e.x-1)*32 + 16
-		var/cy = (e.y-1)*32 + 16
+		var/cx = (e.x-1)*world.icon_size + 16
+		var/cy = (e.y-1)*world.icon_size + 16
 		for(var/mob/m in (los ? view(R+1, epicenter) : range(R+1, epicenter)) | BigBodiesNear(e, R+1, los))
 			if(!hitSelf && m == Owner) continue
-			if(!ZoneHitsMob(cx, cy, 32*R, m, square)) continue
-			if(annulus && R > 1 && ZoneHitsMob(cx, cy, 32*(R-1), m, square)) continue
+			if(!ZoneHitsMob(cx, cy, world.icon_size*R, m, square)) continue
+			if(annulus && R > 1 && ZoneHitsMob(cx, cy, world.icon_size*(R-1), m, square)) continue
 			src.Damage(m)
 		if(autohit_obj_listeners.len)
 			AH_ObjZone(e, cx, cy, R, annulus, square)
@@ -58,8 +58,8 @@ obj/AutoHitter
 	proc/AH_ObjZone(turf/e, cx, cy, R, annulus, square)
 		for(var/obj/O in autohit_obj_listeners.Copy())
 			if(!O.loc || O.z != e.z) continue
-			if(!ZoneHitsMob(cx, cy, 32*R, O, square)) continue
-			if(annulus && R > 1 && ZoneHitsMob(cx, cy, 32*(R-1), O, square)) continue
+			if(!ZoneHitsMob(cx, cy, world.icon_size*R, O, square)) continue
+			if(annulus && R > 1 && ZoneHitsMob(cx, cy, world.icon_size*(R-1), O, square)) continue
 			O.StruckByAutoHit(Owner)
 
 	proc/AH_ObjContact()

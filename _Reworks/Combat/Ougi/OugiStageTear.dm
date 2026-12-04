@@ -289,13 +289,13 @@
 	for(var/k = k0 to k1)
 		var/qx = T.px + T.tdx * k * OUGI_TEAR_PIECE_STEP
 		var/qy = T.py + T.tdy * k * OUGI_TEAR_PIECE_STEP
-		var/turf/A = locate(floor(qx / 32) + 1, floor(qy / 32) + 1, z)
+		var/turf/A = locate(floor(qx / world.icon_size) + 1, floor(qy / world.icon_size) + 1, z)
 		if(!A) continue
 		var/image/M = Img(OugiSolidIcon(OUGI_WHITE_ICON), "", A, OUGI_TEAR_PLANE_MASK, 1)
 		var/matrix/X = matrix()
 		X.Scale(sk)
 		X.Turn(T.angle)
-		X.Translate(qx + T.ndx * OUGI_TEAR_PIECE / 2 - ((A.x - 1) * 32 + 16), qy + T.ndy * OUGI_TEAR_PIECE / 2 - ((A.y - 1) * 32 + 16))
+		X.Translate(qx + T.ndx * OUGI_TEAR_PIECE / 2 - ((A.x - 1) * world.icon_size + 16), qy + T.ndy * OUGI_TEAR_PIECE / 2 - ((A.y - 1) * world.icon_size + 16))
 		M.transform = X
 		I[1] += M
 	VoidImages(T)
@@ -308,13 +308,13 @@
 			for(var/i = i0 to i1)
 				var/cx = T.px + T.tdx * i * step + side * T.ndx * T.edge_width / 2
 				var/cy = T.py + T.tdy * i * step + side * T.ndy * T.edge_width / 2
-				var/turf/A = locate(floor(cx / 32) + 1, floor(cy / 32) + 1, z)
+				var/turf/A = locate(floor(cx / world.icon_size) + 1, floor(cy / world.icon_size) + 1, z)
 				if(!A) continue
 				var/image/E = Img(T.edge_icon, T.edge_state, A, OUGI_TEAR_PLANE_EDGE, OUGI_TEAR_EDGE_LAYER + (side > 0 ? 0 : 5) + (i - i0) * 0.001)
 				var/matrix/X = matrix()
 				X.Scale(1, -side * T.edge_width / es[2])
 				X.Turn(T.angle)
-				X.Translate(cx - ((A.x - 1) * 32 + es[1] / 2), cy - ((A.y - 1) * 32 + es[2] / 2))
+				X.Translate(cx - ((A.x - 1) * world.icon_size + es[1] / 2), cy - ((A.y - 1) * world.icon_size + es[2] / 2))
 				E.transform = X
 				I[3] += E
 	return I
@@ -352,11 +352,11 @@
 					umin = min(umin, u)
 					umax = max(umax, u)
 			if(dmax < -hw || dmin > hw || umax < T.u0 || umin > T.u1) continue
-			var/turf/A = locate(floor((x0 + w / 2) / 32) + 1, floor((y0 + h / 2) / 32) + 1, z)
+			var/turf/A = locate(floor((x0 + w / 2) / world.icon_size) + 1, floor((y0 + h / 2) / world.icon_size) + 1, z)
 			if(!A) continue
 			var/image/V = Img(T.void_icon, T.void_state, A, OUGI_TEAR_PLANE_VOID, 1)
-			V.pixel_x = x0 - (A.x - 1) * 32
-			V.pixel_y = y0 - (A.y - 1) * 32
+			V.pixel_x = x0 - (A.x - 1) * world.icon_size
+			V.pixel_y = y0 - (A.y - 1) * world.icon_size
 			have[key] = V
 			I[2] += V
 	var/k = S.ougi_tear_stack.Find(T)
@@ -397,8 +397,8 @@
 					var/image/VI = have[key]
 					var/turf/VL = VI.loc
 					var/list/ij = splittext(key, ",")
-					VI.pixel_x = T.vox + text2num(ij[1]) * vs[1] + dr[1] - (VL.x - 1) * 32
-					VI.pixel_y = T.voy + text2num(ij[2]) * vs[2] + dr[2] - (VL.y - 1) * 32
+					VI.pixel_x = T.vox + text2num(ij[1]) * vs[1] + dr[1] - (VL.x - 1) * world.icon_size
+					VI.pixel_y = T.voy + text2num(ij[2]) * vs[2] + dr[2] - (VL.y - 1) * world.icon_size
 	var/z = (C.world_mag || 1) * S.CurrentZoom()
 	var/list/bd = list()
 	var/bdkey = ""
@@ -647,7 +647,7 @@ proc/OugiTearEasing(e)
 		for(var/i = i0 to i1)
 			var/cx = T.px + T.tdx * i * step
 			var/cy = T.py + T.tdy * i * step
-			var/turf/A = locate(floor(cx / 32) + 1, floor(cy / 32) + 1, room.z)
+			var/turf/A = locate(floor(cx / world.icon_size) + 1, floor(cy / world.icon_size) + 1, room.z)
 			if(!A) continue
 			var/image/E = image(T.seam_icon, A)
 			E.icon_state = T.seam_state
@@ -657,7 +657,7 @@ proc/OugiTearEasing(e)
 			E.mouse_opacity = 0
 			var/matrix/X = matrix()
 			X.Turn(T.angle)
-			X.Translate(cx - ((A.x - 1) * 32 + ss[1] / 2), cy - ((A.y - 1) * 32 + ss[2] / 2))
+			X.Translate(cx - ((A.x - 1) * world.icon_size + ss[1] / 2), cy - ((A.y - 1) * world.icon_size + ss[2] / 2))
 			E.transform = X
 			C.images += E
 			rec += list(list(C, E))

@@ -287,6 +287,9 @@ obj/Skills
 				if(usr.ManaAmount < hyper_mana_cost)
 					usr << "You need [hyper_mana_cost] mana."
 					return FALSE
+				if(usr.Energy < EnergyCost)
+					usr << "You need [EnergyCost] energy."
+					return FALSE
 				if(!usr.Target || usr.Target == usr)
 					usr << "You need a valid target."
 					return FALSE
@@ -294,12 +297,13 @@ obj/Skills
 				usr.ManaAmount -= hyper_mana_cost
 				if(usr.ManaAmount < 0)
 					usr.ManaAmount = 0
+				usr.LoseEnergy(EnergyCost)
 				src.Cooldown(1, null, usr)
 				usr.SpawnMMOAlternatingHorizontalMarkers(/obj/Skills/Projectile/SwordsOfRevealingLightProjectile, usr.Target, 16,4,15,10)
 				return TRUE
 		SwordsOfRevealingLightProjectile
 			YSpawnOffset=10
-			DamageMult=35
+			DamageMult=0.7
 			AccMult=10
 			Distance=20
 			Cooldown=0

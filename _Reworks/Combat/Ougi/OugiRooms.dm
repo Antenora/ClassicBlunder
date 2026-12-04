@@ -184,7 +184,7 @@ proc/OugiPrefabStamp(datum/ougi_stage/ST, ox, oy, oz, gy)
 					BuildCustomObjApplyDef(O)
 				GfxRefreshStructureMetadata(O)
 	if(turfs.len)
-		BuildEdgeSmoothAround(turfs, 1)
+		Map48RefreshAround(turfs)
 		for(var/turf/T in turfs)
 			LightingRecomputeNear(T)
 	return turfs.len
@@ -423,6 +423,20 @@ proc/OugiCategoryColor(cat)
 	if(!marks) return null
 	return marks[name] || marks["camera"]
 
+/datum/ougi_room/proc/MarkPx(turf/T)
+	var/turf/C = marks ? marks["camera"] : null
+	if(!C) C = T
+	return list((C.x - 1) * world.icon_size + 16 + (T.x - C.x) * 32, (C.y - 1) * world.icon_size + 16 + (T.y - C.y) * 32)
+
+/datum/ougi_room/proc/MarkPlace(atom/movable/O, turf/T)
+	var/list/p = MarkPx(T)
+	var/wx = p[1] - 16
+	var/wy = p[2] - 16
+	var/turf/H = locate(floor(wx / world.icon_size) + 1, floor(wy / world.icon_size) + 1, T.z) || T
+	O.loc = H
+	O.step_x = wx - (H.x - 1) * world.icon_size
+	O.step_y = wy - (H.y - 1) * world.icon_size
+
 proc/OugiResolveTemplate(template)
 	return OugiStageById(template) ? template : "void"
 
@@ -471,14 +485,10 @@ proc/OugiRoomBuild(key, n, datum/ougi_stage/ST, ground)
 	if(ST && ST.prefab)
 		if(ST.has_horizon) gy = clamp(cy + ST.ground_top, M.y1 + 1, M.y2 - 1)
 		OugiPrefabStamp(ST, M.x1 + 1, M.y1 + 1, M.z1, gy)
-		if(gy && gy < M.y2 - 1)
-			OugiRimBuild(M.x1 + 1, M.x2 - 1, gy, M.z1)
 	else if(ground && ispath(ground, /turf))
 		gy = min(cy + (ST ? ST.ground_top : 0), M.y2 - 1)
 		for(var/turf/T in block(locate(M.x1 + 1, M.y1 + 1, M.z1), locate(M.x2 - 1, gy, M.z1)))
 			new ground(T)
-		if(gy < M.y2 - 1)
-			OugiRimBuild(M.x1 + 1, M.x2 - 1, gy, M.z1)
 	var/area/OugiStage/Void/A = new
 	A.env_profile_id = ST ? ST.env_profile : "void"
 	if(ST && ST.prefab)
@@ -516,52 +526,6 @@ proc/OugiRoomBuild(key, n, datum/ougi_stage/ST, ground)
 	R.gy = gy
 	rooms += R
 	return R
-
-proc/OugiRimCfg(dy)
-	var/cfg = dy ? 0 : 256
-	var/i = 0
-	for(var/list/o in shoreFoamOffs)
-		i++
-		if(dy + o[2] <= 0)
-			cfg |= (1 << (i - 1))
-	return cfg
-
-proc/OugiRimCtx(turf/T, dy)
-	ElevOrgSheetInit()
-	var/cls = dy ? "nD1" : "mx1"
-	var/list/rows = dy ? list(2, 1, 0, -1) : list(2, 1, 0, -1, -2)
-	var/list/free = elevOrgClasses[cls]
-	if(!free) return null
-	var/idx = 0
-	var/bi = 0
-	for(var/pos in free)
-		if(dy + rows[round(pos / 3) + 1] <= 0)
-			idx |= (1 << bi)
-		bi++
-	var/w = ((BuildOrgWindowY(T) + 40) % 4) * 4 + BuildOrgWindowX(T)
-	return list(0, 0, 0, 0, 0, cls, w, idx, free.len)
-
-proc/OugiRimBuild(xa, xb, y, z)
-	for(var/x = xa to xb)
-		var/turf/T = locate(x, y, z)
-		var/turf/A = locate(x, y + 1, z)
-		if(!T || !A) continue
-		var/sty = ElevOrgMatStyle(T)
-		if(!sty) continue
-		var/F = ElevOrgFilter("t", sty, T, OugiRimCfg(0))
-		var/AF = ElevOrgFilter("t", sty, A, OugiRimCfg(1))
-		if(!F || !AF) continue
-		T.filters = F
-		var/list/top = list()
-		ElevOrgBevImage(T, 1, sty, T, OugiRimCtx(T, 0), top, 0)
-		if(top.len) T.overlays += top
-		var/image/I = image(T.icon, null, T.icon_state)
-		I.dir = T.dir
-		I.layer = ElevLayer(1, 5)
-		I.filters = AF
-		var/list/up = list(I)
-		ElevOrgBevImage(A, 1, sty, T, OugiRimCtx(A, 1), up, 0)
-		A.overlays += up
 
 proc/OugiFreeTurfNear(turf/T, mob/M)
 	if(!T) return null
@@ -603,9 +567,7 @@ proc/OugiActorEnter(mob/M, turf/T, datum/ougi_room/R, front = 0)
 		M.ougi_stand_in = new /obj/ougi_stand_in(home)
 		M.ougi_stand_in.OugiStandInRing(M.OugiLock)
 	M.in_tmp_map = R.swapmap ? R.swapmap.id : "ougi"
-	M.loc = T
-	M.step_x = 0
-	M.step_y = 0
+	R.MarkPlace(M, T)
 	return 1
 
 proc/OugiActorLeave(mob/M)

@@ -469,7 +469,7 @@ proc/TechRecipeAuditLines()
 		pernode[node] = (pernode[node] ? pernode[node] : 0) + 1
 		if(R.field_craft) nfield++
 		if(R.knowledge_req && !TechnologyTree[R.knowledge_req]) badnode += "[R.id] needs [R.knowledge_req]"
-		if(!ispath(R.result_type, /obj/Items)) badtype += "[R.id] makes [R.result_type]"
+		if(!ispath(R.result_type, /obj/Items) && !ispath(R.result_type, /obj/LifeSkills/Station)) badtype += "[R.id] makes [R.result_type]"
 		else made[R.result_type] = 1
 		if(R.rank_req != TECH_RANK_FOR(R.tier)) badrank += "[R.id] tier [R.tier] rank [R.rank_req]"
 		var/list/ins = list()

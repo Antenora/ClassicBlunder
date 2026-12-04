@@ -130,10 +130,6 @@ proc/RegisterFarmCrops()
 		if(!(usr in oview(1,src))&&!(src in usr))
 			return
 		var/RacialHunger=1
-		if(usr.race in list(SAIYAN))
-			RacialHunger=5
-		if(usr.race in list(MAJIN,WILDER,DEMON))
-			RacialHunger=20
 		if(usr.EnhancedSmell)
 			RacialHunger*=2
 		if(usr.Satiated>=4000*RacialHunger)
@@ -185,7 +181,7 @@ proc/RegisterFarmCrops()
 /obj/Items/FarmTool/Hoe
 	name = "Farmer's Hoe"
 	icon_state = "hoe"
-	desc = "Click it to till a soil plot where you stand. Click again on your plot to clear it."
+	desc = "Tills a soil plot where you stand. Use it again on your plot to clear it."
 	Click()
 		if(!usr || loc != usr) return
 		usr.UseHoe()
@@ -557,9 +553,9 @@ client
 
 client/proc/FPloc(dx, dyTop, h = 0)
 	var/py = FP_H - dyTop - h
-	var/axp = ((dx % 32) + 32) % 32
-	var/ayp = ((py % 32) + 32) % 32
-	return "[farm_atx + (dx - axp) / 32]:[axp],[farm_aty + (py - ayp) / 32]:[ayp]"
+	var/axp = ((dx % world.icon_size) + world.icon_size) % world.icon_size
+	var/ayp = ((py % world.icon_size) + world.icon_size) % world.icon_size
+	return "[farm_atx + (dx - axp) / world.icon_size]:[axp],[farm_aty + (py - ayp) / world.icon_size]:[ayp]"
 
 client/proc/FpAdd(atom/movable/o)
 	farm_hud += o
@@ -587,8 +583,8 @@ client/proc/FarmPanelOpen(mode, atom/A)
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
 	if(isnull(vw)) vw = 20
 	if(isnull(vh)) vh = 15
-	var/mtw = round(FP_W / 32); if(mtw * 32 < FP_W) mtw++
-	var/mth = round(FP_H / 32); if(mth * 32 < FP_H) mth++
+	var/mtw = round(FP_W / world.icon_size); if(mtw * world.icon_size < FP_W) mtw++
+	var/mth = round(FP_H / world.icon_size); if(mth * world.icon_size < FP_H) mth++
 	farm_atx = max(1, round((vw - mtw) / 2) + 1)
 	farm_aty = max(1, round((vh - mth) / 2) + 1)
 	farm_hud = list()

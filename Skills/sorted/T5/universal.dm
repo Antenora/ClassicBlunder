@@ -56,6 +56,7 @@
 	MenuIcon="DesperadoBlaster"
 	Instinct = 1
 	Cooldown = 30
+	EnergyCost = 8
 	Variation = 0
 	IconLock = ENERGYFX_HIT_DESPERADO_BLASTER
 	LockX = 0
@@ -73,9 +74,15 @@
 	OnHeldStart(mob/p)
 		spin_dir = p.dir
 		p.dir_locked = TRUE
+		p.LoseEnergy(EnergyCost)
 		OMsg(p, "<b>[p] [src.ActiveMessage]</b>")
 
 	OnHeldTick(mob/p)
+		var/volley_drain = EnergyCost / 10
+		if(p.Energy <= volley_drain)
+			p.ReleaseHeldSkill()
+			return
+		p.LoseEnergy(volley_drain)
 		var/left_dir  = turn(spin_dir, 45)
 		var/right_dir = turn(spin_dir, -45)
 		p.Blast(src, p, 0, ENERGYFX_HIT_DESPERADO_BLASTER, spin_dir)

@@ -25,7 +25,7 @@ proc/MechFXDustMat(surf)
 
 proc/MechFXDustLayer(ref_layer, ref_y, py)
 	var/dy = py - ref_y
-	return ref_layer - dy * 0.018 / max(1, world.maxy * 32) + ((dy <= 0) ? 6e-7 : -6e-7)
+	return ref_layer - dy * 0.018 / max(1, world.maxy * world.icon_size) + ((dy <= 0) ? 6e-7 : -6e-7)
 
 proc/MechFXPuffCenter(wx, wy, w, h, cxp, cyp, sc)
 	var/nw = round(w * sc, 1)
@@ -154,8 +154,8 @@ mob/proc/MechFXIdleLoop(datum/mechfx_state/S, token)
 		var/surf = MechFXSurface(loc)
 		if(!surf) continue
 		S.hover_tick = now
-		var/Y = (y - 1) * 32 + step_y
-		MechFXHoverIdle(z, (x - 1) * 32 + step_x + P["off"] + P["size"] / 2, Y + 12, Y + 14, surf, layer)
+		var/Y = (y - 1) * world.icon_size + step_y
+		MechFXHoverIdle(z, (x - 1) * world.icon_size + step_x + P["off"] + P["size"] / 2, Y + 12, Y + 14, surf, layer)
 
 mob/Players/PmMovementTick()
 	var/turf/t0 = loc
@@ -176,11 +176,11 @@ mob/proc/MechFXStep()
 	var/d = MechFXDir4(dir)
 	var/list/ft = MECHFX_FEET["[mech.model]_[d]_[f % P["frames"]]"]
 	if(!ft) return
-	var/X = (x - 1) * 32 + step_x
-	var/Y = (y - 1) * 32 + step_y
+	var/X = (x - 1) * world.icon_size + step_x
+	var/Y = (y - 1) * world.icon_size + step_y
 	var/wx = X + P["off"] + ft[1]
 	var/wy = Y + MechFlyBaseY() + (P["size"] - ft[2])
-	var/surf = MechFXSurface(locate(floor(wx / 32) + 1, floor(wy / 32) + 1, z))
+	var/surf = MechFXSurface(locate(floor(wx / world.icon_size) + 1, floor(wy / world.icon_size) + 1, z))
 	if(!surf) return
 	var/datum/mechfx_state/S = MechFXState()
 	var/v = S.foot_v % 3

@@ -17,7 +17,7 @@
 				q.ComboPerformed++
 			else
 				ClearQueue()
-			if(q.ComboHitMessages.len>0)
+			if(q.ComboPerformed > 0 && q.ComboPerformed <= q.ComboHitMessages.len)
 				var/msg = q.ComboHitMessages[q.ComboPerformed]
 				if(msg)
 					if(q.TextColor)

@@ -84,7 +84,7 @@ proc/BodyInkProbe(mob/m)
 				br = GetRuntimeRect(m.icon, m.dir)
 	if(!AM && !br)
 		br = list(0, 0, 32, 32)
-	return list(1 + (m.x-1)*32 + m.step_x + m.body_px, 1 + (m.y-1)*32 + m.step_y + m.body_py, cw, ch, tx, ty, AM, br)
+	return list(1 + (m.x-1)*world.icon_size + m.step_x + m.body_px, 1 + (m.y-1)*world.icon_size + m.step_y + m.body_py, cw, ch, tx, ty, AM, br)
 
 proc/BodyInkHitL(list/P, wx, wy)
 	var/ux = P[3]/2 + (wx - (P[1] + P[3]/2)) / P[5]
@@ -294,13 +294,13 @@ datum/fxink
 
 	proc/CenterX(t)
 		var/bx = cx
-		if(anchor) bx = 1 + (anchor.x-1)*32 + anchor.step_x + px + cw/2
+		if(anchor) bx = 1 + (anchor.x-1)*world.icon_size + anchor.step_x + px + cw/2
 		if(kind == FXI_BANG && t > 2) bx += dx * min(1, (t - 2) / max(vanish, 0.01))
 		return bx
 
 	proc/CenterY(t)
 		var/by = cy
-		if(anchor) by = 1 + (anchor.y-1)*32 + anchor.step_y + py + ch/2
+		if(anchor) by = 1 + (anchor.y-1)*world.icon_size + anchor.step_y + py + ch/2
 		if(kind == FXI_BANG && t > 2) by += dy * min(1, (t - 2) / max(vanish, 0.01))
 		if(kind == FXI_IMAGE && pz)
 			if(pzfall)
@@ -458,8 +458,8 @@ datum/ink_family
 		s.dx = E.fx_dx
 		s.dy = E.fx_dy
 		s.t0 = E.fx_t0 ? E.fx_t0 : world.time
-		s.cx = 1 + (E.x-1)*32 + E.step_x + E.pixel_x + s.cw/2
-		s.cy = 1 + (E.y-1)*32 + E.step_y + E.pixel_y + s.ch/2
+		s.cx = 1 + (E.x-1)*world.icon_size + E.step_x + E.pixel_x + s.cw/2
+		s.cy = 1 + (E.y-1)*world.icon_size + E.step_y + E.pixel_y + s.ch/2
 		s.z = E.z
 		return Register(s, r, g)
 
@@ -470,8 +470,8 @@ datum/ink_family
 		s.art = S
 		s.Setup(S.icon, "Strike", 0)
 		s.t0 = world.time + 1
-		s.cx = 1 + (S.x-1)*32 + S.step_x + S.pixel_x + s.cw/2
-		s.cy = 1 + (S.y-1)*32 + S.step_y + S.pixel_y + s.ch/2
+		s.cx = 1 + (S.x-1)*world.icon_size + S.step_x + S.pixel_x + s.cw/2
+		s.cy = 1 + (S.y-1)*world.icon_size + S.step_y + S.pixel_y + s.ch/2
 		s.z = S.z
 		return Register(s, r, g)
 
@@ -488,8 +488,8 @@ datum/ink_family
 		s.size = HE.fx_size ? HE.fx_size : 1
 		s.life = HE.Lifetime > 0 ? HE.Lifetime : 10
 		s.t0 = HE.fx_t0 ? HE.fx_t0 : world.time
-		s.cx = 1 + (T.x-1)*32 + HE.pixel_x + s.cw/2
-		s.cy = 1 + (T.y-1)*32 + HE.pixel_y + s.ch/2
+		s.cx = 1 + (T.x-1)*world.icon_size + HE.pixel_x + s.cw/2
+		s.cy = 1 + (T.y-1)*world.icon_size + HE.pixel_y + s.ch/2
 		s.z = T.z
 		return Register(s, r, g)
 
@@ -502,8 +502,8 @@ datum/ink_family
 		s.size = S.Size ? S.Size : 1
 		s.life = S.Lifetime > 0 ? S.Lifetime : 12
 		s.t0 = world.time
-		s.cx = 1 + (S.x-1)*32 + S.step_x + S.pixel_x + s.cw/2
-		s.cy = 1 + (S.y-1)*32 + S.step_y + S.pixel_y + s.ch/2
+		s.cx = 1 + (S.x-1)*world.icon_size + S.step_x + S.pixel_x + s.cw/2
+		s.cy = 1 + (S.y-1)*world.icon_size + S.step_y + S.pixel_y + s.ch/2
 		s.z = S.z
 		return Register(s, r, g)
 
@@ -524,8 +524,8 @@ datum/ink_family
 			s.py = PY
 			s.z = anchor.z
 		else
-			s.cx = 1 + (T.x-1)*32 + PX + s.cw/2
-			s.cy = 1 + (T.y-1)*32 + PY + s.ch/2
+			s.cx = 1 + (T.x-1)*world.icon_size + PX + s.cw/2
+			s.cy = 1 + (T.y-1)*world.icon_size + PY + s.ch/2
 			s.z = T.z
 		return Register(s, r, g)
 
@@ -616,11 +616,11 @@ datum/ink_family
 			zs |= s.z
 		ReleaseHeld()
 		if(!any) return
-		var/tcx = round(((minx + maxx) / 2 - 1) / 32) + 1
-		var/tcy = round(((miny + maxy) / 2 - 1) / 32) + 1
+		var/tcx = round(((minx + maxx) / 2 - 1) / world.icon_size) + 1
+		var/tcy = round(((miny + maxy) / 2 - 1) / world.icon_size) + 1
 		tcx = max(1, min(world.maxx, tcx))
 		tcy = max(1, min(world.maxy, tcy))
-		var/R = round(max(maxx - minx, maxy - miny) / 64) + 2
+		var/R = round(max(maxx - minx, maxy - miny) / (world.icon_size * 2)) + 2
 		var/list/cands = list()
 		for(var/z in zs)
 			var/turf/T = locate(tcx, tcy, z)
@@ -760,12 +760,12 @@ obj/AutoHitter
 		if(!epicenter || R < 0) return out
 		var/turf/e = get_turf(epicenter)
 		if(!e) return out
-		var/cx = (e.x-1)*32 + 16
-		var/cy = (e.y-1)*32 + 16
+		var/cx = (e.x-1)*world.icon_size + 16
+		var/cy = (e.y-1)*world.icon_size + 16
 		for(var/mob/m in (los ? view(R+1, epicenter) : range(R+1, epicenter)) | BigBodiesNear(e, R+1, los))
 			if(!hitSelf && m == Owner) continue
-			if(!ZoneHitsMob(cx, cy, 32*R, m, square)) continue
-			if(annulus && R > 1 && ZoneHitsMob(cx, cy, 32*(R-1), m, square)) continue
+			if(!ZoneHitsMob(cx, cy, world.icon_size*R, m, square)) continue
+			if(annulus && R > 1 && ZoneHitsMob(cx, cy, world.icon_size*(R-1), m, square)) continue
 			out += m
 		return out
 
@@ -799,10 +799,10 @@ obj/AutoHitter
 		GfxReleaseAtom(src)
 
 mob/proc/InkWorldX()
-	return 1 + (x-1)*32 + step_x + body_px
+	return 1 + (x-1)*world.icon_size + step_x + body_px
 
 mob/proc/InkWorldY()
-	return 1 + (y-1)*32 + step_y + body_py
+	return 1 + (y-1)*world.icon_size + step_y + body_py
 
 mob/proc/InkRushSweep(obj/AutoHitter/r, ox, oy)
 	if(!r || !r.Owner) return
@@ -815,7 +815,7 @@ mob/proc/InkRushSweep(obj/AutoHitter/r, ox, oy)
 	if(dist > 8) steps = round(dist / 8) + 1
 	var/list/P = BodyInkProbe(src)
 	var/pad = max(1, glob ? glob.MOB_REACH_PAD : 2)
-	for(var/mob/m in HurtRangeMobs(src, 3, round(dist / 32) + 1))
+	for(var/mob/m in HurtRangeMobs(src, 3, round(dist / world.icon_size) + 1))
 		if(m == src || !m.density) continue
 		if(m == r.Owner) continue
 		if(m.z != z) continue

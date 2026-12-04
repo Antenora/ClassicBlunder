@@ -7,6 +7,7 @@
 		list/dict = list()
 		list/rows = list()
 		list/unknownPaths = list()
+		list/mappedPaths = list()
 		list/skippedVars = list()
 		multiZ = 0
 		varErrors = 0
@@ -103,6 +104,9 @@
 				var/sk = "[pathtext].[vn]: [pv["why"]]"
 				ctx.skippedVars[sk] = (ctx.skippedVars[sk] || 0) + 1
 	var/path = text2path(pathtext)
+	if(!path && findtext(pathtext, "/turf/") == 1)
+		ctx.mappedPaths[pathtext] = (ctx.mappedPaths[pathtext] || 0) + 1
+		return list("path" = /turf/Map48Default, "vars" = list())
 	if(!path)
 		ctx.unknownPaths[pathtext] = (ctx.unknownPaths[pathtext] || 0) + 1
 		return null
@@ -282,32 +286,21 @@
 			n++
 			if(n % BUILD_COMMIT_CHUNK == 0)
 				sleep(-1)
-	var/elevN = 0
-	var/noEdgeN = 0
 	if(placedCells)
-		elevN = ElevImportSidecar(fname, ox, oy, oz, cols, rowsN)
-		noEdgeN = BuildNoEdgeImportSidecar(fname, ox, oy, oz)
-		BuildEdgeSmoothAround(TurfSquare(ox, oy, ox + cols - 1, oy + rowsN - 1, oz, 0), 1)
-		ElevVisualRefresh(TurfSquare(ox, oy, ox + cols - 1, oy + rowsN - 1, oz, 0))
+		CbPathForgetRect(oz, ox, oy, ox + cols - 1, oy + rowsN - 1)
+		Map48RefreshAround(TurfSquare(ox, oy, ox + cols - 1, oy + rowsN - 1, oz, 0))
 		BuildCustomRefreshSessions()
 	if(M && placedCells)
 		spawn BuildSaveWorldData()
-	var/cliffN = BuildCliffImportSidecar(fname, ox, oy, oz)
-	var/foamN = BuildFoamImportSidecar(fname, ox, oy, oz)
 	var/list/rep = list()
 	rep += "Imported [fname]: [placedCells] cells, [placedObjs] objects at ([ox],[oy]) z[oz] ([cols]x[rowsN])."
-	if(elevN)
-		rep += "Restored [elevN] raised tiles."
-	if(cliffN)
-		rep += "Restored [cliffN] painted cliff-bottom styles."
-	if(foamN)
-		rep += "Restored [foamN] foam-off water tiles."
-	if(noEdgeN)
-		rep += "Restored [noEdgeN] tiles placed with auto-edging off."
 	if(ctx.multiZ)
 		rep += "WARNING: file contains multiple z-level blocks; only the FIRST was imported."
 	for(var/pt in ctx.unknownPaths)
 		rep += "Unknown type skipped: [pt] x[ctx.unknownPaths[pt]]"
+	for(var/mp in ctx.mappedPaths)
+		rep += "Removed turf type placed as the default ground: [mp] x[ctx.mappedPaths[mp]]"
+		world.log << "IMPORT [fname]: removed turf type [mp] placed as Map48Default x[ctx.mappedPaths[mp]]"
 	for(var/sk in ctx.skippedVars)
 		rep += "Skipped override [sk] x[ctx.skippedVars[sk]]"
 	if(ctx.varErrors)

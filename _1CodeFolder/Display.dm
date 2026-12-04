@@ -5,7 +5,7 @@
 #define FPS_PLAYER_MIN 10
 #define FPS_PLAYER_MAX 240
 
-var/CLIENT_FPS_DEFAULT = 100
+var/CLIENT_FPS_DEFAULT = 60
 
 mob/proc/EffectiveClientFPS()
 	if(ChosenFPS >= FPS_PLAYER_MIN && ChosenFPS <= FPS_PLAYER_MAX) return ChosenFPS
@@ -43,13 +43,13 @@ client/proc/EffectiveZoom(pw = 0)
 			var/bh = text2num(bparts[2])
 			if(bw && bh)
 				var/tiles = (bw / world.icon_size) * (bh / world.icon_size)
-				return tiles >= DISPLAY_BINO_TILE_BUDGET * 0.85 ? 1 : 0.5
-		return 0.5
+				return tiles >= DISPLAY_BINO_TILE_BUDGET * 0.85 ? 1 : 16 / world.icon_size
+		return 16 / world.icon_size
 	return 1
 
 client/proc/WorldMag()
 	if(mob?.Bino) return 1
-	return CurrentZoom()
+	return max(CurrentZoom(), GfxCameraFitMag(src))
 
 client/proc/ApplyMapZoom(z)
 	view_fit_last_zoom = z
@@ -117,15 +117,20 @@ client/proc/PlaceTopButton(atom/movable/b, n)
 	if(b) b.screen_loc = "EAST:-[4 + hud_ox],NORTH:-[n + hud_oy]"
 
 client/proc/RepositionTopStrip()
-	PlaceTopButton(btn_options, 104)
-	PlaceTopButton(btn_inv, 140)
-	PlaceTopButton(btn_character, 176)
-	PlaceTopButton(btn_skills, 212)
-	PlaceTopButton(btn_tech, 248)
-	PlaceTopButton(btn_acquire, 284)
-	PlaceTopButton(btn_lifeskills, 320)
-	PlaceTopButton(btn_arcane, 356)
-	PlaceTopButton(btn_admin, 392)
+
+client/proc/RepositionHudStack()
+	for(var/id in hud_ids)
+		var/obj/bar/B = hud_ids[id]
+		if(istype(B))
+			B.Place()
+			continue
+		var/obj/hud/H = hud_ids[id]
+		if(istype(H))
+			H.Place()
+			continue
+		var/obj/orohud/O = hud_ids[id]
+		if(istype(O))
+			O.Place()
 
 mob/proc/UserMaxView()
 	if(!ScreenSize) return 0
@@ -189,11 +194,11 @@ client/proc/SetupGameDisplay()
 
 client/proc/SetupTitleDisplay()
 	GfxCameraDestroy(src)
-	view_fit_enabled = FALSE
-	ApplyWorldMag()
-	view_fit_last_zoom = 0
-	ClearOverscan()
-	winset(src, "mapwindow.map", "zoom=0;zoom-mode=normal;letterbox=true")
+	ApplyDisplayMode(getPref("displayMode"), FALSE)
+	ApplyMapZoom(EffectiveZoom())
+	view_fit_enabled = TRUE
+	FitViewNow()
+	StartViewFitWatchdog()
 
 client/proc/ApplyZoomPref()
 	if(!mob) return
@@ -208,6 +213,7 @@ client/proc/ApplyZoomPref()
 	mouse_opacity = 0
 
 client/proc/SetupCutsceneDisplay()
+	LoadEnd(src, "cutscene")
 	cutscene_active = TRUE
 	GfxCameraSync(src)
 	HideWebOverlays()
@@ -215,9 +221,9 @@ client/proc/SetupCutsceneDisplay()
 	ApplyWorldMag()
 	view_fit_last_zoom = 0
 	winset(src, "mapwindow.map", "zoom=0;zoom-mode=distort;letterbox=true")
-	view = "21x21"
+	view = "[672 / world.icon_size]x[672 / world.icon_size]"
 	PositionSkillHUD()
-	PositionCharacterCard()
+	GameUIHudCutscene(1)
 	if(!cutscene_hud_hider)
 		cutscene_hud_hider = new /atom/movable/cutscene_hud_hider()
 		screen += cutscene_hud_hider
@@ -229,6 +235,7 @@ client/proc/EndCutsceneDisplay()
 	if(cutscene_hud_hider)
 		screen -= cutscene_hud_hider
 		cutscene_hud_hider = null
+	GameUIHudCutscene(0)
 	cutscene_active = FALSE
 	CutsceneApplyFx()
 	FitViewNow()
@@ -244,6 +251,7 @@ client/proc/WebOverlayStates()
 	for(var/datum/sheetwin/W in sh_wins)
 		.[W.ctl] = W.open
 	if(np_made) .["mapwindow.promptoverlay"] = np_open && np_ready
+	if(buildpage_made) .["mapwindow.buildoverlay"] = buildpage_open
 
 client/proc/HideWebOverlays()
 	for(var/ctl in WebOverlayStates())
@@ -291,6 +299,7 @@ client/proc/StartViewFitWatchdog()
 
 client/proc/FitViewNow()
 	if(!view_fit_enabled || !mob) return
+	var/load_before = LoadViewBegin(src)
 	ApplyOverscan()
 	var/list/parts = splittext(winget(src, "mapwindow.map", "size"), "x")
 	if(parts.len < 2) return
@@ -317,17 +326,24 @@ client/proc/FitViewNow()
 			th = max(round(th * k), DISPLAY_MIN_VIEW)
 	view = "[tw]x[th]"
 	ApplyWorldMag()
+	if(cursor_2x != (world_mag >= DISPLAY_ZOOM_ON))
+		cursor_2x = (world_mag >= DISPLAY_ZOOM_ON)
+		CursorNeutral(src)
 	GfxResizeScreenOverlays(src, pw, ph)
 	PositionSkillHUD()
 	Hd2dApplyClient(src)
-	PositionCharacterCard()
 	RepositionTopStrip()
+	RepositionHudStack()
 	RepositionPartyCards()
+	GameUIViewChanged()
+	GameUIHudViewChanged()
 	if(party_invite_from) ShowPartyInvite(party_invite_from)
+	if(buildpage_open) spawn(2) BuildPagePlace()
 	if(chatpanel_open || adminpage_open)
 		spawn(2)
 			if(chatpanel_open) ChatPanelPlace()
 			if(adminpage_open) AdminPagePlace()
+	LoadViewDone(src, load_before)
 
 var/list/_disp_icon_dims = list()
 proc/_DispIconDims(f)
@@ -383,13 +399,23 @@ mob/Admin1/verb/Display_Report()
 			var/ty = text2num(yp[1])
 			if(isnull(tx) || isnull(ty)) continue
 			var/list/idim = _DispIconDims(O.icon)
-			var/px = xp.len >= 2 ? max(0, text2num(xp[2]) || 0) : 0
-			var/py = yp.len >= 2 ? max(0, text2num(yp[2]) || 0) : 0
-			var/fx = tx + max(0, -round(-(idim[1] + px - 32) / 32))
-			var/fy = ty + max(0, -round(-(idim[2] + py - 32) / 32))
+			var/iw = idim[1]
+			var/ih = idim[2]
+			for(var/ov in O.overlays)
+				if(ov:icon)
+					var/list/odim = _DispIconDims(ov:icon)
+					iw = max(iw, odim[1])
+					ih = max(ih, odim[2])
+			for(var/atom/movable/V in O.vis_contents)
+				if(V.icon)
+					var/list/vdim = _DispIconDims(V.icon)
+					iw = max(iw, vdim[1])
+					ih = max(ih, vdim[2])
+			var/fx = tx + max(0, -round(-(iw - world.icon_size) / world.icon_size))
+			var/fy = ty + max(0, -round(-(ih - world.icon_size) / world.icon_size))
 			if(tx < 1 || ty < 1 || fx > vtw || fy > vth)
 				n++
-				if(n <= 10) C << "OUTSIDE VIEW: [O.type] loc \"[sl]\" icon [idim[1]]x[idim[2]]px"
+				if(n <= 10) C << "OUTSIDE VIEW: [O.type] loc \"[sl]\" icon [iw]x[ih]px"
 		C << "screen objects outside the view: [n] (each one stretches the rendered area)"
 
 mob/verb

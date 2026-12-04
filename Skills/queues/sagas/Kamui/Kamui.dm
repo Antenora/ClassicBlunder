@@ -14,6 +14,11 @@ obj
 				GrabTrigger="/obj/Skills/Grapple/Sword/Senjin_Drive"
 				ActiveMessage="'s skirt sprouts a spike!"
 				HitMessage="'s skirt hooks their opponent close to them before shredding with countless blades!"
+				Use(mob/user, noGCD = FALSE)
+					if(!user.CheckSpecial("Kamui Senjin")&&!user.CheckSpecial("Kamui Senjin Shippu"))
+						user << "You need to be using Kamui Senjin or Senjin Shippu to use this!"
+						return 0
+					return ..()
 				verb/Senjin_Shredder()
 					set category="Skills"
 					if(!usr.CheckSpecial("Kamui Senjin")&&!usr.CheckSpecial("Kamui Senjin Shippu"))

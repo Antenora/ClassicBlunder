@@ -148,8 +148,8 @@ mob/Players/GunStampShot(obj/Skills/Projectile/S, obj/Items/Gun/g, bloom = 0)
 		var/ly = max(1, y - DEV_ALARM_RADIUS)
 		var/turf/T = locate(lx, ly, z)
 		if(!T) return
-		var/w = (min(world.maxx, x + DEV_ALARM_RADIUS) - lx + 1) * 32
-		var/h = (min(world.maxy, y + DEV_ALARM_RADIUS) - ly + 1) * 32
+		var/w = (min(world.maxx, x + DEV_ALARM_RADIUS) - lx + 1) * world.icon_size
+		var/h = (min(world.maxy, y + DEV_ALARM_RADIUS) - ly + 1) * world.icon_size
 		if(!alarm_sensor)
 			alarm_sensor = new
 			alarm_sensor.sensor_for = src

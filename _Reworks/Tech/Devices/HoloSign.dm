@@ -46,8 +46,8 @@
 		plate.alpha = 190
 		plate.appearance_flags = RESET_COLOR | RESET_ALPHA | PIXEL_SCALE
 		var/matrix/m = matrix()
-		m.Scale(w / 32, 20 / 32)
-		m.Translate(0, DEV_SIGN_RISE + DEV_SIGN_HEIGHT / 2 - 16)
+		m.Scale(w / world.icon_size, 20 / world.icon_size)
+		m.Translate(16 - world.icon_size / 2, DEV_SIGN_RISE + DEV_SIGN_HEIGHT / 2 - world.icon_size / 2)
 		plate.transform = m
 		plate.layer = FLOAT_LAYER - 1
 		overlays += plate

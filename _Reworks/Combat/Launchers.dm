@@ -96,7 +96,7 @@ proc/DunkSlam(mob/dunker, mob/target)
 		var/turf/DT = get_turf(dunker)
 		var/turf/TT = get_turf(target)
 		if(DT && TT && DT.z == TT.z)
-			KenShockwave(target, Size = 0.5, PixelX = (DT.x - TT.x) * 16, PixelY = (DT.y - TT.y) * 16 + peak, Blend = 2, Time = 3)
+			KenShockwave(target, Size = 0.5, PixelX = (DT.x - TT.x) * world.icon_size / 2, PixelY = (DT.y - TT.y) * world.icon_size / 2 + peak, Blend = 2, Time = 3)
 		_HitStopClient(dunker, 3)
 		_HitStopClient(target, 3)
 	sleep(2)	//the strike lands up there

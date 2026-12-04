@@ -89,12 +89,9 @@ mob/Player/AI/proc/aiGain()
                     if(Swim==0)
                         src.RemoveWaterOverlay()
                         spawn()
-                            if(Q.Deluged)
-                                src.overlays+=image('WaterOverlay.dmi',"Deluged")
-                            else if(Q.type==/turf/Waters/Water7/LavaTile)
-                                src.overlays+=image('LavaTileOverlay.dmi')
-                            else
-                                src.overlays+=image('WaterOverlay.dmi',"[Q.icon_state]")
+                            src.WaterlineShow(Q)
+                    else
+                        src.WaterlineKeep(Q)
                     Swim=1
                     if(!src.KO)
                         var/amounttaken=1
@@ -102,7 +99,7 @@ mob/Player/AI/proc/aiGain()
                             amounttaken=0
                         if(Q.Shallow==1)
                             amounttaken=0
-                        if(Q.Deluged==1)
+                        if(Q.Deluged==1 && !Q.Shallow)
                             amounttaken=4
                         if(isRace(MAJIN)||isRace(WILDER)||passive_handler.Get("SpaceWalk")||passive_handler.Get("Fishman")||src.FusionPowered)
                             amounttaken=0
@@ -113,6 +110,9 @@ mob/Player/AI/proc/aiGain()
                             src.LoseEnergy(5)
                             if(src.TotalFatigue>=95)
                                 src.Unconscious(null,"fatigue due to swimming! They will drown if not rescued!")
+                else if(Swim==1)
+                    src.RemoveWaterOverlay()
+                    Swim=0
             else
                 if(Swim==1)
                     src.RemoveWaterOverlay()

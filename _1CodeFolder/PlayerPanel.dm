@@ -46,15 +46,15 @@ client/proc/ComputePlayerPanelAnchor()
 	if(v.len < 2) return 0
 	var/tw = text2num(v[1]); var/th = text2num(v[2])
 	if(!tw || !th) return 0
-	var/leftpx = tw * 32 - PPANEL_MARGIN - PPANEL_W          // panel left edge in px from view left
-	pp_tile = (leftpx - leftpx % 32) / 32 + 1
-	pp_xpix = leftpx % 32
-	var/ptop = max(0, round((th * 32 - PPANEL_H) / 2))       
+	var/leftpx = tw * world.icon_size - PPANEL_MARGIN - PPANEL_W          // panel left edge in px from view left
+	pp_tile = (leftpx - leftpx % world.icon_size) / world.icon_size + 1
+	pp_xpix = leftpx % world.icon_size
+	var/ptop = max(0, round((th * world.icon_size - PPANEL_H) / 2))       
 	var/pbot = ptop + PPANEL_H
-	var/ptiles = round(pbot / 32)
-	if(ptiles * 32 < pbot) ptiles++                          // ceil to whole tiles
+	var/ptiles = round(pbot / world.icon_size)
+	if(ptiles * world.icon_size < pbot) ptiles++                          // ceil to whole tiles
 	pp_row = max(th - ptiles + 1, 1)
-	pp_poff = (th - pp_row + 1) * 32 - pbot                  // slide up so panel bottom lands at pbot
+	pp_poff = (th - pp_row + 1) * world.icon_size - pbot                  // slide up so panel bottom lands at pbot
 	return 1
 
 client/proc/PPLoc(px, py)
@@ -66,19 +66,19 @@ client/proc/PPanelBounds()
 	var/list/vd = splittext("[view]", "x")
 	var/vw = (vd.len >= 1) ? text2num(vd[1]) : 20
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
-	var/pleft = (pp_tile - 1) * 32 + pp_xpix
+	var/pleft = (pp_tile - 1) * world.icon_size + pp_xpix
 	var/left = pleft
 	if(mob && mob.Admin) left = pleft - 8 - 176   // admin strip = APANEL_GAP(8) + APANEL_W(176) to the left
 	var/right = pleft + PPANEL_W
-	var/bot = (pp_row - 1) * 32 + pp_poff
+	var/bot = (pp_row - 1) * world.icon_size + pp_poff
 	var/top = bot + PPANEL_H
 	var/minx = -left
 	if(minx > 0) minx = 0
-	var/maxx = vw * 32 - right
+	var/maxx = vw * world.icon_size - right
 	if(maxx < 0) maxx = 0
 	var/miny = -bot
 	if(miny > 0) miny = 0
-	var/maxy = vh * 32 - top
+	var/maxy = vh * world.icon_size - top
 	if(maxy < 0) maxy = 0
 	return list(minx, maxx, miny, maxy)
 

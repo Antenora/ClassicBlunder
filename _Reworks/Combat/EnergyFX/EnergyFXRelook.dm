@@ -1,3 +1,4 @@
+#ifndef RL92_ST
 #define RL92_ST 1
 #define RL92_X 2
 #define RL92_Y 3
@@ -14,6 +15,7 @@
 #define RL92_KEY 14
 #define RL92_SH 15
 #define RL92_END 16
+#endif
 
 var/list/efx92_row_cache = list()
 var/list/efx92_fam = list()
@@ -129,6 +131,7 @@ proc/EFX92KbOf(k, rp, R)
 /datum/beamfx/var/datum/bfx_rng/rng7
 /datum/beamfx/var/list/rl_sparks = list()
 /datum/beamfx/var/list/rl_glints = list()
+/datum/beamfx/var/rl_routed = 0
 /datum/beamfx/var/list/rl_flares = list()
 /datum/beamfx/var/list/rl_arrived = list()
 /datum/beamfx/var/list/rl_lrays = list()
@@ -291,11 +294,6 @@ proc/EFX92RingTie(j)
 			if(text2num(key) < 2 * kk - 16)
 				rl_remap -= key
 				rl_remapv -= key
-	if(!ch_on)
-		rl_cf = list(list(), list())
-		rl_lcf = list(list(), list())
-		rl_sf = list(list(null, null), list(null, null))
-		rl_sw = list(null, null)
 	if(clash_mode && partner && !rl_cart) RLClashSetup()
 	else if(!clash_mode && rl_cart)
 		rl_cart = null
@@ -319,12 +317,12 @@ proc/EFX92RingTie(j)
 	if(nudged && last_ring == nudged) last_ring = lr0
 	if(isnull(t0)) return
 	RLSpawnGlints(now, qn)
-	if(ch_on) rl_glints = list()
+	if(!rl_routed) rl_glints = list()
 	RLSpawnRootBolts(now, qn)
 	RLSpawnLrays(now, qn)
 	RLSpawnShocks(now, qn)
 	if(clash_mode && rl_cart) RLClashTick(now, qn)
-	if(!ch_on) RLSpawnSparks(now, qn)
+	if(rl_routed) RLSpawnSparks(now, qn)
 	if(rl_pierce) RLTickPierce(now, qn)
 
 /datum/beamfx/proc/RLSpawnSparks(now, qn)
@@ -335,7 +333,7 @@ proc/EFX92RingTie(j)
 	var/lo = firing ? (mz + 24) : (Back(now, qn) + 12)
 	var/L = H - lo
 	if(L < 40) return
-	var/rate = RLP("spark_rate", 0.25) * L / 32
+	var/rate = RLP("spark_rate", 0.25) * L / world.icon_size
 	var/n = floor(rate) + ((rng2.R() < rate - floor(rate)) ? 1 : 0)
 	var/rp = rl.P["rp"]
 	var/list/sl = RLP("spark_lat", list(1, 7))
@@ -972,274 +970,11 @@ proc/EFX92RingTie(j)
 	return pair[sh[3]]
 
 /datum/beamfx/proc/RLWiden(list/sprs, fi, t)
-	var/list/P = rl.P
-	var/list/A = rl.A
-	var/k = rl_k
-	var/rp = P["rp"]
-	var/stk = rl_st
-	var/cone = (P["muzzle"] == "cone")
-	var/ball_palm = ((isnull(P["muzzle"]) || P["muzzle"] == "ball") && A["bloom"]) ? 1 : 0
-	var/list/head
-	for(var/list/s in sprs)
-		if(s[RL92_BALL] && s[RL92_KIND] == 0)
-			head = s
-			break
-	var/hj = 0
-	var/hj_xh
-	var/hj_R
-	var/hj_sq
-	var/hj_front
-	var/hj_kb
-	var/hj_Xw
-	var/hj_m
-	var/hj_hc
-	var/hj_last
-	if(head)
-		var/list/fc = RLFC(head[RL92_X], head[RL92_Y])
-		var/list/bl = head[RL92_BALL]
-		hj_R = bl[2]
-		hj_sq = bl[3]
-		hj_xh = fc[1] - bl[1] * stk
-		hj_front = hj_xh + hj_R * hj_sq * stk
-		hj_kb = EFX92KbOf(k, rp, hj_R)
-		var/hw = k * rp / hj_kb
-		var/X_w = -sqrt(max(hj_R * hj_R - hw * hw, 0)) * stk
-		hj_Xw = hj_front + hj_kb * (hj_xh + X_w - hj_front)
-		hj_m = EFX92PyRound(((hj_Xw - hj_xh) - X_w) / qstep)
-		hj_hc = hj_xh - (hj_R + 2) * stk
-		var/list/Ph = P["heads"]
-		var/list/hl = Ph[Ph.len]
-		hj_last = (abs(hj_R - hl[1]) < 0.000001) ? 1 : 0
-		hj = 1
-	var/pj = 0
-	var/pj_kb
-	var/pj_Pw
-	var/pj_m
-	var/pj_pc
-	var/list/Bl = A["bloom"]
-	if(ball_palm)
-		for(var/list/s in sprs)
-			if(s[RL92_TAG] == "bloom")
-				var/list/fc2 = RLFC(s[RL92_X], s[RL92_Y])
-				var/xb = fc2[1] - Bl["ox"] * stk
-				var/Rp = P["bloom_R"]
-				var/xc = xb + P["bloom_x"] * stk
-				pj_kb = EFX92KbOf(k, rp, Rp)
-				var/hw2 = k * rp / pj_kb
-				var/P_w = sqrt(max(Rp * Rp - hw2 * hw2, 0)) * stk
-				pj_Pw = mz + pj_kb * (xc + P_w - mz)
-				pj_m = EFX92PyRound(((pj_Pw - xc) - P_w) / qstep)
-				pj_pc = xb + Bl["cut"] * stk
-				pj = 1
-				break
-	var/closed_now = 0
-	if(hj && hj_last && !isnull(release_t) && t >= release_t)
-		if(Back(t, fi) + P["tail_L"] * 0.9 * stk > hj_Xw - EFX92_SOFT * stk) closed_now = 1
-	var/firing = isnull(release_f) || fi < release_f
-	var/has_stream = 0
-	for(var/list/s in sprs)
-		if(s[RL92_TAG] == "stamp" || s[RL92_TAG] == "tail")
-			has_stream = 1
-			break
-	var/s_back = firing ? (pj ? pj_Pw : mz) : Back(t, fi)
-	var/head_ok = (hj && has_stream && hj_Xw - s_back > 2 * EFX92_SOFT * stk) ? 1 : 0
-	var/palm_ok = (firing && pj && has_stream && hj && hj_Xw - pj_Pw > 2 * EFX92_SOFT * stk) ? 1 : 0
-	var/bud_c = null
-	if(hj && !head_ok && P["bud_closed"] && head)
-		var/list/hcuts = head[RL92_CUTS]
-		if(!hcuts.len) bud_c = hj_front - hj_kb * hj_R * hj_sq * stk
-	var/list/Ph2 = P["heads"]
-	var/list/hl2 = Ph2[Ph2.len]
-	var/kc = EFX92KbOf(k, rp, hl2[1])
-	var/kp_all = EFX92KbOf(k, rp, P["bloom_R"])
+	var/datum/efx_wctx/X = RLWidenCtx(sprs, fi, t)
 	var/list/out = list()
-	var/surge_ox = 0
-	if(rl.B)
-		var/list/Sg = rl.B["surge"]
-		surge_ox = Sg["ox"] * stk
 	for(var/list/s in sprs)
-		var/tg = s[RL92_TAG]
-		var/list/fc3 = RLFC(s[RL92_X], s[RL92_Y])
-		var/dd = fc3[1]
-		var/lat = fc3[2]
-		var/rel = BeamFXMod(s[RL92_ANG] - ang, 180)
-		var/aligned = (rel < 1 || rel > 179) ? 1 : 0
-		var/list/r = s.Copy()
-		if((tg == "stamp" || tg == "tail") && ball_palm && firing && !palm_ok && !head_ok) continue
-		if(tg == "stamp" || tg == "tail" || tg == "surge" || (cone && tg == "bloom"))
-			var/list/w = RLTW(dd, lat0 + k * (lat - lat0))
-			if(aligned)
-				r[RL92_SY] = s[RL92_SY] * k
-			else
-				r[RL92_SX] = s[RL92_SX] * k
-				r[RL92_SY] = s[RL92_SY] * k
-			if(tg == "surge" && rl.B)
-				var/peak = dd - surge_ox
-				w = RLTW(peak + k * (dd - peak), lat0 + k * (lat - lat0))
-				r[RL92_SX] = s[RL92_SX] * k
-			r[RL92_X] = w[1]
-			r[RL92_Y] = w[2]
-			var/list/cuts = list()
-			for(var/list/c in s[RL92_CUTS])
-				var/list/fcc = RLFC(c[1], c[2])
-				var/cd = fcc[1]
-				var/fwd = (c[3] * ax + c[4] * ay) > 0
-				if(hj && !fwd && abs(cd - hj_hc) < 1.6)
-					if(s[RL92_KIND] == 1) cuts[++cuts.len] = RLSoft(hj_Xw + EFX92_GLOW_TAPER * 0.3 * stk, 0, EFX92_GLOW_TAPER * stk)
-					else cuts[++cuts.len] = RLSoft(hj_Xw, 0, EFX92_SOFT * stk)
-				else if(pj && fwd && abs(cd - pj_pc) < 1.6)
-					cuts[++cuts.len] = RLSoft(pj_Pw, 1, EFX92_SOFT * stk)
-				else
-					cuts[++cuts.len] = c
-			if(tg == "surge" && hj) cuts[++cuts.len] = RLSoft(hj_Xw + EFX92_SURGE_SOFT * stk, 0, 2 * EFX92_SURGE_SOFT * stk)
-			r[RL92_CUTS] = cuts
-			out[++out.len] = r
-			continue
-		if((tg == "head" || tg == "erode") && hj)
-			var/si = RLShift(s, hj_m)
-			if(closed_now && tg == "head" && s[RL92_SH])
-				var/list/sh = s[RL92_SH]
-				var/list/hcf = A["head_closed"]
-				var/list/hcfr = hcf["frames"]
-				var/list/hp = hcfr[BeamFXMod(sh[2] + hj_m, hcfr.len) + 1]
-				si = hp[sh[3]]
-			var/list/w2 = RLTW(hj_front + hj_kb * (dd - hj_front), lat0 + hj_kb * (lat - lat0))
-			var/list/cuts2 = list()
-			if(!(tg == "erode" || closed_now || !head_ok))
-				if(s[RL92_KIND] == 0)
-					var/list/hcuts2 = head[RL92_CUTS]
-					if(hcuts2.len) cuts2[++cuts2.len] = RLSoft(hj_Xw - (EFX92_HEAD_FADE * 0.5 + EFX92_SOFT * 0.5) * stk, 1, EFX92_HEAD_FADE * stk)
-				else
-					cuts2[++cuts2.len] = RLSoft(hj_Xw, 1, EFX92_SOFT * stk)
-			r[RL92_ST] = si
-			r[RL92_X] = w2[1]
-			r[RL92_Y] = w2[2]
-			r[RL92_SX] = s[RL92_SX] * hj_kb
-			r[RL92_SY] = s[RL92_SY] * hj_kb
-			r[RL92_CUTS] = cuts2
-			if(s[RL92_KIND] == 0) r[RL92_LY] = 3.9
-			out[++out.len] = r
-			continue
-		if(tg == "bloom" && pj)
-			var/si2 = RLShift(s, pj_m)
-			var/list/w3 = RLTW(mz + pj_kb * (dd - mz), lat0 + pj_kb * (lat - lat0))
-			var/list/cuts3 = list()
-			var/list/oc = s[RL92_CUTS]
-			if(oc.len)
-				if(palm_ok)
-					if(s[RL92_KIND] == 0) cuts3[++cuts3.len] = RLSoft(pj_Pw + EFX92_SOFT * stk, 0, EFX92_SOFT * stk)
-					else cuts3[++cuts3.len] = RLSoft(pj_Pw, 0, EFX92_SOFT * stk)
-				else if(!isnull(bud_c))
-					cuts3[++cuts3.len] = RLSoft(bud_c + ((s[RL92_KIND] == 0) ? EFX92_JOIN_OV * stk : 0), 0, stk)
-			r[RL92_ST] = si2
-			r[RL92_X] = w3[1]
-			r[RL92_Y] = w3[2]
-			r[RL92_SX] = s[RL92_SX] * pj_kb
-			r[RL92_SY] = s[RL92_SY] * pj_kb
-			r[RL92_CUTS] = cuts3
-			if(s[RL92_KIND] == 0) r[RL92_LY] = 3.85
-			out[++out.len] = r
-			continue
-		if(tg == "lray" && pj)
-			var/list/w4 = RLTW(mz + pj_kb * (dd - mz), lat0 + pj_kb * (lat - lat0))
-			r[RL92_X] = w4[1]
-			r[RL92_Y] = w4[2]
-			r[RL92_SX] = s[RL92_SX] * pj_kb
-			r[RL92_SY] = s[RL92_SY] * pj_kb
-			if(s[RL92_KIND] == 0) r[RL92_LY] = 3.8
-			out[++out.len] = r
-			continue
-		if((tg == "halo" || tg == "flash" || tg == "flare" || tg == "splash" || tg == "ray" || tg == "glint") && hj)
-			var/list/w5 = RLTW(hj_front + kc * (dd - hj_front), lat0 + kc * (lat - lat0))
-			r[RL92_X] = w5[1]
-			r[RL92_Y] = w5[2]
-			r[RL92_SX] = s[RL92_SX] * kc
-			r[RL92_SY] = s[RL92_SY] * kc
-			var/list/mc = list()
-			for(var/list/c2 in s[RL92_CUTS])
-				var/list/fcm = RLFC(c2[1], c2[2])
-				var/list/wm = RLTW(hj_front + kc * (fcm[1] - hj_front), fcm[2])
-				mc[++mc.len] = list(wm[1], wm[2], c2[3], c2[4], c2[5] * kc)
-			r[RL92_CUTS] = mc
-			out[++out.len] = r
-			continue
-		if(tg == "spark")
-			var/list/w6 = RLTW(dd, lat0 + k * (lat - lat0))
-			var/q = sqrt(k)
-			r[RL92_X] = w6[1]
-			r[RL92_Y] = w6[2]
-			r[RL92_SX] = s[RL92_SX] * q
-			r[RL92_SY] = s[RL92_SY] * q
-			out[++out.len] = r
-			continue
-		if(tg == "rbolt")
-			var/list/w7 = RLTW(mz + kp_all * (dd - mz), lat0 + kp_all * (lat - lat0))
-			r[RL92_X] = w7[1]
-			r[RL92_Y] = w7[2]
-			r[RL92_SX] = s[RL92_SX] * kp_all
-			r[RL92_SY] = s[RL92_SY] * kp_all
-			out[++out.len] = r
-			continue
-		if(tg == "rbolt_e")
-			var/q2 = sqrt(k)
-			var/list/w8 = RLTW(mz + kp_all * (dd - mz), lat0 + k * (lat - lat0))
-			r[RL92_X] = w8[1]
-			r[RL92_Y] = w8[2]
-			r[RL92_SX] = s[RL92_SX] * q2
-			r[RL92_SY] = s[RL92_SY] * q2
-			out[++out.len] = r
-			continue
-		if(tg == "shock")
-			if(s[RL92_END] && hj)
-				var/list/w9 = RLTW(hj_front + hj_kb * (dd - hj_front), lat0 + hj_kb * (lat - lat0))
-				r[RL92_X] = w9[1]
-				r[RL92_Y] = w9[2]
-				r[RL92_SX] = s[RL92_SX] * hj_kb
-				r[RL92_SY] = s[RL92_SY] * hj_kb
-			else
-				var/list/w10 = RLTW(dd, lat0 + k * (lat - lat0))
-				r[RL92_X] = w10[1]
-				r[RL92_Y] = w10[2]
-				r[RL92_SX] = s[RL92_SX] * k
-				r[RL92_SY] = s[RL92_SY] * k
-			out[++out.len] = r
-			continue
-		if(tg == "bflare")
-			var/list/w11 = RLTW(mz + kp_all * (dd - mz), lat0 + kp_all * (lat - lat0))
-			r[RL92_X] = w11[1]
-			r[RL92_Y] = w11[2]
-			r[RL92_SX] = s[RL92_SX] * kp_all
-			r[RL92_SY] = s[RL92_SY] * kp_all
-			out[++out.len] = r
-			continue
-		if(tg == "star")
-			var/list/SP = P["star"]
-			var/ks = EFX92KbOf(k, rp, SP["Rc"])
-			var/list/w12 = RLTW(mz + ks * (dd - mz), lat0 + ks * (lat - lat0))
-			r[RL92_X] = w12[1]
-			r[RL92_Y] = w12[2]
-			r[RL92_SX] = s[RL92_SX] * ks
-			r[RL92_SY] = s[RL92_SY] * ks
-			out[++out.len] = r
-			continue
-		if(tg == "xglint")
-			var/list/XG = P["xglint"]
-			if(abs(dd - mz) < 30 || !hj)
-				var/kx = EFX92KbOf(k, rp, XG["core"])
-				var/list/w13 = RLTW(mz + kx * (dd - mz), lat0 + kx * (lat - lat0))
-				r[RL92_X] = w13[1]
-				r[RL92_Y] = w13[2]
-				r[RL92_SX] = s[RL92_SX] * kx
-				r[RL92_SY] = s[RL92_SY] * kx
-			else
-				var/list/w14 = RLTW(hj_front + kc * (dd - hj_front), lat0 + kc * (lat - lat0))
-				r[RL92_X] = w14[1]
-				r[RL92_Y] = w14[2]
-				r[RL92_SX] = s[RL92_SX] * kc
-				r[RL92_SY] = s[RL92_SY] * kc
-			out[++out.len] = r
-			continue
-		out[++out.len] = r
+		var/list/r = RLWidenRec(s, X)
+		if(r) out[++out.len] = r
 	return out
 
 /datum/beamfx/var/rl_sky
@@ -1249,7 +984,7 @@ var/list/efx92_sky_icon = list()
 
 /datum/beamfx/proc/RLSkySafe()
 	if(isnull(rl_sky))
-		var/turf/T = locate(floor(Ox / 32) + 1, floor(Oy / 32) + 1, z)
+		var/turf/T = locate(floor(Ox / world.icon_size) + 1, floor(Oy / world.icon_size) + 1, z)
 		rl_sky = (T && istype(T.loc, /area/OugiStage)) ? 1 : 0
 	return rl_sky
 
@@ -1307,16 +1042,6 @@ var/list/efx92_sky_icon = list()
 	return clamp(sp[BFX_ALPHA] * 255, 0, 255)
 
 /datum/beamfx/Busy()
-	if(rl)
-		for(var/key in rl_cars)
-			var/datum/efx92_car/CD = rl_cars[key]
-			if(CD.idle < 3) return 1
-		for(var/key in rl_movs)
-			var/datum/efx92_mov/MV = rl_movs[key]
-			if(MV.idle < 3) return 1
-		for(var/key in rl_lcs)
-			var/datum/efx92_lc/L = rl_lcs[key]
-			if(L.idle < 3) return 1
 	if(rl && (rl_sparks.len || rl_glints.len || rl_flares.len || rl_lrays.len || rl_shocks.len || rl_rbolts.len || rl_cbolts.len || rl_bolts.len || rl_sparks2.len)) return 1
 	return ..()
 
@@ -1332,15 +1057,6 @@ var/list/efx92_sky_icon = list()
 	rl_cbolts = list()
 	rl_bolts = list()
 	rl_sparks2 = list()
-	for(var/key in rl_cars)
-		RLCarFree(rl_cars[key])
-	rl_cars = list()
-	for(var/key in rl_movs)
-		RLMovFree(rl_movs[key])
-	rl_movs = list()
-	for(var/key in rl_lcs)
-		RLLcFree(rl_lcs[key])
-	rl_lcs = list()
 
 /datum/beamfx/CasterRimX(t, xs)
 	if(isnull(t0)) return 0
@@ -1554,12 +1270,12 @@ var/list/efx92_sky_icon = list()
 	var/f = RLFront(now)
 	if(isnull(f)) return
 	var/lo = firing ? (mz + P["root_L"] * 0.5 * rl_st) : (Back(now, qn) + 12)
-	var/hi = min(f - 8, lo + 15 * 32)
+	var/hi = min(f - 8, lo + 15 * world.icon_size)
 	var/Lspan = hi - lo
 	if(Lspan < 20) return
 	var/list/pb = Ar["plan_beam"]
 	var/mean_life = pb.len - Ar["skip_p"]
-	var/lam = Ar["density"] * Lspan / 32 / mean_life
+	var/lam = Ar["density"] * Lspan / world.icon_size / mean_life
 	var/n = floor(lam) + ((rng3.R() < lam - floor(lam)) ? 1 : 0)
 	var/list/al = Ar["lat"]
 	var/list/sk = S["strike"]
@@ -1768,34 +1484,6 @@ var/list/efx92_sky_icon = list()
 		out[++out.len] = r
 	return out
 
-/datum/efx92_car
-	var/key
-	var/obj/energyfx/carrier/O
-	var/obj/energyfx/C
-	var/light = 0
-	var/B = 384
-	var/bx = 0
-	var/by = 0
-	var/dv = -1
-	var/shown = 0
-	var/idle = 0
-	var/nc = 0
-	var/list/cn
-	var/list/last
-	var/list/lastq
-	var/list/xm
-
-/datum/efx92_mov
-	var/key
-	var/obj/energyfx/M
-	var/light = 0
-	var/g = 0
-	var/list/kids = list()
-	var/dv = -1
-	var/shown = 0
-	var/idle = 0
-	var/list/lastT
-
 var/list/efx92_m2_icons = list()
 var/list/efx92_m2_idx = list()
 var/efx92_m2_miss = 0
@@ -1851,9 +1539,6 @@ proc/EFX92CutPlan(list/c, cx, cy)
 /datum/beamfx/var/list/rl_cf
 /datum/beamfx/var/list/rl_sf
 /datum/beamfx/var/list/rl_sw
-/datum/beamfx/var/list/rl_cars = list()
-/datum/beamfx/var/list/rl_movs = list()
-/datum/beamfx/var/list/rl_mplan
 /datum/beamfx/var/rl_carB = 384
 /datum/beamfx/var/rl_carF
 /datum/beamfx/var/list/rl_gspark
@@ -1951,510 +1636,6 @@ proc/EFX92CutPlan(list/c, cx, cy)
 	var/x = WX(dd) + ca * sx * stt[3] - sa * sy * stt[4]
 	var/y = WY(dd) + sa * sx * stt[3] + ca * sy * stt[4]
 	return list(rl.fams[file], stt[2], kind, x, y, a, sx, sy, 0, rep[RL92_AL], 4, m, "stamp", 1, null, kind ? 0 : 4 + (m + 500) * 0.00001 + RLZo(), 0)
-
-/datum/beamfx/proc/RLStreamPlan(f1, v1, v2)
-	rl_mplan = list()
-	RLStampExtent()
-	var/j1 = (v1 == f1 || v2 == f1) ? 1 : 0
-	var/j2 = (v2 == f1 + 1) ? 1 : 0
-	if(!j1 && !j2) return
-	var/list/base = list(0, 0)
-	if(j1) base[1] = dstart + LatBase(FT(f1), f1)
-	if(j2) base[2] = dstart + LatBase(FT(f1 + 1), f1 + 1)
-	var/nm = stamp_m.len
-	var/np = rl.np
-	for(var/kind = 0 to 1)
-		var/list/reps = list(null, null)
-		if(j1)
-			var/list/sf1 = rl_sf[1]
-			reps[1] = sf1[kind + 1]
-		if(j2)
-			var/list/sf2 = rl_sf[2]
-			reps[2] = sf2[kind + 1]
-		if(!reps[1] && !reps[2]) continue
-		var/list/cps = list(null, null)
-		var/list/e0s = list(0, 0)
-		var/list/e1s = list(0, 0)
-		for(var/j = 1 to 2)
-			var/list/rep = reps[j]
-			if(!rep) continue
-			var/list/cc = list()
-			for(var/list/c in rep[RL92_CUTS])
-				cc += (c[1] - Ox) * ax + (c[2] - Oy) * ay
-				cc += ((c[3] * ax + c[4] * ay) > 0) ? 1 : -1
-				cc += c[5] / 2 + 1
-			cps[j] = cc
-			e0s[j] = base[j] + rl_se0 * rep[RL92_SX]
-			e1s[j] = base[j] + rl_se1 * rep[RL92_SX]
-		var/list/inside = list()
-		var/list/edge = list()
-		for(var/si = 1 to nm)
-			if(stamp_tbf[si] > f1) continue
-			var/m = stamp_m[si]
-			var/sm = S * m
-			var/allin = 1
-			var/allout = 1
-			for(var/j = 1 to 2)
-				var/list/cc = cps[j]
-				if(!cc) continue
-				var/e0 = e0s[j] + sm
-				var/e1 = e1s[j] + sm
-				var/fin = 1
-				var/fout = 0
-				for(var/ci = 1 to cc.len step 3)
-					var/cp = cc[ci]
-					var/h = cc[ci + 2]
-					if(cc[ci + 1] > 0)
-						if(e1 < cp - h) fout = 1
-						if(e0 <= cp + h) fin = 0
-					else
-						if(e0 > cp + h) fout = 1
-						if(e1 >= cp - h) fin = 0
-				if(!fin) allin = 0
-				if(!fout) allout = 0
-			if(allout) continue
-			if(allin) inside += m
-			else
-				var/pos = edge.len + 1
-				for(var/ei = 1 to edge.len)
-					if(edge[ei] > m)
-						pos = ei
-						break
-				edge.Insert(pos, m)
-		for(var/j = 1 to 2)
-			var/list/rep = reps[j]
-			if(!rep || !edge.len) continue
-			var/list/win = rl_sw[j]
-			var/list/cf = rl_cf[j]
-			var/sig = EFX92CutSig(rep[RL92_CUTS])
-			for(var/ei = 1 to edge.len)
-				var/m = edge[ei]
-				var/dd = base[j] + S * m
-				if(win && (dd + S < win[1] || dd - S > win[2])) continue
-				cf["b[kind]:[ei]|[sig]"] = list(RLStampSpec(m, dd, rep, kind), rep[RL92_CUTS])
-		var/list/segs = list()
-		for(var/m in inside)
-			var/g = floor(m / np)
-			var/gk = "[kind]|[g]"
-			var/list/P = segs[gk]
-			if(!P)
-				var/list/wt = list(null, null)
-				for(var/j = 1 to 2)
-					var/list/rep = reps[j]
-					if(!rep)
-						if((j == 1 && j1) || (j == 2 && j2)) wt[j] = "hide"
-						continue
-					var/d0 = base[j] + S * g * np
-					wt[j] = list(WX(d0), WY(d0), rep[RL92_ANG], rep[RL92_SX], rep[RL92_SY], rep)
-				P = list(list(), wt, kind, g)
-				segs[gk] = P
-			var/list/kl = P[1]
-			kl += m
-		for(var/gk in segs)
-			rl_mplan[gk] = segs[gk]
-
-/datum/beamfx/proc/RLCarPlace(datum/efx92_car/CD, x, y)
-	var/bx = floor(x) - CD.B / 2
-	var/by = floor(y) - CD.B / 2
-	var/turf/T = locate(floor(bx / 32) + 1, floor(by / 32) + 1, z)
-	if(!T) return 0
-	CD.O.loc = T
-	CD.O.pixel_x = bx - (T.x - 1) * 32
-	CD.O.pixel_y = by - (T.y - 1) * 32
-	CD.bx = bx
-	CD.by = by
-	if(CD.C)
-		CD.C.fx_bx = bx + CD.C.fx_w / 2
-		CD.C.fx_by = by + CD.C.fx_h / 2
-	return 1
-
-/datum/beamfx/proc/RLCarFree(datum/efx92_car/CD)
-	if(CD.C)
-		EnergyFXFree(CD.C)
-		CD.C = null
-	var/obj/energyfx/carrier/O = CD.O
-	CD.O = null
-	if(!O) return
-	O.filters = null
-	O.icon = null
-	O.icon_state = null
-	O.pixel_x = 0
-	O.pixel_y = 0
-	EnergyFXFree(O)
-
-/datum/beamfx/proc/RLCarPos(datum/efx92_car/CD, list/sp, list/cuts)
-	var/list/out = list()
-	var/cx = sp[BFX_X]
-	var/cy = sp[BFX_Y]
-	for(var/ci = 1 to CD.nc)
-		var/list/c = cuts[ci]
-		var/list/n = CD.cn[ci]
-		var/nx = n[1]
-		var/ny = n[2]
-		var/dist = (cx - c[1]) * nx + (cy - c[2]) * ny
-		var/qx = cx - dist * nx
-		var/qy = cy - dist * ny
-		var/off = c[5] / 2 + 0.5 + n[3]
-		out += qx
-		out += qy
-		out += qx - nx * off
-		out += qy - ny * off
-	return out
-
-/datum/beamfx/proc/RLCarNew(key, list/sp, list/cuts, list/extra)
-	var/datum/efx92_car/CD = new
-	CD.key = key
-	CD.light = sp[BFX_LIGHT]
-	CD.B = rl_carB
-	var/obj/energyfx/carrier/O = EnergyFXGet(/obj/energyfx/carrier, src)
-	if(!O) return null
-	CD.O = O
-	O.icon = rl_carF
-	O.icon_state = "b"
-	O.plane = CD.light ? ENERGYFX_SHARP_PLANE : ENERGYFX_PAINT_PLANE
-	O.blend_mode = CD.light ? BLEND_ADD : BLEND_DEFAULT
-	O.appearance_flags = KEEP_TOGETHER
-	O.layer = sp[BFX_ZL]
-	if(!RLCarPlace(CD, sp[BFX_X], sp[BFX_Y]))
-		RLCarFree(CD)
-		return null
-	var/obj/energyfx/C = EnergyFXGet(CD.light ? /obj/energyfx/rlsharp : /obj/energyfx/rlpaint, src)
-	if(!C)
-		RLCarFree(CD)
-		return null
-	CD.C = C
-	var/list/fam = BEAMFX_FAM[sp[BFX_FAM]]
-	C.icon = RLFamIcon(sp[BFX_FAM], CD.light)
-	C.fx_w = fam[2]
-	C.fx_h = fam[3]
-	C.icon_state = sp[BFX_ST]
-	C.layer = sp[BFX_ZL]
-	C.loc = null
-	C.fx_bx = CD.bx + C.fx_w / 2
-	C.fx_by = CD.by + C.fx_h / 2
-	C.transform = BeamFXXform(sp, C.fx_bx, C.fx_by)
-	C.color = ColorOf(sp)
-	C.filters = RLObjFilter(CD.light)
-	C.alpha = 0
-	O.vis_contents += C
-	C.fx_car = O
-	CD.nc = cuts.len
-	CD.cn = list()
-	var/list/sts = list()
-	for(var/list/c in cuts)
-		var/st = EFX92CutState(c)
-		var/g = (abs(c[3]) > 0.99 || abs(c[4]) > 0.99) ? 0 : 1
-		CD.cn += list(list(c[3], c[4], g ? 0 : EFX92_BLOCK_AXIS / 2))
-		sts += st
-		sts += g ? "k[copytext(st, 1, 3)]" : "kxp"
-	CD.lastq = RLCarPos(CD, sp, cuts)
-	var/cx0 = CD.bx + CD.B / 2
-	var/cy0 = CD.by + CD.B / 2
-	var/list/fl = list()
-	for(var/fidx = 1 to CD.nc * 2)
-		fl += filter(type = "alpha", icon = EFX92M2Icon(sts[fidx]), x = CD.lastq[fidx * 2 - 1] - cx0, y = CD.lastq[fidx * 2] - cy0, flags = MASK_INVERSE)
-	CD.xm = extra
-	if(extra)
-		for(var/list/xm in extra)
-			if(xm[1] == "rs" || xm[1] == "rsi") fl += filter(type = "alpha", render_source = xm[2], x = xm[3] - cx0, y = xm[4] - cy0, flags = (xm[1] == "rsi") ? MASK_INVERSE : 0)
-			else fl += filter(type = "alpha", icon = EnergyFXBendIcon(xm[1], xm[2]), x = xm[3] - cx0, y = xm[4] - cy0)
-	O.filters = fl
-	CD.last = sp
-	return CD
-
-/datum/beamfx/proc/RLCarRel(list/q, cx0, cy0)
-	var/list/o = list()
-	for(var/i = 1 to q.len step 2)
-		o += q[i] - cx0
-		o += q[i + 1] - cy0
-	return o
-
-/datum/beamfx/proc/RLFiltAnim(obj/O, fidx, list/st, delay_first, endnow)
-	for(var/i = 1 to st.len step 2)
-		if(i == 1) animate(O.filters[fidx], x = st[1], y = st[2], time = 0.25, delay = delay_first, easing = JUMP_EASING | EASE_IN, flags = endnow ? (ANIMATION_END_NOW | ANIMATION_PARALLEL) : ANIMATION_PARALLEL)
-		else animate(O.filters[fidx], x = st[i], y = st[i + 1], time = 0.25, easing = JUMP_EASING | EASE_IN)
-		energyfx_anim_n++
-
-/datum/beamfx/proc/RLCarChildStep(datum/efx92_car/CD, w, started, delay_first, hold_pre)
-	var/obj/energyfx/C = CD.C
-	if(started && hold_pre > 0) animate(transform = BeamFXXform(CD.last, C.fx_bx, C.fx_by), time = hold_pre)
-	if(w == "hide")
-		if(!started) animate(C, color = EFX92FoldA(EFX92_IDENTITY, 0), time = 0.25, delay = delay_first, easing = JUMP_EASING | EASE_IN)
-		else animate(color = EFX92FoldA(EFX92_IDENTITY, 0), time = 0.25, easing = JUMP_EASING | EASE_IN)
-		CD.shown = 0
-	else
-		var/list/wl = w
-		var/list/sp = wl[1]
-		if(!started) animate(C, transform = BeamFXXform(sp, C.fx_bx, C.fx_by), color = EFX92FoldA(ColorOf(sp), AlphaOf(sp)), icon_state = sp[BFX_ST], time = 0.25, delay = delay_first, easing = JUMP_EASING | EASE_IN, flags = ANIMATION_LINEAR_TRANSFORM)
-		else animate(transform = BeamFXXform(sp, C.fx_bx, C.fx_by), color = EFX92FoldA(ColorOf(sp), AlphaOf(sp)), icon_state = sp[BFX_ST], time = 0.25, easing = JUMP_EASING | EASE_IN, flags = ANIMATION_LINEAR_TRANSFORM)
-		CD.last = sp
-		CD.shown = 1
-	energyfx_anim_n++
-
-/datum/beamfx/proc/RLCarRealize(f1, v1, v2)
-	var/list/F1 = rl_cf[1]
-	var/list/F2 = rl_cf[2]
-	var/list/keys = list()
-	for(var/key in F1) keys[key] = 1
-	for(var/key in F2) keys[key] = 1
-	for(var/key in rl_cars) keys[key] = 1
-	for(var/key in keys)
-		var/list/s1 = F1[key]
-		var/list/s2 = F2[key]
-		var/datum/efx92_car/CD = rl_cars[key]
-		var/list/want = list()
-		for(var/si = 1 to 2)
-			var/v = (si == 1) ? v1 : v2
-			if(si == 2 && v2 == v1)
-				want += list(null)
-			else if(v < f1)
-				want += list((CD && CD.dv == v) ? null : "hide")
-			else
-				var/list/e = (v == f1) ? s1 : s2
-				want += list(e ? e : "hide")
-		if(!CD)
-			var/list/fs
-			for(var/w in want)
-				if(islist(w))
-					fs = w
-					break
-			if(!fs) continue
-			CD = RLCarNew(key, fs[1], fs[2], (fs.len > 2) ? fs[3] : null)
-			if(!CD) continue
-			rl_cars[key] = CD
-		for(var/si = 1 to 2)
-			if(want[si] == "hide" && !CD.shown) want[si] = null
-		var/list/first
-		for(var/w in want)
-			if(islist(w))
-				var/list/wl = w
-				first = wl[1]
-				break
-		if(first)
-			if(CD.O.layer != first[BFX_ZL])
-				CD.O.layer = first[BFX_ZL]
-				CD.C.layer = first[BFX_ZL]
-			if(CD.C.icon_state != first[BFX_ST])
-				var/ic = RLFamIcon(first[BFX_FAM], CD.light)
-				if(CD.C.icon != ic) CD.C.icon = ic
-		var/started = 0
-		var/list/held = CD.lastq.Copy()
-		if(first && (abs(first[BFX_X] - (CD.bx + CD.B / 2)) > 48 || abs(first[BFX_Y] - (CD.by + CD.B / 2)) > 48))
-			if(RLCarPlace(CD, first[BFX_X], first[BFX_Y])) started = 1
-		var/skip1 = isnull(want[1])
-		var/st = started
-		if(started)
-			animate(CD.C, transform = BeamFXXform(CD.last, CD.C.fx_bx, CD.C.fx_by), time = 0, flags = ANIMATION_END_NOW)
-			energyfx_anim_n++
-		if(!skip1)
-			RLCarChildStep(CD, want[1], st, 0, 0)
-			st = 1
-		if(!isnull(want[2])) RLCarChildStep(CD, want[2], st, skip1 ? 0.25 : 0, (st && skip1) ? 0.25 : 0)
-		var/list/p1
-		var/list/p2
-		if(islist(want[1]))
-			var/list/w1 = want[1]
-			p1 = RLCarPos(CD, w1[1], w1[2])
-		if(islist(want[2]))
-			var/list/w2 = want[2]
-			p2 = RLCarPos(CD, w2[1], w2[2])
-		var/cx0 = CD.bx + CD.B / 2
-		var/cy0 = CD.by + CD.B / 2
-		var/list/xe = list()
-		if(started && CD.xm)
-			for(var/list/xm in CD.xm)
-				xe += xm[3] - cx0
-				xe += xm[4] - cy0
-		var/list/q1 = p1 ? p1 : held
-		var/list/r1 = RLCarRel(q1, cx0, cy0)
-		var/list/rh = RLCarRel(held, cx0, cy0)
-		var/list/r2 = isnull(want[2]) ? null : RLCarRel(p2 ? p2 : q1, cx0, cy0)
-		for(var/fidx = 1 to CD.nc * 2)
-			var/list/fst = list()
-			var/dl = 0
-			if(!skip1) fst += list(r1[fidx * 2 - 1], r1[fidx * 2])
-			if(r2)
-				if(skip1)
-					if(started) fst += list(rh[fidx * 2 - 1], rh[fidx * 2])
-					else dl = 0.25
-				fst += list(r2[fidx * 2 - 1], r2[fidx * 2])
-			if(fst.len) RLFiltAnim(CD.O, fidx, fst, dl, started)
-		for(var/xi = 1 to xe.len / 2)
-			RLFiltAnim(CD.O, CD.nc * 2 + xi, list(xe[xi * 2 - 1], xe[xi * 2]), 0, 1)
-		if(p2) CD.lastq = p2
-		else if(p1) CD.lastq = p1
-		CD.dv = v2
-		if(!s1 && !s2 && !CD.shown)
-			CD.idle++
-			if(CD.idle >= 3)
-				RLCarFree(CD)
-				rl_cars -= key
-		else
-			CD.idle = 0
-
-/datum/beamfx/proc/RLMovFree(datum/efx92_mov/MV)
-	for(var/ms in MV.kids)
-		EnergyFXFree(MV.kids[ms])
-	MV.kids = list()
-	if(MV.M)
-		MV.M.icon = null
-		MV.M.icon_state = null
-		EnergyFXFree(MV.M)
-		MV.M = null
-
-/datum/beamfx/proc/RLMovXform(datum/efx92_mov/MV, list/wt)
-	var/a = wt[3]
-	var/ca = cos(a)
-	var/sa = sin(a)
-	return matrix(ca, -sa, wt[1] - MV.M.fx_bx, sa, ca, wt[2] - MV.M.fx_by)
-
-/datum/beamfx/proc/RLMovKid(datum/efx92_mov/MV, m, list/rep)
-	var/list/stamps = rl.A["stamps"]
-	var/list/pr = stamps[BeamFXMod(m, rl.np) + 1]
-	var/list/stt = rl.S[pr[MV.light + 1] + 1]
-	var/file = stt[1] + 1
-	var/list/fam = BEAMFX_FAM[rl.fams[file]]
-	var/lt = MV.light
-	var/obj/energyfx/K = EnergyFXGet(lt ? /obj/energyfx/rlsharp : /obj/energyfx/rlpaint, src)
-	if(!K) return null
-	K.icon = RLFamIcon(rl.fams[file], lt)
-	K.fx_w = fam[2]
-	K.fx_h = fam[3]
-	K.icon_state = stt[2]
-	K.layer = lt ? 0 : 4 + (m + 500) * 0.00001 + RLZo()
-	K.loc = null
-	var/sx = rep[RL92_SX]
-	var/sy = rep[RL92_SY]
-	var/B = MV.M.fx_w
-	K.transform = matrix(sx, 0, S * (m - MV.g * rl.np) + sx * stt[3] + (B / 2 - K.fx_w / 2), 0, sy, sy * stt[4] + (B / 2 - K.fx_h / 2))
-	K.color = EFX92_IDENTITY
-	K.filters = RLObjFilter(lt)
-	if(lt) K.blend_mode = BLEND_ADD
-	K.alpha = 255
-	MV.M.vis_contents += K
-	K.fx_car = MV.M
-	return K
-
-/datum/beamfx/proc/RLMovNew(key, kind, g, list/wt)
-	var/datum/efx92_mov/MV = new
-	MV.key = key
-	MV.light = kind
-	MV.g = g
-	var/obj/energyfx/M = EnergyFXGet(kind ? /obj/energyfx/rlsharp : /obj/energyfx/rlpaint, src)
-	if(!M) return null
-	M.icon = rl_carF
-	M.icon_state = "b"
-	M.fx_w = rl_carB
-	M.fx_h = rl_carB
-	M.layer = kind ? 0 : 4 + (g * rl.np + 500) * 0.00001 + RLZo()
-	MV.M = M
-	if(!EnergyFXPlace(M, wt[1] + cos(wt[3]) * S * (rl.np - 1) / 2, wt[2] + sin(wt[3]) * S * (rl.np - 1) / 2, z))
-		RLMovFree(MV)
-		return null
-	M.transform = RLMovXform(MV, wt)
-	M.color = EFX92_IDENTITY
-	M.alpha = 255
-	MV.lastT = wt
-	return MV
-
-/datum/beamfx/proc/RLMovStep(datum/efx92_mov/MV, w, started, delay_first, hold_pre)
-	var/obj/energyfx/M = MV.M
-	if(started && hold_pre > 0) animate(transform = RLMovXform(MV, MV.lastT), time = hold_pre)
-	var/matrix/X
-	if(w == "hide")
-		X = matrix(1, 0, 100000, 0, 1, 100000)
-		MV.shown = 0
-	else
-		X = RLMovXform(MV, w)
-		MV.lastT = w
-		MV.shown = 1
-	if(!started) animate(M, transform = X, time = 0.25, delay = delay_first, easing = JUMP_EASING | EASE_IN)
-	else animate(transform = X, time = 0.25, easing = JUMP_EASING | EASE_IN)
-	energyfx_anim_n++
-
-/datum/beamfx/proc/RLMovRealize(f1, v1, v2)
-	var/list/keys = list()
-	for(var/key in rl_mplan) keys[key] = 1
-	for(var/key in rl_movs) keys[key] = 1
-	for(var/key in keys)
-		var/list/P = rl_mplan[key]
-		var/datum/efx92_mov/MV = rl_movs[key]
-		var/list/want = list()
-		for(var/si = 1 to 2)
-			var/v = (si == 1) ? v1 : v2
-			if(si == 2 && v2 == v1)
-				want += list(null)
-			else if(v < f1)
-				want += list((MV && MV.dv == v) ? null : "hide")
-			else
-				var/list/wt = P ? P[2] : null
-				var/e = wt ? wt[(v == f1) ? 1 : 2] : null
-				want += list(e ? e : "hide")
-		var/list/first
-		for(var/w in want)
-			if(islist(w))
-				first = w
-				break
-		if(!MV)
-			if(!first) continue
-			MV = RLMovNew(key, P[3], P[4], first)
-			if(!MV) continue
-			rl_movs[key] = MV
-		var/list/rep = first ? first[6] : null
-		var/list/kl = P ? P[1] : list()
-		var/list/keep = list()
-		for(var/m in kl)
-			keep["[m]"] = 1
-		for(var/ms in MV.kids.Copy())
-			if(!keep[ms])
-				EnergyFXFree(MV.kids[ms])
-				MV.kids -= ms
-		if(rep)
-			for(var/m in kl)
-				if(!MV.kids["[m]"])
-					var/obj/energyfx/K = RLMovKid(MV, m, rep)
-					if(K) MV.kids["[m]"] = K
-		for(var/si = 1 to 2)
-			if(want[si] == "hide" && !MV.shown) want[si] = null
-		var/started = 0
-		if(first)
-			var/a = first[3]
-			var/mx = first[1] + cos(a) * S * (rl.np - 1) / 2
-			var/my = first[2] + sin(a) * S * (rl.np - 1) / 2
-			if(abs(mx - MV.M.fx_bx) > 48 || abs(my - MV.M.fx_by) > 48)
-				if(EnergyFXPlace(MV.M, mx, my, z))
-					animate(MV.M, transform = RLMovXform(MV, MV.lastT), time = 0, flags = ANIMATION_END_NOW)
-					energyfx_anim_n++
-					started = 1
-		var/skip1 = isnull(want[1])
-		if(!skip1)
-			RLMovStep(MV, want[1], started, 0, 0)
-			started = 1
-		if(!isnull(want[2])) RLMovStep(MV, want[2], started, skip1 ? 0.25 : 0, (started && skip1) ? 0.25 : 0)
-		MV.dv = v2
-		if(!P && !MV.shown)
-			MV.idle++
-			if(MV.idle >= 3)
-				RLMovFree(MV)
-				rl_movs -= key
-		else
-			MV.idle = 0
-
-/datum/beamfx/proc/RLLogPlan(f1, v1, v2)
-	return
-
-/datum/beamfx/Step()
-	..()
-	if(!rl || !rl_cf) return
-	var/f1 = 2 * k
-	var/list/hl = Holds()
-	var/v1 = Q(f1, hl)
-	var/v2 = Q(f1 + 1, hl)
-	RLStreamPlan(f1, v1, v2)
-	if(logging) RLLogPlan(f1, v1, v2)
-	RLCarRealize(f1, v1, v2)
-	RLLcRealize(f1, v1, v2)
-	RLMovRealize(f1, v1, v2)
 
 /datum/beamfx/proc/RLBallPt(a, r0)
 	var/rel = a - ang
@@ -2683,21 +1864,7 @@ proc/EFX92CutPlan(list/c, cx, cy)
 		RLPair(out, vf[bf + 1], b[5], b[6], b[7], b[8], b[9] * b[8], 1, 5.6, 0, null, null, "cbolt", "cbo[b[10]]")
 	rl_cbolts = keep
 
-/datum/efx92_lc
-	var/key
-	var/obj/energyfx/O
-	var/light = 0
-	var/car
-	var/fb = 0
-	var/nc = 0
-	var/list/last
-	var/list/lastq
-	var/shown = 0
-	var/idle = 0
-	var/dv = -1
-
 /datum/beamfx/var/list/rl_lcf
-/datum/beamfx/var/list/rl_lcs = list()
 /datum/beamfx/var/rl_bm = 0
 var/efx92_m2_lmiss = 0
 
@@ -3087,158 +2254,6 @@ proc/EFX92BendCls(tag)
 		o += pl[5]
 		o += pl[6]
 	return o
-
-/datum/beamfx/proc/RLLcNew(key, list/sp, list/lc, car)
-	var/datum/efx92_lc/L = new
-	L.key = key
-	L.light = sp[BFX_LIGHT]
-	L.car = car
-	var/obj/energyfx/O = EnergyFXGet(L.light ? /obj/energyfx/rlsharp : /obj/energyfx/rlpaint, src)
-	if(!O) return null
-	var/list/fam = BEAMFX_FAM[sp[BFX_FAM]]
-	O.icon = RLFamIcon(sp[BFX_FAM], L.light)
-	O.fx_w = fam[2]
-	O.fx_h = fam[3]
-	O.icon_state = sp[BFX_ST]
-	O.layer = sp[BFX_ZL]
-	if(car)
-		var/datum/efx_car/CD = bcars ? bcars[car] : null
-		var/obj/energyfx/carrier/CO = CD ? CarObj(CD) : null
-		if(!CO)
-			EnergyFXFree(O)
-			return null
-		O.loc = null
-		CO.vis_contents += O
-		O.fx_car = CO
-		O.fx_bx = CD.bx + O.fx_w / 2
-		O.fx_by = CD.by + O.fx_h / 2
-	else if(!EnergyFXPlace(O, sp[BFX_X], sp[BFX_Y], z))
-		EnergyFXFree(O)
-		return null
-	L.O = O
-	O.transform = BeamFXXform(sp, O.fx_bx, O.fx_by)
-	O.color = EFX92FoldA(ColorOf(sp), 0)
-	O.alpha = 255
-	if(L.light) O.blend_mode = BLEND_ADD
-	var/list/fl0 = RLObjFilter(L.light)
-	var/list/fl = fl0 ? fl0.Copy() : list()
-	L.fb = fl.len
-	L.nc = lc.len
-	L.lastq = RLLcPos(lc)
-	for(var/ci = 1 to L.nc)
-		var/list/c = lc[ci]
-		fl += filter(type = "alpha", icon = EFX92M2Icon(EFX92CutState(c)), x = L.lastq[ci * 4 - 3], y = L.lastq[ci * 4 - 2], flags = MASK_INVERSE)
-		fl += filter(type = "alpha", icon = EFX92M2Icon("kxp"), x = L.lastq[ci * 4 - 1], y = L.lastq[ci * 4], flags = MASK_INVERSE)
-	O.filters = fl
-	L.last = sp
-	return L
-
-/datum/beamfx/proc/RLLcFree(datum/efx92_lc/L)
-	if(!L.O) return
-	L.O.filters = null
-	EnergyFXFree(L.O)
-	L.O = null
-
-/datum/beamfx/proc/RLLcStep(datum/efx92_lc/L, w, started, delay_first, hold_pre)
-	var/obj/energyfx/O = L.O
-	if(started && hold_pre > 0) animate(transform = BeamFXXform(L.last, O.fx_bx, O.fx_by), time = hold_pre)
-	if(w == "hide")
-		if(!started) animate(O, color = EFX92FoldA(EFX92_IDENTITY, 0), time = 0.25, delay = delay_first, easing = JUMP_EASING | EASE_IN)
-		else animate(color = EFX92FoldA(EFX92_IDENTITY, 0), time = 0.25, easing = JUMP_EASING | EASE_IN)
-		L.shown = 0
-	else
-		var/list/wl = w
-		var/list/sp = wl[1]
-		if(!started) animate(O, transform = BeamFXXform(sp, O.fx_bx, O.fx_by), color = EFX92FoldA(ColorOf(sp), AlphaOf(sp)), icon_state = sp[BFX_ST], time = 0.25, delay = delay_first, easing = JUMP_EASING | EASE_IN, flags = ANIMATION_LINEAR_TRANSFORM)
-		else animate(transform = BeamFXXform(sp, O.fx_bx, O.fx_by), color = EFX92FoldA(ColorOf(sp), AlphaOf(sp)), icon_state = sp[BFX_ST], time = 0.25, easing = JUMP_EASING | EASE_IN, flags = ANIMATION_LINEAR_TRANSFORM)
-		L.last = sp
-		L.shown = 1
-	energyfx_anim_n++
-
-/datum/beamfx/proc/RLLcRealize(f1, v1, v2)
-	var/list/F1 = rl_lcf[1]
-	var/list/F2 = rl_lcf[2]
-	var/list/keys = list()
-	for(var/key in F1) keys[key] = 1
-	for(var/key in F2) keys[key] = 1
-	for(var/key in rl_lcs) keys[key] = 1
-	for(var/key in keys)
-		var/list/s1 = F1[key]
-		var/list/s2 = F2[key]
-		var/datum/efx92_lc/L = rl_lcs[key]
-		var/list/want = list()
-		for(var/si = 1 to 2)
-			var/v = (si == 1) ? v1 : v2
-			if(si == 2 && v2 == v1)
-				want += list(null)
-			else if(v < f1)
-				want += list((L && L.dv == v) ? null : "hide")
-			else
-				var/list/e = (v == f1) ? s1 : s2
-				want += list(e ? e : "hide")
-		if(!L)
-			var/list/fs
-			for(var/w in want)
-				if(islist(w))
-					fs = w
-					break
-			if(!fs) continue
-			L = RLLcNew(key, fs[1], fs[2], fs[3])
-			if(!L) continue
-			rl_lcs[key] = L
-		if(!L.O) continue
-		for(var/si = 1 to 2)
-			if(want[si] == "hide" && !L.shown) want[si] = null
-		var/list/first
-		for(var/w in want)
-			if(islist(w))
-				var/list/wl = w
-				first = wl[1]
-				break
-		var/obj/energyfx/O = L.O
-		if(first)
-			if(O.layer != first[BFX_ZL]) O.layer = first[BFX_ZL]
-			if(O.icon_state != first[BFX_ST])
-				var/ic = RLFamIcon(first[BFX_FAM], L.light)
-				if(O.icon != ic) O.icon = ic
-		var/started = 0
-		if(first && !L.car && (abs(first[BFX_X] - O.fx_bx) > 48 || abs(first[BFX_Y] - O.fx_by) > 48))
-			if(EnergyFXPlace(O, first[BFX_X], first[BFX_Y], z)) started = 1
-		var/skip1 = isnull(want[1])
-		var/list/p1
-		var/list/p2
-		if(islist(want[1]))
-			var/list/w1 = want[1]
-			p1 = RLLcPos(w1[2])
-		if(islist(want[2]))
-			var/list/w2 = want[2]
-			p2 = RLLcPos(w2[2])
-		var/list/q1 = p1 ? p1 : L.lastq
-		var/st = started
-		if(started)
-			animate(O, transform = BeamFXXform(L.last, O.fx_bx, O.fx_by), time = 0, flags = ANIMATION_END_NOW)
-			energyfx_anim_n++
-		if(!skip1)
-			RLLcStep(L, want[1], st, 0, 0)
-			st = 1
-		if(!isnull(want[2])) RLLcStep(L, want[2], st, skip1 ? 0.25 : 0, (st && skip1) ? 0.25 : 0)
-		for(var/qi = 1 to L.nc * 2)
-			var/list/fst = list()
-			if(!skip1) fst += list(q1[qi * 2 - 1], q1[qi * 2])
-			if(!isnull(want[2]))
-				var/list/q2 = p2 ? p2 : q1
-				fst += list(q2[qi * 2 - 1], q2[qi * 2])
-			if(fst.len) RLFiltAnim(O, L.fb + qi, fst, skip1 ? 0.25 : 0, 0)
-		if(p2) L.lastq = p2
-		else if(p1) L.lastq = p1
-		L.dv = v2
-		if(!s1 && !s2 && !L.shown)
-			L.idle++
-			if(L.idle >= 3)
-				RLLcFree(L)
-				rl_lcs -= key
-		else
-			L.idle = 0
 
 /world/New()
 	EFX92RegisterHit()

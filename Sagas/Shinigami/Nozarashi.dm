@@ -187,8 +187,8 @@ mob/var/tmp/LeapAttackSweetSpotActive = FALSE
 	var/jump_time = max(2, 2 * get_dist(src, target_turf))
 	var/half = max(1, round(jump_time / 2))
 
-	var/px_dest = round(1 + ((x - target_turf.x) * -32), 16)
-	var/py_dest = round(1 + ((y - target_turf.y) * -32), 16)
+	var/px_dest = round(1 + ((x - target_turf.x) * -world.icon_size), 16)
+	var/py_dest = round(1 + ((y - target_turf.y) * -world.icon_size), 16)
 
 	dir = get_dir(src, target_turf)
 

@@ -183,7 +183,7 @@ mob/proc/PlaceBreachingCharge(obj/Items/Ordnance/Breaching_Charge/C)
 	Breaching_Charge
 		name = "Breaching Charge"
 		icon_state = "electropack0"
-		desc = "Click it out of combat while facing a door to fix it in place. Ten seconds later the door is blown open and cannot be closed or locked until it is repaired."
+		desc = "Set it on a door you are facing, out of combat. Ten seconds later the door is blown open and cannot be closed or locked until it is repaired."
 		BeltUsable = 0
 
 		Click()

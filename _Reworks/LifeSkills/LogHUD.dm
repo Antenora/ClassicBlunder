@@ -93,7 +93,7 @@ client/proc/LOGput(atom/movable/o, dx, dyTop, h = 0)
 	o.pixel_y = LOG_H - dyTop - h
 
 client/proc/LogHolderSync()
-	PanelMoveTo(log_holder, (log_atx - 1) * 32 + log_pan_x, (log_aty - 1) * 32 + log_pan_y)
+	PanelMoveTo(log_holder, (log_atx - 1) * world.icon_size + log_pan_x, (log_aty - 1) * world.icon_size + log_pan_y)
 
 client/proc/LogObj(path, chrome = 0)
 	if(chrome)
@@ -166,8 +166,8 @@ client/proc/OpenLogMenu(obj/LifeSkills/MaterialBuyer/buyer = null)
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
 	if(isnull(vw)) vw = 20
 	if(isnull(vh)) vh = 15
-	var/mtw = round(LOG_W / 32); if(mtw * 32 < LOG_W) mtw++
-	var/mth = round(LOG_H / 32); if(mth * 32 < LOG_H) mth++
+	var/mtw = round(LOG_W / world.icon_size); if(mtw * world.icon_size < LOG_W) mtw++
+	var/mth = round(LOG_H / world.icon_size); if(mth * world.icon_size < LOG_H) mth++
 	log_atx = max(1, round((vw - mtw) / 2) + 1)
 	log_aty = max(1, round((vh - mth) / 2) + 1)
 	log_pan_x = getPref("logPanX"); if(isnull(log_pan_x)) log_pan_x = 0
@@ -463,12 +463,12 @@ client/proc/LOGPanBounds()
 	var/list/vd = splittext("[view]", "x")
 	var/vw = (vd.len >= 1) ? text2num(vd[1]) : 20
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
-	var/bx = (log_atx - 1) * 32
-	var/by = (log_aty - 1) * 32
+	var/bx = (log_atx - 1) * world.icon_size
+	var/by = (log_aty - 1) * world.icon_size
 	var/minx = -bx; if(minx > 0) minx = 0
-	var/maxx = vw * 32 - LOG_W - bx; if(maxx < 0) maxx = 0
+	var/maxx = vw * world.icon_size - LOG_W - bx; if(maxx < 0) maxx = 0
 	var/miny = -by; if(miny > 0) miny = 0
-	var/maxy = vh * 32 - LOG_H - by; if(maxy < 0) maxy = 0
+	var/maxy = vh * world.icon_size - LOG_H - by; if(maxy < 0) maxy = 0
 	return list(minx, maxx, miny, maxy)
 
 client/proc/LogPanelStart(params)

@@ -61,8 +61,8 @@ proc/BeamFXIconSize(mob/M)
 	var/key = "[M.icon]"
 	var/list/s = beamfx_icon_size[key]
 	if(!s)
-		var/w = world.icon_size
-		var/h = world.icon_size
+		var/w = 32
+		var/h = 32
 		if(M.icon)
 			var/icon/I = new(M.icon)
 			w = I.Width()
@@ -73,7 +73,7 @@ proc/BeamFXIconSize(mob/M)
 
 proc/BeamFXImageCenter(mob/M)
 	var/list/s = BeamFXIconSize(M)
-	return list((M.x - 1) * 32 + M.step_x + M.pixel_x + M.pixel_w + s[1] / 2, (M.y - 1) * 32 + M.step_y + M.pixel_y + M.pixel_z + s[2] / 2)
+	return list((M.x - 1) * world.icon_size + M.step_x + M.pixel_x + M.pixel_w + s[1] / 2, (M.y - 1) * world.icon_size + M.step_y + M.pixel_y + M.pixel_z + s[2] / 2)
 
 /datum/bfx_char/New(mob/m, r)
 	M = m

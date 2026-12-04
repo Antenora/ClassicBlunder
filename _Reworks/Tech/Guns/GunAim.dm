@@ -22,8 +22,8 @@ mob/proc/GunAimAngleNow()
 	return GunDirAngle(dir)
 
 mob/proc/GunAimAtWorld(wx, wy)
-	var/dx = wx - (1 + (x - 1) * 32 + step_x + 16)
-	var/dy = wy - (1 + (y - 1) * 32 + step_y + 16)
+	var/dx = wx - (1 + (x - 1) * world.icon_size + step_x + 16)
+	var/dy = wy - (1 + (y - 1) * world.icon_size + step_y + 16)
 	if(!dx && !dy)
 		return 0
 	GunSetAimAngle(arctan(dx, dy))
@@ -32,7 +32,7 @@ mob/proc/GunAimAtWorld(wx, wy)
 /proc/GunAimClickPoint(atom/object, atom/location, params)
 	if(ismob(object))
 		var/mob/t = object
-		return list(1 + (t.x - 1) * 32 + t.step_x + 16, 1 + (t.y - 1) * 32 + t.step_y + 16)
+		return list(1 + (t.x - 1) * world.icon_size + t.step_x + 16, 1 + (t.y - 1) * world.icon_size + t.step_y + 16)
 	var/turf/T = location
 	if(!istype(T))
 		return null
@@ -43,7 +43,7 @@ mob/proc/GunAimAtWorld(wx, wy)
 		ix = 16
 	if(isnull(iy))
 		iy = 16
-	return list((T.x - 1) * 32 + ix, (T.y - 1) * 32 + iy)
+	return list((T.x - 1) * world.icon_size + ix, (T.y - 1) * world.icon_size + iy)
 
 /proc/GunAimIntercept(mob/m, atom/object, atom/location, params)
 	if(!m || !m.client)
@@ -65,6 +65,15 @@ mob/proc/GunAimAtWorld(wx, wy)
 		return 0
 	if(p["ctrl"] || p["alt"] || p["shift"])
 		return 0
+	if(isturf(object))
+		var/obj/Skills/Hoho/Hirenkyaku/hk = locate() in m
+		if(hk && hk.HirenkyakuToggle)
+			return 0
+		var/obj/Skills/Arrancar/Sonido/so = locate() in m
+		if(so && so.SonidoToggle)
+			return 0
+		if(m.LightningJumpArmed || m.QuincySprengerPlacingNow())
+			return 0
 	return 1
 
 mob/proc/GunAimAtClick(atom/object, atom/location, params)

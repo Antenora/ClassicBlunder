@@ -60,7 +60,7 @@ obj
 				BuffSelf="/obj/Skills/Buffs/SlotlessBuffs/Autonomous/QueueBuff/Brolic_Grip"
 				adjust(mob/p)
 					var/asc= p.AscensionsAcquired
-					if(p.isInnovative(HUMAN, "Any") && !isInnovationDisable(p) && p.Class == "Heroic")
+					if(p.isInnovative(HUMAN, "Any") && !isInnovationDisable(p))
 						DamageMult= 3.5 +(asc*0.5)
 						AccuracyMult=1.5
 						Opener=1
@@ -83,6 +83,9 @@ obj
 						Cooldown=12
 						Grapple=1
 						BuffSelf="/obj/Skills/Buffs/SlotlessBuffs/Autonomous/QueueBuff/Brolic_Grip"
+				Use(mob/user, noGCD = FALSE)
+					adjust(user)
+					return ..()
 				verb/The_Claw()
 					set category="Skills"
 					adjust(usr)
@@ -190,6 +193,10 @@ obj
 				HitSparkSize=1.5
 				HitMessage="releases a flurry of kicks in a single cartwheel!"
 				var/tmp/current_hits = 0
+				Use(mob/user, noGCD = FALSE)
+					if(!Using)
+						current_hits = 0
+					return ..()
 				verb/Crescent_Cartwheel()
 					set category="Skills"
 					if(!Using)
@@ -243,6 +250,10 @@ obj
 				HitSparkSize=1.5
 				HitMessage="chases their enemy down with a rush of powerful sword strikes!"
 				var/tmp/current_hits = 0
+				Use(mob/user, noGCD = FALSE)
+					if(!Using)
+						current_hits = 0
+					return ..()
 				verb/Blade_Dance()
 					set category="Skills"
 					if(!Using)
@@ -297,6 +308,9 @@ obj
 				EnergyCost=3
 				adjust(mob/p)
 					DamageMult = (world.time - p.last_damaged_time >= 40) ? 6 : 3.6
+				Use(mob/user, noGCD = FALSE)
+					adjust(user)
+					return ..()
 				verb/Nirvana_Slash()
 					set category="Skills"
 					adjust(usr)

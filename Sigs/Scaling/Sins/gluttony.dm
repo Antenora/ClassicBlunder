@@ -22,7 +22,7 @@
         hungerMult = 1 + (p.Potential/200)
         if(anAcquiredTaste)
             passives = list("Gluttony" = round(p.Potential/100,0.1),\
-                "Juggernaut" = 0.1 * anAcquiredTaste,  Hellpower = 0.05 * anAcquiredTaste)
+                "Juggernaut" = 0.1 * anAcquiredTaste,  "HellPower" = 0.05 * anAcquiredTaste)
             if(anAcquiredTaste >= 10)
                 passives["GodKi"] = 0.05 * (anAcquiredTaste-9)
         else

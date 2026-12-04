@@ -317,8 +317,8 @@ mob/var/tmp/AlmightyWindupNegated = 0
 	var/mob/m = h[1]
 	if(!A || !ismob(m) || m.z != src.z)
 		return 0
-	var/ox = (m.x - 1) * 32 + m.step_x + m.pixel_x
-	var/oy = (m.y - 1) * 32 + m.step_y + m.pixel_y
+	var/ox = (m.x - 1) * world.icon_size + m.step_x + m.pixel_x
+	var/oy = (m.y - 1) * world.icon_size + m.step_y + m.pixel_y
 	var/half = min(A.mark_text_w, length("[h[5]]") * A.mark_char_w + 8) / 2
 	var/cx = ox + A.mark_text_x + A.mark_text_w / 2
 	var/by = oy + A.mark_text_y + h[4] * A.mark_text_step

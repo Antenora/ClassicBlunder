@@ -154,7 +154,7 @@ client/proc/ChatPanelHTML()
  .dr span{position:relative}
  .dr .cat{position:absolute;right:8px;top:0;color:#7ec8f0}
  .dr.hint{color:#b8b8d9;cursor:default}
- :root{--cur:url('lc_cur_neutral.png') 2 0, auto;--cur-text:url('lc_cur_ibeam.png') 2 5, text;--cur-drag:url('lc_cur_drag.png') 4 5, move}
+ :root{--cur:url('lc_cur_neutral.png') 3 1, auto;--cur-text:url('lc_cur_ibeam.png') 3 6, text;--cur-drag:url('lc_cur_drag.png') 6 7, move}
  *{cursor:var(--cur) !important}
  input,textarea,\[contenteditable='true'],#log{cursor:var(--cur-text) !important}
  #hdr.dragok,#grip{cursor:var(--cur-drag) !important}
@@ -194,7 +194,7 @@ client/proc/ChatPanelHTML()
  var foldImg=fold.getElementsByTagName('img').item(0);
  var PREVIEW=false;
  var Z=2, OP=0.85, G={x:0,y:0,w:704,h:512}, B=null, tab='all', collapsed=false, ch='say', MAXL=300, live=false, stick=true, locked=false;
- function applyCursor(){ var two=(Z>=2); var r=document.documentElement.style; r.setProperty('--cur',two?"url('lc_cur_neutral2.png') 5 1, auto":"url('lc_cur_neutral.png') 2 0, auto"); r.setProperty('--cur-text',two?"url('lc_cur_ibeam2.png') 5 11, text":"url('lc_cur_ibeam.png') 2 5, text"); r.setProperty('--cur-drag',two?"url('lc_cur_drag2.png') 9 11, move":"url('lc_cur_drag.png') 4 5, move"); }
+ function applyCursor(){ var two=(Z>=2); var r=document.documentElement.style; r.setProperty('--cur',two?"url('lc_cur_neutral2.png') 7 2, auto":"url('lc_cur_neutral.png') 3 1, auto"); r.setProperty('--cur-text',two?"url('lc_cur_ibeam2.png') 6 12, text":"url('lc_cur_ibeam.png') 3 6, text"); r.setProperty('--cur-drag',two?"url('lc_cur_drag2.png') 12 14, move":"url('lc_cur_drag.png') 6 7, move"); }
 
 
  function clampNum(v,lo,hi){ if(hi<lo) hi=lo; if(v<lo) return lo; if(v>hi) return hi; return v; }
@@ -424,7 +424,7 @@ client/proc/PanelViewRect()
 		panew = text2num(pp[1])
 		paneh = text2num(pp[2])
 	var/list/t = PanelViewTiles()
-	var/zf = vw / (t[1] * 32)
+	var/zf = vw / (t[1] * world.icon_size)
 	var/z = (zf >= 1.5) ? 2 : 1
 	var/x0 = max(cx + round((pw - vw) / 2), 0)
 	var/y0 = max(cy + round((ph - vh) / 2), 0)

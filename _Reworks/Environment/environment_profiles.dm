@@ -214,7 +214,8 @@ proc/GfxConfigureAtmosphere(client/C, datum/environment_profile/P, weather, tran
 		C.gfx_haze_emitter.particles = new /particles/gfx_haze
 	var/cover_w = max(C.gfx_screen_cover_w, 34)
 	var/cover_h = max(C.gfx_screen_cover_h, 26)
-	var/key = "[P ? P.id : "default"]-[weather]-q[rank]-[cover_w]x[cover_h]"
+	var/pdens = Hd2dParticleDensity(C)
+	var/key = "[P ? P.id : "default"]-[weather]-q[rank]-[cover_w]x[cover_h]-p[pdens]"
 	var/particle_scale = 0
 	switch(rank)
 		if(GFX_QUALITY_MEDIUM) particle_scale = 0.45
@@ -230,7 +231,7 @@ proc/GfxConfigureAtmosphere(client/C, datum/environment_profile/P, weather, tran
 	var/half_w = round(pixel_w / 2) + 128
 	var/half_h = round(pixel_h / 2) + 96
 	var/coverage = clamp((half_w * 2 * half_h * 2) / (1400 * 1000), 0.65, 3)
-	var/live_count = round(210 * haze_density * particle_scale * coverage * GfxBudgetScale())
+	var/live_count = round(210 * haze_density * particle_scale * pdens * coverage * GfxBudgetScale())
 	GP.width = half_w * 2
 	GP.height = half_h * 2
 	GP.count = max(1, live_count)
@@ -242,6 +243,11 @@ proc/GfxConfigureAtmosphere(client/C, datum/environment_profile/P, weather, tran
 	GP.velocity = generator("box", list(wx-0.25,wy-0.08,-0.2), list(wx+0.45,wy+0.2,0.2))
 	GP.color = haze_color
 	C.gfx_haze_emitter.filters = rank >= GFX_QUALITY_HIGH ? filter(type="blur", size=1.4) : null
+
+client/var/tmp/hd2d_anchor_lightclass
+
+proc/EnvLightClass(area/A)
+	return !A ? "none" : A.sees_sky ? "sky" : A.dark_cave ? "cave" : "bright"
 
 proc/EnvUpdateClient(client/C, immediate = FALSE)
 	if(!C || !C.mob) return
@@ -272,14 +278,20 @@ proc/EnvUpdateClient(client/C, immediate = FALSE)
 			if("dust") grade_color = DnLerp(grade_color, "#d4aa72", 0.4)
 	var/time = immediate ? 0 : 10
 	if(Hd2dWorldBloomOn(C)) _Hd2dScanIndoor(C)
-	var/lightclass = !A ? "none" : A.sees_sky ? "sky" : A.dark_cave ? "cave" : "bright"
-	var/profile_key = "[P.id]-[wx]-q[GfxQualityRank(C)]-preview[C.gfx_env_preview_id]-[lightclass]"
+	var/lightclass = EnvLightClass(A)
+	var/atom/anchor = GfxViewAnchor(C)
+	var/turf/AT = anchor ? get_turf(anchor) : null
+	var/area/AA = AT ? AT.loc : null
+	var/datum/environment_profile/AP = EnvProfileForClient(C, AA)
+	var/anchorclass = EnvLightClass(AA)
+	var/profile_key = "[P.id]-[wx]-q[GfxQualityRank(C)]-preview[C.gfx_env_preview_id]-[lightclass]-[AP ? AP.id : "none"]-[anchorclass]"
 	if(C.gfx_env_profile_id != profile_key)
 		C.gfx_env_profile_id = profile_key
 		animate(C.gfx_env_grade, color = grade_color, alpha = target_alpha, time = time)
 		FxApplyBloom(C)
-		if(C.hd2d_lightclass != lightclass)
+		if(C.hd2d_lightclass != lightclass || C.hd2d_anchor_lightclass != anchorclass)
 			C.hd2d_lightclass = lightclass
+			C.hd2d_anchor_lightclass = anchorclass
 			CpmApply(C)
 		else
 			Hd2dGradeShift(C, immediate ? 0 : 40)
@@ -319,7 +331,7 @@ proc/_EnvProfileLoop()
 	var/datum/environment_profile/P = EnvProfileForClient(client, A)
 	var/list/W = EnvWindAt(T)
 	src << "Area [A ? A.name : "none"] uses profile [P.display_name] ([P.id]); wind [round(W[1], 0.1)], [round(W[2], 0.1)], wetness [round(max(P.base_wetness, EnvWeatherWetness(WxKindAt(T))), 0.01)], haze [P.haze_alpha]/[round(P.haze_density, 0.01)]."
-	src << "DN: sees_sky [A ? A.sees_sky : "?"] | dn_indoor [A ? A.dn_indoor : "?"] | dark_cave [A ? A.dark_cave : "?"] | icon [A && A.icon ? "[A.icon]" : "none"] | color [A ? A.color : "?"] | bloom_t [client ? client.hd2d_bloom_t : "?"] (0 = off) | indoor_seen [client ? client.hd2d_indoor_seen : "?"] sky_seen [client ? client.hd2d_sky_seen : "?"] shaft_add [client ? client.hd2d_shaft_add : "?"]"
+	src << "DN: sees_sky [A ? A.sees_sky : "?"] | dn_indoor [A ? A.dn_indoor : "?"] | dark_cave [A ? A.dark_cave : "?"] | icon [A && A.icon ? "[A.icon]" : "none"] | color [A ? A.color : "?"] | bloom_t [client ? client.hd2d_bloom_t : "?"] (0 = off) | indoor_seen [client ? client.hd2d_indoor_seen : "?"] sky_seen [client ? client.hd2d_sky_seen : "?"]"
 
 /mob/Admin2/verb/Set_Area_Environment_Profile()
 	set category = "Mapper"

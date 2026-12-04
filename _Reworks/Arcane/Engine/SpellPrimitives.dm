@@ -581,7 +581,7 @@ mob/proc/HealCutMult()
 	return 1
 
 obj/leftOver/FireGround
-	icon = 'fire.dmi'
+	icon = 'Icons/NSE/spells/tilebuff/fire.dmi'
 	icon_state = "loop"
 	density = 0
 	Savable = 0

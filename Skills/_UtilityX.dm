@@ -326,6 +326,7 @@ obj/Skills/Utility
 		SignatureTechnique=1
 		Level=100
 		MenuIcon="SendEnergy"
+		fire_ident = "Share_Energy"
 		desc="Can continually transfer energy to someone at the cost of your own life force."
 		verb/Share_Energy()
 			set category="Utility"
@@ -347,6 +348,7 @@ obj/Skills/Utility
 		Cooldown=-1
 		SignatureTechnique=2
 		MenuIcon="Heal"
+		fire_ident = "Heal"
 		PreRequisite = list("/obj/Skills/Utility/Send_Energy")
 		icon_state="Heal"
 		desc="This allows you to heal people you are facing."

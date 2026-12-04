@@ -334,6 +334,9 @@ obj
 						src.Stunner=5
 						src.PushOutWaves=3
 						src.Instinct=6
+				Use(mob/user, noGCD = FALSE)
+					adjust(user)
+					return ..()
 				verb/Stun_Impact()
 					set category="Skills"
 					adjust(usr)
@@ -354,6 +357,9 @@ obj
 						for(var/obj/Skills/AutoHit/ExplosionFollowup/EF in P)
 							EF.DamageMult=9.21
 							EF.Shockwaves=4
+				Use(mob/user, noGCD = FALSE)
+					adjust(user)
+					return ..()
 				verb/Explosion()
 					set category="Skills"
 					adjust(usr)

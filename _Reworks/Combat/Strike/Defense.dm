@@ -81,7 +81,7 @@ mob/proc/AlphaCounter()
 		if(m == src || m.KO || m.Stasis) continue
 		if(inParty(m.ckey)) continue
 		var/mob/rv = m
-		spawn(clamp(round(bounds_dist(src, rv) / 48), 0, 4))
+		spawn(clamp(round(ReachDist(src, rv) / (world.icon_size * 3 / 2)), 0, 4))
 			if(rv) KenShockwave(rv, Size = 0.4, Blend = 2, Time = 3)
 		src.Knockback(glob.ALPHA_COUNTER_KB, m, Direction = get_dir(src, m), Forced = 1)
 

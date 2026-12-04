@@ -45,11 +45,6 @@ mob/verb/Build_Inspect()
 		out += "no objects on this tile."
 	C.mob << jointext(out, "\n")
 
-/proc/BuildHUDSetCoord(datum/build_session/S, turf/T)
-	if(!S?.coordObj || !T)
-		return
-	S.coordObj.maptext = "<span style=\"[BFONT_SM]; -dm-text-outline: 1px #000000; color:#7f909f\">X [T.x]  Y [T.y]  Z [T.z]</span>"
-
 /proc/BuildMarksLoad()
 	if(buildMarks)
 		return

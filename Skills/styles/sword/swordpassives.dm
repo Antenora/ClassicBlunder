@@ -68,14 +68,14 @@
 	if(v <= 0)
 		return
 	var/list/found = list()
-	for(var/mob/M in obounds(src))
+	for(var/mob/M in ReachOverlaps(src))
 		found |= M
 	if(v >= SWORDP_BATTO_ARC && isturf(loc))
 		for(var/side in list(turn(dir, 90), turn(dir, -90)))
 			var/turf/T = get_step(loc, side)
 			if(!T)
 				continue
-			for(var/mob/M in bounds(T))
+			for(var/mob/M in ReachOverlaps(T))
 				found |= M
 	for(var/mob/M in found)
 		if(M == src || M == Trg || !M.density || (M in cut))

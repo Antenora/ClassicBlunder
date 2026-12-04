@@ -257,7 +257,8 @@ mob/proc/MechPassiveList(obj/Items/Mech/R)
 	var/list/row = R.MechRow()
 	var/list/P = row ? row["passive"] : null
 	for(var/i = 1 to length(P) step 2)
-		var/k = replacetext("[P[i]]", " ", "")
+		var/k = "[P[i]]"
+		if(k != "Rolling Thunder") k = replacetext(k, " ", "")
 		.[k] += P[i + 1]
 	var/list/C = MechCoatingRow(R.coating)
 	for(var/i = 1 to length(C) step 3)

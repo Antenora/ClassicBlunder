@@ -276,6 +276,8 @@ swapmap
 					new /turf/swapmap_border(locate(x1 - 1, y, z))  // Left border
 					new /turf/swapmap_border(locate(x2 + 1, y, z))  // Right border
 		var/oldcd=S.cd
+		var/oldTurfs = 0
+		var/oldObjs = 0
 		for(z=z1,z<=z2,++z)
 			S.cd="[z-z1+1]"
 			for(y=y1,y<=y2,++y)
@@ -284,12 +286,24 @@ swapmap
 					S.cd="[x-x1+1]"
 					var/typing
 					S["type"] >> typing
+					if(!ispath(typing, /turf))
+						typing = /turf/Map48Default
+						oldTurfs++
 					var/turf/T = new typing(locate(x,y,z))
-					S["contents"] >> T.contents
+					var/list/saved
+					S["contents"] >> saved
+					for(var/i = 1 to length(saved))
+						var/atom/movable/AM = saved[i]
+						if(istype(AM))
+							AM.loc = T
+						else
+							oldObjs++
 					S.cd=".."
 				S.cd=".."
 			sleep()
 			S.cd=oldcd
+		if(oldTurfs || oldObjs)
+			world.log << "SWAPMAP [id]: [oldTurfs] saved turfs of removed types loaded as Map48Default, [oldObjs] saved objects of removed types skipped"
 		locked=0
 
 	/*

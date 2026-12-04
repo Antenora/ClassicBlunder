@@ -1,4 +1,27 @@
 //footprints, rain/snow impacts and water ripples - hard-capped, spawned around active views
+#if (fexists("../../Icons/Private/HD2DRipples/ripple_step.dmi") || fexists("Icons/Private/HD2DRipples/ripple_step.dmi")) && (fexists("../../Icons/Private/HD2DRipples/ripple_drop.dmi") || fexists("Icons/Private/HD2DRipples/ripple_drop.dmi"))
+#define GFX_RIPPLE_ART 1
+#define GFX_RIPPLE_STEP_ICON 'Icons/Private/HD2DRipples/ripple_step.dmi'
+#define GFX_RIPPLE_DROP_ICON 'Icons/Private/HD2DRipples/ripple_drop.dmi'
+#else
+#define GFX_RIPPLE_ART 0
+#define GFX_RIPPLE_STEP_ICON 'Icons/CharacterRig/blank.dmi'
+#define GFX_RIPPLE_DROP_ICON 'Icons/CharacterRig/blank.dmi'
+#endif
+#define GFX_REACTION_PASS_DS 5
+#define GFX_RIPPLE_STEP_HALF_W 48
+#define GFX_RIPPLE_STEP_HALF_H 24
+#define GFX_RAIN_RING_ART_HALF_W 24
+#define GFX_RAIN_RING_ART_HALF_H 16
+#define GFX_RAIN_RING_REACH_W 18
+#define GFX_RAIN_RING_REACH_H 9
+
+globalTracker
+	var/tmp
+		RIPPLE_NIGHT_RGB = 1.7
+		RIPPLE_NIGHT_ALPHA = 2.2
+		RAIN_RING_RATE = 0.35
+		RAIN_RING_STORM_RATE = 0.7
 
 mob/Players
 	var/tmp
@@ -13,14 +36,18 @@ obj/Skills/Projectile/_Projectile
 		turf/_gfx_water_center_turf
 		_gfx_last_water_ripple = 0
 
-var/icon/_gfx_footprint_icon
-var/icon/_gfx_splash_icon
-var/icon/_gfx_snow_splash_icon
-var/icon/_gfx_water_ripple_icon
+client
+	var/tmp
+		list/gfx_rain_water
+		gfx_rain_water_key
+
+var/icon/_gfx_footprint_icon = BAKED_REACT_FOOTPRINT
 var/_gfx_footprint_count = 0
 var/_gfx_splash_count = 0
 var/_gfx_water_ripple_count = 0
 var/_gfx_water_ripple_spawns = 0
+var/list/_gfx_ripple_night_color
+var/_gfx_ripple_night_at = -100
 var/list/_gfx_splash_recent = list()
 var/list/_gfx_water_ripple_recent = list()
 
@@ -32,57 +59,17 @@ var/list/_gfx_water_ripple_recent = list()
 	Savable = 0
 	gfx_transient_visual = 1
 
-/obj/gfx_rain_splash
-	plane = 1
-	layer = 6.57
-	mouse_opacity = 0
-	density = 0
-	blend_mode = BLEND_ADD
-	Savable = 0
-	gfx_transient_visual = 1
-
 /obj/gfx_water_ripple
-	icon = 'Icons/BLANK.dmi'
-	icon_state = "N"
+	icon = GFX_RIPPLE_STEP_ICON
 	plane = 0
 	layer = MOB_LAYER - 0.05
 	mouse_opacity = 0
 	density = 0
 	blend_mode = BLEND_DEFAULT
-	appearance_flags = KEEP_APART | RESET_COLOR | RESET_ALPHA
+	appearance_flags = KEEP_APART | RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM | PIXEL_SCALE
+	animate_movement = NO_STEPS
 	Savable = 0
 	gfx_transient_visual = 1
-
-proc/_GfxReactionBuildIcons()
-	if(_gfx_footprint_icon && _gfx_water_ripple_icon) return
-	var/icon/F = icon('Icons/BLANK.dmi')
-	F.Scale(32, 32)
-	F.DrawBox(null, 1, 1, 32, 32)
-	var/icon/step = icon('Icons/small_shadow.dmi')
-	step.Scale(5, 10)
-	step.Blend("#ffffff", ICON_ADD)
-	F.Blend(step, ICON_OVERLAY, 11, 8)
-	F.Blend(step, ICON_OVERLAY, 18, 15)
-	_gfx_footprint_icon = F
-	_gfx_splash_icon = icon('Icons/Effects/Rain Impact.dmi')
-	_gfx_snow_splash_icon = icon('Icons/Effects/Snow Impact.dmi')
-	//4px padding + never scaling past 1x keeps a shoreline ripple from drawing on land
-	var/icon/R = icon('Icons/BLANK.dmi')
-	R.Scale(32, 32)
-	R.DrawBox(null, 1, 1, 32, 32)
-	for(var/px = 1, px <= 32, px++)
-		for(var/py = 1, py <= 32, py++)
-			var/dx = (px - 16.5) / 12
-			var/dy = (py - 16.5) / 5
-			var/outer = abs(sqrt(dx * dx + dy * dy) - 1)
-			var/idx = (px - 16.5) / 7.5
-			var/idy = (py - 16.5) / 2.8
-			var/inner = abs(sqrt(idx * idx + idy * idy) - 1)
-			if(outer <= 0.11)
-				R.DrawBox(outer <= 0.055 ? "#ffffff" : "#8aaec0", px, py, px, py)
-			else if(inner <= 0.13)
-				R.DrawBox(inner <= 0.065 ? "#d9f3ff" : "#6f94a8", px, py, px, py)
-	_gfx_water_ripple_icon = R
 
 proc/GfxTurfWeatherExposed(turf/T)
 	if(!T) return FALSE
@@ -96,12 +83,6 @@ proc/GfxPrecipitationImpactBlocked(turf/T)
 	for(var/atom/movable/O in T)
 		if(O.foreground_occluder || O.opacity || istype(O, /obj/LifeSkills/Tree)) return TRUE
 	return FALSE
-
-proc/GfxTurfAlreadySnowCovered(turf/T)
-	if(!T) return FALSE
-	//no snow-cover flag in the map data - sniff type/state/icon for snow floors, leave plain ice alone
-	var/signature = lowertext("[T.type]|[T.icon]|[T.icon_state]")
-	return findtext(signature, "snow") > 0
 
 proc/GfxMaybeLeaveFootprint(mob/Players/P)
 	if(!P || !P.client) return
@@ -129,7 +110,6 @@ proc/GfxMaybeLeaveFootprint(mob/Players/P)
 	if(!snow && !wet) return
 	var/cap = max(24, round(120 * GfxBudgetScale()))
 	if(_gfx_footprint_count >= cap) return
-	_GfxReactionBuildIcons()
 	var/obj/gfx_footprint/F = new(T)
 	F.icon = _gfx_footprint_icon
 	if(snow)
@@ -141,8 +121,9 @@ proc/GfxMaybeLeaveFootprint(mob/Players/P)
 		F.color = "#16202a"
 		F.alpha = round(48 * clamp((P._gfx_wet_until - world.time) / 110, 0.25, 1))
 	F.dir = P.dir
-	F.pixel_x = clamp(GfxGroundOffsetX(P, T), -10, 10)
-	F.pixel_y = clamp(GfxGroundOffsetY(P, T), -10, 10)
+	var/fhalf = world.icon_size / 2
+	F.pixel_x = clamp(GfxGroundOffsetX(P, T), 6 - fhalf, fhalf - 6) + fhalf - 16
+	F.pixel_y = clamp(GfxGroundOffsetY(P, T), 6 - fhalf, fhalf - 6) + fhalf - 16
 	_gfx_footprint_count++
 	P._gfx_last_footprint = world.time
 	spawn(snow ? 450 : 180)
@@ -152,75 +133,50 @@ proc/GfxMaybeLeaveFootprint(mob/Players/P)
 		if(F) F.loc = null
 		_gfx_footprint_count = max(0, _gfx_footprint_count - 1)
 
-proc/GfxSpawnRainSplash(turf/T, strength = 1)
-	if(!T || !GfxTurfWeatherExposed(T) || GfxPrecipitationImpactBlocked(T)) return
-	var/kind = WxKindAt(T)
-	if(!(kind == "rain" || kind == "storm")) return
-	if(_gfx_splash_recent[T] && world.time - _gfx_splash_recent[T] < 8) return
-	var/cap = max(12, round(60 * GfxBudgetScale()))
-	if(_gfx_splash_count >= cap) return
-	_GfxReactionBuildIcons()
-	_gfx_splash_recent[T] = world.time
-	var/obj/gfx_rain_splash/S = new(T)
-	S.icon = _gfx_splash_icon
-	S.color = null //preserve the authored blue palette
-	S.alpha = round(210 * strength)
-	// The 16px animation is bottom-left anchored; keep the complete impact inside its tile.
-	S.pixel_x = rand(0, 16)
-	S.pixel_y = rand(0, 16)
-	S.transform = matrix()
-	_gfx_splash_count++
-	animate(S, alpha = S.alpha, time = 5)
-	animate(alpha = 0, time = 3)
-	spawn(9)
-		if(S) S.loc = null
-		_gfx_splash_count = max(0, _gfx_splash_count - 1)
-
-proc/GfxSpawnSnowSplash(turf/T, strength = 1)
-	if(!T || !GfxTurfWeatherExposed(T) || GfxPrecipitationImpactBlocked(T) || GfxTurfAlreadySnowCovered(T)) return
-	var/kind = WxKindAt(T)
-	if(!(kind == "snow" || kind == "blizzard")) return
-	if(_gfx_splash_recent[T] && world.time - _gfx_splash_recent[T] < 10) return
-	var/cap = max(12, round(54 * GfxBudgetScale()))
-	if(_gfx_splash_count >= cap) return
-	_GfxReactionBuildIcons()
-	_gfx_splash_recent[T] = world.time
-	var/obj/gfx_rain_splash/S = new(T)
-	S.icon = _gfx_snow_splash_icon
-	S.color = null
-	S.alpha = round(235 * strength)
-	S.pixel_x = rand(0, 16)
-	S.pixel_y = rand(0, 16)
-	S.transform = matrix()
-	_gfx_splash_count++
-	// Eight authored frames at 150ms each, followed by a short fade.
-	animate(S, alpha = S.alpha, time = 12)
-	animate(alpha = 0, time = 3)
-	spawn(16)
-		if(S) S.loc = null
-		_gfx_splash_count = max(0, _gfx_splash_count - 1)
-
 proc/GfxSupportsWaterRipple(turf/T)
-	return T && GfxIsWaterSurface(T) && !T.Lava
+	return T && (GfxIsWaterSurface(T) || WaterlineIsPuddle(T)) && !T.Lava && !GfxWaterCovered(T) && !Map48IsFall(T)
 
 //ring radius is 12x5px; only let it cross a tile edge when that neighbor is water too
 proc/GfxWaterRippleOffsets(atom/movable/source, turf/T)
+	var/half = world.icon_size / 2
+	var/rx = half - 12
+	var/ry = half - 5
 	var/ox = source ? GfxGroundOffsetX(source, T) : 0
 	var/oy = source ? GfxGroundOffsetY(source, T) : 0
-	if(ox > 4 && !GfxSupportsWaterRipple(get_step(T, EAST))) ox = 4
-	if(ox < -4 && !GfxSupportsWaterRipple(get_step(T, WEST))) ox = -4
-	if(oy > 11 && !GfxSupportsWaterRipple(get_step(T, NORTH))) oy = 11
-	if(oy < -11 && !GfxSupportsWaterRipple(get_step(T, SOUTH))) oy = -11
+	if(ox > rx && !GfxSupportsWaterRipple(get_step(T, EAST))) ox = rx
+	if(ox < -rx && !GfxSupportsWaterRipple(get_step(T, WEST))) ox = -rx
+	if(oy > ry && !GfxSupportsWaterRipple(get_step(T, NORTH))) oy = ry
+	if(oy < -ry && !GfxSupportsWaterRipple(get_step(T, SOUTH))) oy = -ry
 	//two water neighbors can meet around a dry diagonal corner - clamp one axis or the ellipse corners trespass
 	var/diag
-	if(ox > 4 && oy > 11) diag = NORTHEAST
-	else if(ox > 4 && oy < -11) diag = SOUTHEAST
-	else if(ox < -4 && oy > 11) diag = NORTHWEST
-	else if(ox < -4 && oy < -11) diag = SOUTHWEST
+	if(ox > rx && oy > ry) diag = NORTHEAST
+	else if(ox > rx && oy < -ry) diag = SOUTHEAST
+	else if(ox < -rx && oy > ry) diag = NORTHWEST
+	else if(ox < -rx && oy < -ry) diag = SOUTHWEST
 	if(diag && !GfxSupportsWaterRipple(get_step(T, diag)))
-		if(abs(ox) - 4 >= abs(oy) - 11) ox = ox > 0 ? 4 : -4
-		else oy = oy > 0 ? 11 : -11
-	return list(clamp(ox, -16, 15), clamp(oy, -16, 15))
+		if(abs(ox) - rx >= abs(oy) - ry) ox = ox > 0 ? rx : -rx
+		else oy = oy > 0 ? ry : -ry
+	return list(clamp(ox, -half, half - 1) + half - 16, clamp(oy, -half, half - 1) + half - 16)
+
+proc/GfxWaterRipplePoint(atom/movable/source, turf/T)
+	if(ismob(source))
+		var/mob/M = source
+		var/list/W = M.WaterlineWakePoint()
+		if(islist(W) && W.len >= 2) return W
+	var/list/o = GfxWaterRippleOffsets(source, T)
+	return list((T.x - 1) * world.icon_size + o[1] + 16, (T.y - 1) * world.icon_size + o[2] + 16)
+
+proc/GfxRippleNightColor()
+	if(world.time - _gfx_ripple_night_at < 10) return _gfx_ripple_night_color
+	_gfx_ripple_night_at = world.time
+	var/wn = _Hd2dFogNight()
+	if(wn <= 0.01)
+		_gfx_ripple_night_color = null
+		return null
+	var/kr = 1 + (glob.RIPPLE_NIGHT_RGB - 1) * wn
+	var/ka = 1 + (glob.RIPPLE_NIGHT_ALPHA - 1) * wn
+	_gfx_ripple_night_color = list(kr, 0, 0, 0, 0, kr, 0, 0, 0, 0, kr, 0, 0, 0, 0, ka, 0, 0, 0, 0)
+	return _gfx_ripple_night_color
 
 proc/GfxSpawnWaterRipple(turf/T, atom/movable/source, strength = 1)
 	if(source)
@@ -232,30 +188,96 @@ proc/GfxSpawnWaterRipple(turf/T, atom/movable/source, strength = 1)
 	if(_gfx_water_ripple_recent[T] && world.time - _gfx_water_ripple_recent[T] < 2) return
 	var/cap = max(24, round(96 * GfxBudgetScale()))
 	if(_gfx_water_ripple_count >= cap) return
-	_GfxReactionBuildIcons()
+	var/list/at = GfxWaterRipplePoint(source, T)
+	var/IS = world.icon_size
+	var/turf/RT = locate(floor(at[1] / IS) + 1, floor(at[2] / IS) + 1, T.z)
+	if(!RT) return
 	_gfx_water_ripple_recent[T] = world.time
-	var/obj/gfx_water_ripple/R = new(T)
-	var/list/ripple_offset = GfxWaterRippleOffsets(source, T)
-	R.pixel_x = ripple_offset[1]
-	R.pixel_y = ripple_offset[2]
-	//runtime icons don't render as a bare object icon - ride the ring as an overlay on an authored base
-	var/image/ring = image(icon = _gfx_water_ripple_icon, layer = R.layer)
-	ring.plane = 0
-	ring.color = istype(source, /obj/Skills/Projectile/_Projectile) ? "#b9e5ff" : "#e0f6ff"
-	ring.appearance_flags = KEEP_APART | RESET_ALPHA
-	R.overlays = list(ring)
-	R.alpha = round(clamp(strength, 0.25, 1.15) * 230)
-	R.transform = matrix(0.30, 0, 0, 0, 0.30, 0)
+	var/obj/gfx_water_ripple/R = new(RT)
+	R.plane = WaterlineClipPlane(RT)
+	if(R.plane) WaterlineRingWake()
+	R.icon_state = "step[rand(1, 3)]"
+	R.pixel_x = round(at[1] - (RT.x - 1) * IS - GFX_RIPPLE_STEP_HALF_W)
+	R.pixel_y = round(at[2] - (RT.y - 1) * IS - GFX_RIPPLE_STEP_HALF_H)
+	R.alpha = round(clamp(strength, 0.25, 1) * 230)
+	R.color = GfxRippleNightColor()
 	_gfx_water_ripple_count++
 	_gfx_water_ripple_spawns++
-	animate(R, transform = matrix(0.78, 0, 0, 0, 0.78, 0), alpha = R.alpha, time = 4, flags = ANIMATION_END_NOW | ANIMATION_LINEAR_TRANSFORM)
-	animate(transform = matrix(1, 0, 0, 0, 1, 0), alpha = 0, time = 9, flags = ANIMATION_LINEAR_TRANSFORM)
 	spawn(14)
-		if(R)
-			animate(R, flags = ANIMATION_END_NOW)
-			R.overlays = null
-			R.loc = null
+		if(R) R.loc = null
 		_gfx_water_ripple_count = max(0, _gfx_water_ripple_count - 1)
+
+proc/GfxRainRingOpen(turf/T)
+	if(!GfxSupportsWaterRipple(T) || !GfxTurfWeatherExposed(T) || GfxPrecipitationImpactBlocked(T)) return FALSE
+	for(var/obj/O in T)
+		if(O.gfx_transient_visual || O.invisibility || (!O.icon && !length(O.overlays))) continue
+		if(istype(O, /obj/Map48Above)) return FALSE
+		if(_GfxMapStanding(O) || O.density || O.opacity || O.foreground_occluder) return FALSE
+		var/p = SurfaceProfileOf(O)
+		if(p == "floor" || p == "ground_flat" || p == "flat_decal" || p == "wall_decor" || p == "water") continue
+		return FALSE
+	return TRUE
+
+proc/GfxRainRingWater(client/C)
+	var/atom/A = GfxViewAnchor(C)
+	var/turf/center = A ? get_turf(A) : null
+	if(!center) return null
+	var/list/d = GfxCameraViewTiles(C)
+	var/hw = round(max(d[1], C.gfx_screen_cover_w) / 2) + 1
+	var/hh = round(max(d[2], C.gfx_screen_cover_h) / 2) + 1
+	var/key = "[center.z]:[round(center.x / 2)]:[round(center.y / 2)]:[hw]:[hh]"
+	if(C.gfx_rain_water_key == key) return C.gfx_rain_water
+	C.gfx_rain_water_key = key
+	var/list/W = list()
+	for(var/ty = max(1, center.y - hh), ty <= min(world.maxy, center.y + hh), ty++)
+		for(var/tx = max(1, center.x - hw), tx <= min(world.maxx, center.x + hw), tx++)
+			var/turf/T = locate(tx, ty, center.z)
+			if(T && GfxSupportsWaterRipple(T)) W += T
+	C.gfx_rain_water = W
+	return W
+
+proc/GfxRainRingSpot(turf/T)
+	var/S = world.icon_size
+	var/ix = rand(0, S - 1)
+	var/iy = rand(0, S - 1)
+	if(ix < GFX_RAIN_RING_REACH_W && !GfxRainRingOpen(get_step(T, WEST))) ix = GFX_RAIN_RING_REACH_W
+	if(ix + GFX_RAIN_RING_REACH_W > S && !GfxRainRingOpen(get_step(T, EAST))) ix = S - GFX_RAIN_RING_REACH_W
+	if(iy < GFX_RAIN_RING_REACH_H && !GfxRainRingOpen(get_step(T, SOUTH))) iy = GFX_RAIN_RING_REACH_H
+	if(iy + GFX_RAIN_RING_REACH_H > S && !GfxRainRingOpen(get_step(T, NORTH))) iy = S - GFX_RAIN_RING_REACH_H
+	return list(ix, iy)
+
+proc/GfxSpawnRainRing(turf/T, strength)
+	if(_gfx_splash_recent[T] && world.time - _gfx_splash_recent[T] < 4) return
+	var/cap = max(12, round(60 * GfxBudgetScale()))
+	if(_gfx_splash_count >= cap) return
+	_gfx_splash_recent[T] = world.time
+	var/list/P = GfxRainRingSpot(T)
+	var/obj/gfx_water_ripple/R = new(T)
+	R.plane = WaterlineClipPlane(T)
+	if(R.plane) WaterlineRingWake()
+	R.icon = GFX_RIPPLE_DROP_ICON
+	R.icon_state = "drop[rand(1, 3)]"
+	R.pixel_x = P[1] - GFX_RAIN_RING_ART_HALF_W
+	R.pixel_y = P[2] - GFX_RAIN_RING_ART_HALF_H
+	R.alpha = round(220 * strength)
+	R.color = GfxRippleNightColor()
+	_gfx_splash_count++
+	spawn(8)
+		if(R) R.loc = null
+		_gfx_splash_count = max(0, _gfx_splash_count - 1)
+
+proc/GfxRainRingPass(client/C, storm)
+	if(!GFX_RIPPLE_ART || !C) return
+	var/list/W = GfxRainRingWater(C)
+	if(!length(W)) return
+	var/n = length(W) * (storm ? glob.RAIN_RING_STORM_RATE : glob.RAIN_RING_RATE) * GFX_REACTION_PASS_DS / 10 * Hd2dParticleDensity(C) * GfxBudgetScale()
+	var/m = round(n)
+	if(prob((n - m) * 100)) m++
+	var/ticks = max(1, round(GFX_REACTION_PASS_DS / world.tick_lag))
+	for(var/i = 1 to m)
+		var/turf/T = pick(W)
+		spawn(round((i - 1) * ticks / m) * world.tick_lag)
+			if(GfxRainRingOpen(T)) GfxSpawnRainRing(T, storm ? 1 : 0.85)
 
 proc/GfxProjectileWaterMove(obj/Skills/Projectile/_Projectile/P, turf/before)
 	if(!P) return
@@ -283,23 +305,13 @@ proc/_GfxReactionPass()
 				pulsed_projectiles[Q] = TRUE
 				GfxProjectileWaterPulse(Q)
 		var/turf/PT = GfxGroundTurf(P)
-		var/area/A = PT ? PT.loc : null
 		var/kind = WxKindAt(PT)
-		if(!(kind in list("rain", "storm", "snow", "blizzard"))) continue
+		if(!(kind == "rain" || kind == "storm")) continue
 		var/tier = GfxWeatherTier(P.client)
-		var/heavy_weather = (kind == "storm" || kind == "blizzard")
-		if(tier <= GFX_QUALITY_LOW && !prob(heavy_weather ? 55 : 35)) continue
-		if(tier == GFX_QUALITY_MEDIUM && !prob(heavy_weather ? 85 : 65)) continue
-		var/n = (heavy_weather && tier >= GFX_QUALITY_HIGH) ? 2 : 1
-		n = max(1, round(n * GfxBudgetScale()))
-		for(var/i = 1, i <= n, i++)
-			var/turf/T = locate(clamp(P.x + rand(-8, 8), 1, world.maxx), clamp(P.y + rand(-6, 6), 1, world.maxy), P.z)
-			var/area/TA = T ? T.loc : null
-			if(T && TA == A)
-				if(kind == "rain" || kind == "storm")
-					GfxSpawnRainSplash(T, kind == "storm" ? 1 : 0.7)
-				else
-					GfxSpawnSnowSplash(T, kind == "blizzard" ? 1 : 0.72)
+		var/storm = kind == "storm"
+		if(tier <= GFX_QUALITY_LOW && !prob(storm ? 55 : 35)) continue
+		if(tier == GFX_QUALITY_MEDIUM && !prob(storm ? 85 : 65)) continue
+		GfxRainRingPass(P.client, storm)
 	for(var/turf/T in _gfx_splash_recent.Copy())
 		if(world.time - _gfx_splash_recent[T] > 20) _gfx_splash_recent -= T
 	for(var/turf/T in _gfx_water_ripple_recent.Copy())
@@ -309,7 +321,6 @@ var/_gfx_reaction_boot = _GfxReactionBoot()
 
 proc/_GfxReactionBoot()
 	spawn(130)
-		_GfxReactionBuildIcons()
 		_GfxReactionLoop()
 	return 1
 
@@ -318,4 +329,4 @@ proc/_GfxReactionLoop()
 	set background = 1
 	while(1)
 		_GfxReactionPass()
-		sleep(5)
+		sleep(GFX_REACTION_PASS_DS)

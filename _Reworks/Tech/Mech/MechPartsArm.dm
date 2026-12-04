@@ -611,7 +611,7 @@ mob/proc/MechDash(d, tiles, ticks)
 	ticks = max(1, round(ticks))
 	mech_dash_until = world.time + ticks * world.tick_lag
 	dir = d
-	return MechImpulse(d, 32 * tiles / ticks, ticks)
+	return MechImpulse(d, world.icon_size * tiles / ticks, ticks)
 
 mob/proc/MechAimSkill(obj/Skills/Projectile/S)
 	var/ang = OrdnanceAimAngle(S.Distance)

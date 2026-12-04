@@ -33,7 +33,7 @@
     trg.Unconscious(src, "has been debilitated by an unnatural harvesting!");
 
     //visuals
-    var/image/img = image(icon='Novabolt.dmi', pixel_x=-33, pixel_y=-33);
+    var/image/img = image(icon='Icons/Blasts/NovaBolt.dmi', pixel_x=-33, pixel_y=-33);
     trg.overlays.Add(img);
 
     KKTShockwave(M = trg, Size=1);

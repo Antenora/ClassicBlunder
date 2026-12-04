@@ -71,6 +71,12 @@
 	NeedsSword = 1
 	HitMessage = "cuts and looses a volley of Reishi!"
 
+	Use(mob/user, noGCD = FALSE)
+		if(!user.QuincyWeaponDrawn())
+			user << "Draw your Spirit Weapon first."
+			return 0
+		return ..()
+
 	verb/Schneider_Dance()
 		set name = "Schneider Dance"
 		set category = "Skills"

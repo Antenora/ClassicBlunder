@@ -95,16 +95,16 @@ proc/OugiBurstMake(datum/ougi_chain/C)
 	for(var/mob/M in actors)
 		if(M == target) M.dir = attacker ? (get_dir(M, attacker) || WEST) : WEST
 		else M.dir = get_dir(M, target) || EAST
-	if(!camera) camera = new /mob/gfx_camera/ougi_camera
+	if(!camera) camera = new /obj/gfx_camera/ougi_camera
 	camera.glide_size = 64
 	var/turf/C = room.Mark("camera")
-	OugiCamPlace(camera, (C.x - 1) * world.icon_size + world.icon_size / 2, (C.y - 1) * world.icon_size + world.icon_size / 2, C.z)
+	OugiCamPlace(camera, (C.x - 1) * world.icon_size + 16, (C.y - 1) * world.icon_size + 16, C.z)
 	backdrop = room.stage ? OugiBackdropById(room.stage.backdrop) : null
 	if(backdrop)
 		bd_rest_x = GfxCameraWorldX(camera)
 		bd_rest_y = GfxCameraWorldY(camera)
 		bd_t0 = world.time
-		bd_horizon = (OUGI_ROOM_HALF + room.stage.ground_top + 1) * world.icon_size
+		bd_horizon = OUGI_FRAME_TILES * 32 / 2 - 16 + (room.stage.ground_top + 1) * world.icon_size
 		spawn() BackdropLoop()
 
 /datum/ougi_scene/burst/OpActorFace(list/a)

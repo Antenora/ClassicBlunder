@@ -111,6 +111,9 @@
             EnergyCost = 2
             Cooldown = 8 + secretLevel
             HitMessage = "strikes their foe with a blow infused with their King's Will!"
+    Use(mob/user, noGCD = FALSE)
+        adjust(user)
+        return ..()
     verb/Kings_Infusion()
         set category="Skills"
         set name = "Kings Infusion"

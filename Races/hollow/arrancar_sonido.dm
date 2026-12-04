@@ -8,6 +8,7 @@
 	Charges = 3
 	ChargeRefresh = 10
 	ManaCost = 0
+	NoGCD = 1
 	var/tmp/SonidoToggle = FALSE
 
 	verb/Sonido()

@@ -104,7 +104,7 @@ mob/var/tmp/studioRetZ = 0
 			var/turf/T = locate(x, y, z)
 			if(!T || !istype(T, /turf/Special/Blank))
 				continue
-			var/turf/NT = new/turf/Grass1(T)
+			var/turf/NT = new/turf/Map48Default(T)
 			AZ.contents += NT
 			n++
 			if(n % 500 == 0)

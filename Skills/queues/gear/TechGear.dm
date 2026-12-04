@@ -2,6 +2,10 @@ obj
 	Skills
 		Queue
 			Gear
+				Use(mob/user, noGCD = FALSE)
+					if(user.Secret=="Heavenly Restriction" && user.secretDatum?:hasRestriction("Science"))
+						return 0
+					return ..()
 				Pile_Bunker
 					DamageMult=9
 					AccuracyMult = 1.175

@@ -283,7 +283,7 @@ client/proc/RPBoxHTML()
  .pf input\[type=color]{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;padding:0;border:0}
  .pf input.hex{right:60px;text-transform:uppercase}
  #grip{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize}
- :root{--cur:url('lc_cur_neutral.png') 2 0, auto;--cur-text:url('lc_cur_ibeam.png') 2 5, text;--cur-drag:url('lc_cur_drag.png') 4 5, move}
+ :root{--cur:url('lc_cur_neutral.png') 3 1, auto;--cur-text:url('lc_cur_ibeam.png') 3 6, text;--cur-drag:url('lc_cur_drag.png') 6 7, move}
  *{cursor:var(--cur) !important}
  input,textarea,\[contenteditable='true'],#log{cursor:var(--cur-text) !important}
  #hdr.dragok,#grip{cursor:var(--cur-drag) !important}
@@ -345,7 +345,7 @@ client/proc/RPBoxHTML()
  var pop=document.getElementById('pop'), popl=document.getElementById('popl'), foott=document.getElementById('foott'), footr=document.getElementById('footr');
  var CTL='mapwindow.rpoverlay', MINW=660, MINH=360;
  var Z=2, OP=0.85, G={x:0,y:0,w:1320,h:880}, B=null, collapsed=false, live=false, locked=false;
- function applyCursor(){ var two=(Z>=2); var r=document.documentElement.style; r.setProperty('--cur',two?"url('lc_cur_neutral2.png') 5 1, auto":"url('lc_cur_neutral.png') 2 0, auto"); r.setProperty('--cur-text',two?"url('lc_cur_ibeam2.png') 5 11, text":"url('lc_cur_ibeam.png') 2 5, text"); r.setProperty('--cur-drag',two?"url('lc_cur_drag2.png') 9 11, move":"url('lc_cur_drag.png') 4 5, move"); }
+ function applyCursor(){ var two=(Z>=2); var r=document.documentElement.style; r.setProperty('--cur',two?"url('lc_cur_neutral2.png') 7 2, auto":"url('lc_cur_neutral.png') 3 1, auto"); r.setProperty('--cur-text',two?"url('lc_cur_ibeam2.png') 6 12, text":"url('lc_cur_ibeam.png') 3 6, text"); r.setProperty('--cur-drag',two?"url('lc_cur_drag2.png') 12 14, move":"url('lc_cur_drag.png') 6 7, move"); }
 
  var slots=\[{t:'',at:0},{t:'',at:0},{t:'',at:0}], slot=0, mode='wysiwyg', third=false, keep=false, sentLog=\[], snippets=\[], colors=\[], curColor='#ff5555', faces=\[], faceIdx=1;
  function dec(v){ try{ return decodeURIComponent(String(v).split('+').join(' ')); }catch(e){ return String(v); } }

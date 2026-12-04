@@ -28,10 +28,10 @@ globalTracker
 		CLASH_WIN_KB = 4 //victor beam knockback tiles
 		CLASH_MAX_ACTIVE = 6 //sanity cap on simultaneous struggles
 		CLASH_RECLASH_CD = 50 //ds both casters sit out after a struggle - kills cycle storms
-		CLASH_PUSH_PX = 96 //pressure-to-distance: 96px = 3 tiles of shove at a full meter
+		CLASH_PUSH_PX = TILE_PX * 3 //pressure-to-distance: 96px = 3 tiles of shove at a full meter
 		CLASH_PUSH_MAX = 4 //tiles either beam can be driven from where it met
-		CLASH_KICK_JAB = 8
-		CLASH_KICK_HEAVY = 26
+		CLASH_KICK_JAB = TILE_PX / 4
+		CLASH_KICK_HEAVY = TILE_PX * 13 / 16
 		CLASH_KICK_DECAY = 0.82
 
 /mob/Admin2/verb/Beam_Clash_Toggle()
@@ -524,7 +524,7 @@ proc/BeamClashTry(obj/Skills/Projectile/_Projectile/A, obj/Skills/Projectile/_Pr
 	p = clamp(p + amt, -1, 1)
 
 /datum/beam_clash/proc/PushTiles()
-	var/t = clamp(round((p * glob.CLASH_PUSH_PX + kick) / 32), -glob.CLASH_PUSH_MAX, glob.CLASH_PUSH_MAX)
+	var/t = clamp(round((p * glob.CLASH_PUSH_PX + kick) / world.icon_size), -glob.CLASH_PUSH_MAX, glob.CLASH_PUSH_MAX)
 	if(t == push_tiles) return
 	push_tiles = t
 	RebuildColumn(a, a.base_len + t) //winner lengthens...

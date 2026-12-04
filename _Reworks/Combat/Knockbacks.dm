@@ -76,7 +76,7 @@
                         blocked = 1
                         break
                 if(blocked) return
-                src.PmDashStep(source, 32)
+                src.PmDashStep(source, world.icon_size)
                 sleep(world.tick_lag)
         return
     for(var/i = 1, i <= max_steps, i++)

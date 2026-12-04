@@ -3,16 +3,18 @@ mob/proc/CheckAscCombo()
 		if(!locate(/obj/Skills/Buffs/SlotlessBuffs/Autonomous/Racial/Human/High_Tension, src))
 			src.AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/Autonomous/Racial/Human/High_Tension)
 			src.AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/Autonomous/Racial/Human/High_Tension_MAX)
+			src<<"You have unlocked High Tension!"
 		if(UnderdogNum>=2)
 			if(!locate(/obj/Skills/Buffs/SlotlessBuffs/Autonomous/Racial/Human/Super_High_Tension, src))
 				src.AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/Autonomous/Racial/Human/Super_High_Tension)
-				src<<"You have unlocked High Tension!"
+				src<<"You have unlocked Super High Tension!"
 	if(SaiyanNum>=2&&UnderdogNum>=1)
 		if(!locate(/obj/Skills/Buffs/SlotlessBuffs/Racial/Human/Super_Saiyan_Rage, src))
 			src.AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/Racial/Human/Super_Saiyan_Rage)
 			src<<"You have unlocked Super Saiyan Rage!"
 	if(SaiyanNum==3&&HeroicNum==3)
 		transUnlocked=3
+		BeastUnlocked=1
 		src<<"You have unlocked Beast Mode!"
 /ascension/sub_ascension/human/heroic
 	passives = list("PowerUpMastery" = 2)
@@ -46,6 +48,7 @@ mob/proc/CheckAscCombo()
 	onAscension(mob/owner)
 		owner.SaiyanNum++
 		if(owner.SaiyanNum==1)
+			owner.Tail(1)
 			owner.AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/Oozaru)
 			owner.AddSkill(new/obj/Skills/Buffs/SlotlessBuffs/Autonomous/Racial/HalfSaiyan/Hidden_Potential)
 		if(owner.SaiyanNum==2)

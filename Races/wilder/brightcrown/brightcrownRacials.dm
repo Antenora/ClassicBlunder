@@ -49,7 +49,7 @@
         spdAdd = (0.5 + (1/3*asc) / 2);
         offAdd = (0.5 + (1/3*asc) / 2);
         defAdd = (0.5 + (1/3*asc) / 2);
-        passives = list("Wrathful Tenacity" = 0.25);
+        passives = list();
         passives["HolyMod"] = 0.2 + (asc * 0.1);
         //passives were kill: callousedfeet, hardenedframe
         TimerLimit = 15 + (asc * 5);

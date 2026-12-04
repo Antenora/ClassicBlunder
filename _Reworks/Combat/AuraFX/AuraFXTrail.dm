@@ -450,8 +450,8 @@ proc/AuraFXArcPlan()
 			SetSegRot(j, ax + seg_ox[j], 32 - ay + seg_oy[j], travel, round(255 * m, 1), r)
 
 /datum/aurafx_rig/proc/Motion(now)
-	var/X = (M.x - 1) * 32 + M.step_x + move_ox
-	var/Y = (M.y - 1) * 32 + M.step_y + move_oy
+	var/X = (M.x - 1) * world.icon_size + M.step_x + move_ox
+	var/Y = (M.y - 1) * world.icon_size + M.step_y + move_oy
 	var/dx = 0
 	var/dy = 0
 	if(!has_pos || M.z != hz || !isturf(M.loc))

@@ -308,7 +308,7 @@ mob/proc/FishPayout(obj/LifeSkills/FishingSpot/S, datum/fish_spot_def/d, ftype, 
 	Savable = 1
 	Grabbable = 1
 	Cost = 0
-	desc = "A sealed bottle hauled from the deep. Click it to break the seal."
+	desc = "A sealed bottle hauled from the deep."
 	Click()
 		if(!usr || loc != usr) return
 		// 1..1000: $1 15% / $100 30% / $1000 38.9% / $10k 15% / $100k 1% / $1M 0.1%

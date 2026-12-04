@@ -108,26 +108,6 @@ proc/OugiIsRoomMap(id)
 	return istext(id) && copytext(id, 1, 6) == "ougi_"
 
 
-mob/Players/Write(savefile/F)
-	..()
-	if(!OugiIsRoomMap(in_tmp_map)) return
-	if(!isnull(PrevX) && !isnull(PrevY) && !isnull(PrevZ))
-		F["x"] << PrevX
-		F["y"] << PrevY
-		F["z"] << PrevZ
-	F.dir.Remove("in_tmp_map")
-	F["pixel_x"] << ougi_return_pixel_x
-	F["pixel_y"] << ougi_return_pixel_y
-	F["pixel_z"] << ougi_return_pixel_z
-	if(ougi_return_transform) F["transform"] << ougi_return_transform
-	else F.dir.Remove("transform")
-	if(!isnull(ougi_return_layer)) F["layer"] << ougi_return_layer
-	if(!isnull(ougi_return_state)) F["icon_state"] << ougi_return_state
-	var/datum/ougi_scene/S = OugiLock
-	if(S && S.ougi_alpha_orig && !isnull(S.ougi_alpha_orig[src])) F["alpha"] << S.ougi_alpha_orig[src]
-	F.dir.Remove("color")
-
-
 mob/proc/OugiLoginLeaveRoom(was_ougi = 0)
 	if(OugiLock || !(was_ougi || OugiIsRoomMap(in_tmp_map))) return
 	if(OugiIsRoomMap(in_tmp_map))

@@ -1108,6 +1108,8 @@ mob
 			if(Secret == "Heavenly Restriction")
 				if(secretDatum?:hasRestriction("Strength") && Str > 1)
 					Str = 1
+			if(cfgp_live_count)
+				Str*=CfgpMult(src, "Str")
 			if(Str<0.1)
 				Str=0.1
 			return Str
@@ -1290,6 +1292,8 @@ mob
 			if(Secret == "Heavenly Restriction")
 				if(secretDatum?:hasRestriction("Force") && For > 1)
 					For = 1
+			if(cfgp_live_count)
+				For*=CfgpMult(src, "For")
 			if(For<0.1)
 				For=0.1
 			return For
@@ -1451,6 +1455,8 @@ mob
 			if(Secret == "Heavenly Restriction")
 				if(secretDatum?:hasRestriction("Endurance") && End > 1)
 					End = 1
+			if(cfgp_live_count)
+				End*=CfgpMult(src, "End")
 			if(End<0.1)
 				End=0.1
 			return End
@@ -1594,6 +1600,8 @@ mob
 			if(Secret == "Heavenly Restriction")
 				if(secretDatum?:hasRestriction("Speed") && Speed > 1)
 					Speed = 1
+			if(cfgp_live_count)
+				Spd*=CfgpMult(src, "Spd")
 			if(Spd<0.1)
 				Spd=0.1
 			return Spd
@@ -1720,6 +1728,8 @@ mob
 			if(Secret == "Heavenly Restriction")
 				if(secretDatum?:hasRestriction("Offense") && Off > 1)
 					Off = 1
+			if(cfgp_live_count)
+				Off*=CfgpMult(src, "Off")
 			if(Off<0.1)
 				Off=0.1
 			return Off
@@ -1842,6 +1852,8 @@ mob
 			if(Secret == "Heavenly Restriction")
 				if(secretDatum?:hasRestriction("Defense") && Def > 1)
 					Def = 1
+			if(cfgp_live_count)
+				Def*=CfgpMult(src, "Def")
 			if(Def<0.1)
 				Def=0.1
 			return Def
@@ -1852,6 +1864,8 @@ mob
 			if(passive_handler.Get("Vigor"))
 				Vit+= passive_handler.Get("Vigor")
 			Vit*=Mult
+			if(cfgp_live_count)
+				Vit*=CfgpMult(src, "Vit")
 			if(Vit<0.1)
 				Vit=0.1
 			return Vit
@@ -1898,6 +1912,8 @@ mob
 				TotalTax=0.9
 			var/Sub=Recov*TotalTax
 			Recov-=Sub
+			if(cfgp_live_count)
+				Recov*=CfgpMult(src, "Recov")
 			if(Recov<0.1)
 				Recov=0.1
 			return Recov
@@ -2550,7 +2566,7 @@ mob
 			MaxDistance*=world.tick_lag
 			if(Delay < 0.1) Delay = 0.1
 			var/pm = PmActive()
-			var/pm_budget = MaxDistance / world.tick_lag * 32 //total dash distance in px (pixel path)
+			var/pm_budget = MaxDistance / world.tick_lag * world.icon_size //total dash distance in px (pixel path)
 			var/pm_px = src.PmDashPx()
 			var/stall = 0
 			var/flash_dash = glob.FLASH_MOVE && Trg && get_dist(src, Trg) > 3
@@ -2570,28 +2586,28 @@ mob
 					var/m = src.PmDashStep(Trg, max(2, round(pm_px / SlowMoDelayMult(src))))
 					if(!m)
 						stall++
-						if(stall > 4 || get_dist(src, Trg) <= 1 || bounds_dist(src, Trg) <= 16)
+						if(stall > 4 || get_dist(src, Trg) <= 1 || ReachDist(src, Trg) <= world.icon_size / 2)
 							break
 					else
 						stall = 0
 						pm_budget -= m
 						if(flash_dash)
 							flash_ghost_px += m
-							if(flash_ghost_px >= 48)
+							if(flash_ghost_px >= world.icon_size * 3 / 2)
 								flash_ghost_px = 0
 								AfterImage(src)
 				else
 					step_towards(src,Trg)
 					if(flash_dash)
-						flash_ghost_px += 32
-						if(flash_ghost_px >= 48)
+						flash_ghost_px += world.icon_size
+						if(flash_ghost_px >= world.icon_size * 3 / 2)
 							flash_ghost_px = 0
 							AfterImage(src)
 				if(dash_cut)
 					DashCrossStep(Trg, dash_cut)
 				if(Secret == "Heavenly Restriction" && secretDatum?:hasImprovement("Dragon Dash"))
 					KenShockwave(src, icon='KenShockwave.dmi', Size=secretDatum?:getBoon(src, "Dragon Dash"), Blend=2, Time=3)
-				if(get_dist(src, Trg) <= 1 || bounds_dist(src, Trg) <= 16)
+				if(get_dist(src, Trg) <= 1 || ReachDist(src, Trg) <= world.icon_size / 2)
 					MaxDistance=0
 					pm_budget=0
 					Delay=0
@@ -2751,10 +2767,8 @@ mob
 			src.MovementCharges+=add
 			if(src.MovementCharges>max_charges)
 				src.MovementCharges=max_charges
-			if(client&&client.hud_ids["Zanzoken"])
-				var/alteration = -36 + (36 * (MovementCharges - round(MovementCharges)))
-			//	world<<add
-				client.hud_ids["Zanzoken"].Update(alteration, round(MovementCharges))
+			if(client)
+				client.GameUIHudZanzoken(add)
 		GetRPPMult()
 			var/Return=src.RPPMult
 			Return*=src.ConditionRPPMult()

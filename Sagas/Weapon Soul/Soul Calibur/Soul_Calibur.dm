@@ -95,7 +95,7 @@ obj/Skills/Projectile/Crystal_Rose_Glass
 	name = "Crystal Rose Glass"
 	ElementalClass = "Water"
 	SpellElement = "Water"
-	IconLock = 'Ice.dmi'
+	IconLock = 'Icons/Blasts/Ice.dmi'
 	IconSize = 2
 	LockX = -32
 	LockY = -32

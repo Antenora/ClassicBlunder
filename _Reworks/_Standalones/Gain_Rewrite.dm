@@ -225,7 +225,7 @@ mob/proc/loseOxygen(mult = 1)
 		if(SM.suffix)
 			BreathingMaskOn=1
 	if(!BreathingMaskOn)
-		if(!passive_handler.Get("SpaceWalk")&&!(src.race in list(MAJIN,WILDER)))
+		if(!passive_handler.Get("SpaceWalk")&&!src.isRace(MAJIN))
 			src.Oxygen-=rand(2,4)
 			if(src.Oxygen<0)
 				src.Oxygen=0
@@ -259,10 +259,17 @@ mob/proc/Swim()
 			src.RemoveWaterOverlay()
 			src.Swim = 0
 			if(isplayer(src)) src:move_speed = MovementSpeed()
+		if(WaterlineIsPuddle(water_turf) && !BuildBridgeAt(water_turf))
+			if(WaterlineSurface())
+				WaterlineClear()
+			else
+				WaterlineKeep(water_turf)
+		else if(wl_key)
+			WaterlineClear()
 		return
 	var/IgnoresWater=0
 	var/BreathingMaskOn = 0
-	if(passive_handler.Get("Fishman")||passive_handler.Get("SpaceWalk")||src.race in list(MAJIN,WILDER))
+	if(passive_handler.Get("Fishman")||passive_handler.Get("SpaceWalk")||src.isRace(MAJIN))
 		BreathingMaskOn=1
 	for(var/obj/Items/Tech/SpaceMask/SM in src)
 		if(SM.suffix)
@@ -314,7 +321,7 @@ mob/proc/Swim()
 			src.RemoveWaterOverlay()
 			spawn()
 				if(water_turf.Deluged)
-					src.overlays+=image('WaterOverlay.dmi',"Deluged")
+					src.WaterlineShow(water_turf)
 					var/mob/p = water_turf.ownerOfEffect
 					if(p!= src)
 
@@ -322,10 +329,10 @@ mob/proc/Swim()
 						src.AddShock(1 + (0.5 * p.AscensionsAcquired))
 				else if(src.PoseEnhancement&&src.Secret=="Hamon")
 					src.underlays+=image('The Ripple.dmi', pixel_x=-32, pixel_y=-32)
-				else if(water_turf.type==/turf/Waters/Water7/LavaTile)
-					src.overlays+=image('LavaTileOverlay.dmi')
 				else
-					src.overlays+=image('WaterOverlay.dmi',"[water_turf.icon_state]")
+					src.WaterlineShow(water_turf)
+		else
+			src.WaterlineKeep(water_turf)
 		if(!Swim)
 			Swim=1
 			if(isplayer(src))
@@ -338,7 +345,7 @@ mob/proc/Swim()
 				amounttaken=0
 			if(BreathingMaskOn)
 				amounttaken=0
-			if(water_turf.Deluged==1)
+			if(water_turf.Deluged==1 && !water_turf.Shallow)
 				amounttaken=4
 			if(isRace(WILDER))
 				amounttaken=0

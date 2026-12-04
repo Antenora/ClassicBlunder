@@ -225,17 +225,17 @@ client/var/tmp
 	MouseDrop(atom/over_object, atom/src_location, atom/over_location, src_control, over_control, params)
 		if(usr && usr.client) usr.client.ArcaneDragGhost(FALSE)
 		if(!usr || !skill) return
-		if(!istype(over_object, /atom/movable/shud/slot)) return
+		var/slot_n = usr.client ? usr.client.GameUIHudSlotAt(over_object) : 0
+		if(!slot_n) return
 		usr.initShortcuts()
-		var/atom/movable/shud/slot/tgt = over_object
 		for(var/i = 1 to HOTBAR_SLOTS)
 			if(usr.shortcuts.vars["shortcut[i]"] == skill)
 				usr.shortcuts.vars["shortcut[i]"] = null
-		var/obj/Skills/B = usr.shortcuts.vars["shortcut[tgt.slot_index]"]
+		var/obj/Skills/B = usr.shortcuts.vars["shortcut[slot_n]"]
 		if(B && (B.Using || B.cooldown_remaining))
 			usr << "<font color='#ff6b6b'>[B.name] is on cooldown.</font>"
 			return
-		usr.shortcuts.vars["shortcut[tgt.slot_index]"] = skill
+		usr.shortcuts.vars["shortcut[slot_n]"] = skill
 		usr.client?.RefreshHotbar()
 
 mob/proc/GetSpellPages()
@@ -262,25 +262,12 @@ client/proc/ARput(atom/movable/o, dx, dyTop, h = 0)
 	o.pixel_y = AR_H - dyTop - h
 
 client/proc/ArHolderSync()
-	PanelMoveTo(ar_holder, (ar_atx - 1) * 32 + ar_pan_x, (ar_aty - 1) * 32 + ar_pan_y)
+	PanelMoveTo(ar_holder, (ar_atx - 1) * world.icon_size + ar_pan_x, (ar_aty - 1) * world.icon_size + ar_pan_y)
 
 client/proc/ArPageObj(path)
 	var/atom/movable/o = PanelNew(ar_pagebox, path)
 	ar_page_objs += o
 	return o
-
-client/proc/InitArcaneButton()
-	btn_arcane = new('HUD/ui_icon_skills.png')
-	btn_arcane.btn_id = "arcane"
-	RepositionTopStrip()
-	shud_parts += btn_arcane
-	btn_arcane_label = new
-	btn_arcane_label.maptext_width = 48
-	btn_arcane_label.SetText("Arcane")
-	btn_arcane_label.pixel_x = -54
-	btn_arcane_label.pixel_y = 8
-	btn_arcane.label = btn_arcane_label
-	btn_arcane.vis_contents += btn_arcane_label
 
 client/proc/ResetArcaneHUD()
 	CloseArcaneAcquire(0)
@@ -298,12 +285,12 @@ client/proc/ARPanBounds()
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
 	if(isnull(vw)) vw = 20
 	if(isnull(vh)) vh = 15
-	var/lx = (ar_atx - 1) * 32
-	var/by = (ar_aty - 1) * 32
+	var/lx = (ar_atx - 1) * world.icon_size
+	var/by = (ar_aty - 1) * world.icon_size
 	var/minx = -lx
-	var/maxx = vw * 32 - AR_FOOT_W - lx
+	var/maxx = vw * world.icon_size - AR_FOOT_W - lx
 	var/miny = -by
-	var/maxy = vh * 32 - ar_flip_h - by
+	var/maxy = vh * world.icon_size - ar_flip_h - by
 	if(maxx < minx)
 		var/tx = minx
 		minx = maxx
@@ -336,14 +323,14 @@ client/proc/OpenArcaneMenu()
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
 	if(isnull(vw)) vw = 20
 	if(isnull(vh)) vh = 15
-	var/mtw = round(AR_FOOT_W / 32)
-	if(mtw * 32 < AR_FOOT_W) mtw++
-	var/mth = round(AR_H / 32)
-	if(mth * 32 < AR_H) mth++
+	var/mtw = round(AR_FOOT_W / world.icon_size)
+	if(mtw * world.icon_size < AR_FOOT_W) mtw++
+	var/mth = round(AR_H / world.icon_size)
+	if(mth * world.icon_size < AR_H) mth++
 	ar_atx = max(1, round((vw - mtw) / 2) + 1)
 	ar_aty = max(1, round((vh - mth) / 2) + 1)
 	ar_aty = max(ar_aty, min(4, vh - mth + 1))
-	ar_flip_h = ((vh - ar_aty + 1) * 32 >= AR_FLIP_H) ? AR_FLIP_H : AR_FLIP_H_SHORT
+	ar_flip_h = ((vh - ar_aty + 1) * world.icon_size >= AR_FLIP_H) ? AR_FLIP_H : AR_FLIP_H_SHORT
 	ar_pan_x = getPref("arPanX")
 	if(isnull(ar_pan_x)) ar_pan_x = 0
 	ar_pan_y = getPref("arPanY")

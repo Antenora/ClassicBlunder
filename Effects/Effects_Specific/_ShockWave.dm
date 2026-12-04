@@ -110,17 +110,17 @@ obj/shockwave
 			while(Ticks>0)
 				pos_x+=vel_x
 				pos_y+=vel_y
-				if(pos_x > 16)
-					pos_x -= 32
+				if(pos_x > world.icon_size / 2)
+					pos_x -= world.icon_size
 					x++
-				if(pos_x < -16)
-					pos_x += 32
+				if(pos_x < -world.icon_size / 2)
+					pos_x += world.icon_size
 					x--
-				if(pos_y > 16)
-					pos_y -= 32
+				if(pos_y > world.icon_size / 2)
+					pos_y -= world.icon_size
 					y++
-				if(pos_y < -16)
-					pos_y += 32
+				if(pos_y < -world.icon_size / 2)
+					pos_y += world.icon_size
 					y--
 
 				if(!loc)

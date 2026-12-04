@@ -54,9 +54,7 @@
             strAdd = 0.5 + (1/3*asc);
             forAdd = 0.5 + (1/3*asc);
 
-            passives = list("Relentlessness" = 1, "Shadowbringer" = 1, "FrenzyCarrier" = 1);
-            passives["Wrathful Tenacity"] = 0.2 + (0.1 * asc);
-            passives["DemonicDurability"] = 2 + asc;
+            passives = list("Relentlessness" = 1, "FrenzyCarrier" = 1);
             //passives were kill: angeradaptiveforce
             passives["HellPower"] = 0.2 + (0.1 * asc);
             passives["Adrenaline"] = asc * 2;

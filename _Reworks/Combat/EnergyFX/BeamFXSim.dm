@@ -114,7 +114,7 @@
 	var/rm_ih
 	var/rm_fdet
 	var/rm_ir
-	var/ch_on = 0
+	var/ch_on = 1
 	var/datum/bfx_obj/ch_dry
 
 /datum/beamfx/New(dir_text, ox, oy, zlevel, width, seed, list/C255, list/core255, list/glow255)
@@ -135,7 +135,7 @@
 	nx = -ay
 	ny = ax
 	ang = arctan(dv[1], dv[2])
-	D = (length(d) == 2) ? 32 * sqrt(2) : 32
+	D = (length(d) == 2) ? world.icon_size * sqrt(2) : world.icon_size
 	S = D
 	Vg = D / BEAMFX_TICK
 	Vs = 0.55 * Vg
@@ -580,7 +580,7 @@ proc/BeamFXDirText(dir)
 			swallow_bk = Back(now, qn)
 			end_H = hr
 			end_t = now + max(0.06, (hr - swallow_bk) / BEAMFX_SWALLOW_V)
-	if(!ch_on)
+	if(!ch_on || bgeo || fgeo)
 		var/hr_next = Hr(now + BEAMFX_TICK, qn + 2, 0)
 		if(!hr_next) hr_next = H
 		var/bk = Back(now + BEAMFX_TICK, qn + 2)
@@ -629,7 +629,7 @@ proc/BeamFXDirText(dir)
 			next_surge = now + rng.U(0.2, 0.7)
 	var/lo = max(Back(now, qn), mz + 16)
 	var/body_len = max(0, H - lo)
-	var/ng = 0.12 * body_len / 32
+	var/ng = 0.12 * body_len / world.icon_size
 	var/cnt = floor(ng) + ((rng.R() < ng - floor(ng)) ? 1 : 0)
 	for(var/i = 1 to cnt)
 		if(body_len < 24) break

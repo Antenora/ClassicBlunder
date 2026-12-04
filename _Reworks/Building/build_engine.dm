@@ -9,14 +9,12 @@
 	return p
 
 /proc/BuildJournalTurfLine(list/rec, revert)
-	if(rec["elevOnly"])
-		return ""
 	var/pre = revert ? "old" : "new"
 	var/tp = rec["[pre]Type"]
 	if(!tp)
 		return ""
 	var/roof = rec["[pre]Roof"]
-	return jointext(list("TS", "[rec["x"]]", "[rec["y"]]", "[rec["z"]]", "[tp]", BuildJournalIconPath(rec["[pre]Icon"]), BuildDmmEscape("[rec["[pre]State"]]"), "[rec["[pre]Density"] || 0]", "[rec["[pre]Opacity"] || 0]", "[roof || 0]", "[rec["[pre]FlyOver"] || 0]", "[rec["[pre]Destructable"] || 0]", "[rec["[pre]Shallow"] || 0]", BuildDmmEscape("[rec["[pre]Builder"] || ""]"), "[rec["[pre]EdgeOpt"] || 0]", BuildDmmEscape("[rec["[pre]Def"] || ""]")), "\t")
+	return jointext(list("TS", "[rec["x"]]", "[rec["y"]]", "[rec["z"]]", "[tp]", BuildJournalIconPath(rec["[pre]Icon"]), BuildDmmEscape("[rec["[pre]State"]]"), "[rec["[pre]Density"] || 0]", "[rec["[pre]Opacity"] || 0]", "[roof || 0]", "[rec["[pre]FlyOver"] || 0]", "[rec["[pre]Destructable"] || 0]", "[rec["[pre]Shallow"] || 0]", BuildDmmEscape("[rec["[pre]Builder"] || ""]"), BuildDmmEscape("[rec["[pre]Def"] || ""]")), "\t")
 
 /proc/BuildJournalObjLine(atom/movable/O, x, y, z, remove)
 	if(!O)
@@ -29,6 +27,7 @@
 /proc/BuildJournalAction(datum/build_action/A, revert = 0)
 	if(!A || !A.count)
 		return
+	CbPathForgetSpots(A.turfRecs + A.createdObjs + A.deletedObjs)
 	var/list/lines = list()
 	for(var/list/rec in A.turfRecs)
 		var/l = BuildJournalTurfLine(rec, revert)
@@ -128,15 +127,13 @@
 				var/turf/CustomTurf/CT = NT
 				CT.Roof = text2num(f[10]) || 0
 				CT.InitialType = "/turf/CustomTurf"
-				if(f.len >= 16)
-					CT.custom_def = BuildDmmUnescape(f[16])
+				if(f.len >= 15)
+					CT.custom_def = BuildDmmUnescape(f[15])
 				BuildCustomDefForTurf(CT)
 			NT.FlyOverAble = text2num(f[11]) || 0
 			NT.Destructable = text2num(f[12]) || 0
 			NT.Shallow = text2num(f[13]) || 0
 			NT.Builder = BuildDmmUnescape(f[14])
-			if(f.len >= 15)
-				NT.EdgeOptOut = text2num(f[15]) || 0
 			if(NT.Builder)
 				if(istype(NT, /turf/CustomTurf))
 					CustomTurfs += NT
@@ -181,15 +178,7 @@
 			if(O2)
 				ReleaseProp(O2)
 				applied++
-	var/list/touched = list()
-	for(var/line in splittext(t, "\n"))
-		var/list/f = splittext(line, "\t")
-		if(f.len >= 5 && f[1] == "TS")
-			var/turf/TT = locate(text2num(f[2]), text2num(f[3]), text2num(f[4]))
-			if(TT)
-				touched += TT
-	if(touched.len)
-		BuildEdgeSmoothAround(touched, 1)
+	Map48RefreshJournalText(t)
 	Log("Mapper", "Build journal replayed after unclean shutdown: [applied] entries applied, [present] objects already saved, [skipped] skipped.", 1)
 	world << "<small>Server: recovered [applied] unsaved build edits from the journal."
 	BuildSaveWorldData()
@@ -237,7 +226,6 @@
 	rec["oldShallow"] = T.Shallow
 	rec["oldFlyOver"] = T.FlyOverAble
 	rec["oldDestructable"] = T.Destructable
-	rec["oldEdgeOpt"] = T.EdgeOptOut
 	if(istype(T, /turf/CustomTurf))
 		var/turf/CustomTurf/CT = T
 		rec["oldIcon"] = CT.icon
@@ -255,6 +243,9 @@
 				rec["killed"] += list(BuildLimboRec(O))
 		for(var/obj/KatieObj/O in T)
 			rec["killed"] += list(BuildLimboRec(O))
+		for(var/obj/O in T)
+			if(length(O.m48_id))
+				rec["killed"] += list(BuildLimboRec(O))
 	if(M.WarperOverwrite)
 		for(var/obj/Special/Teleporter2/O in T)
 			rec["killed"] += list(BuildLimboRec(O))
@@ -284,7 +275,6 @@
 	else
 		C2.FlyOverAble = 1
 	C2.Destructable = M.TurfInvincible ? 0 : 1
-	C2.EdgeOptOut = (C?.bsession && !C.bsession.autoEdge) ? 1 : 0
 	if(M.ShallowMode && (C2.Water || BuildMaterialFor(C2) == "Water"))
 		C2.Shallow = 1
 	if(istype(C2, /turf/CustomTurf))
@@ -301,7 +291,6 @@
 	rec["newShallow"] = C2.Shallow
 	rec["newFlyOver"] = C2.FlyOverAble
 	rec["newDestructable"] = C2.Destructable
-	rec["newEdgeOpt"] = C2.EdgeOptOut
 	if(istype(C2, /turf/CustomTurf))
 		var/turf/CustomTurf/CT = C2
 		rec["newRoof"] = CT.Roof
@@ -311,9 +300,6 @@
 
 /proc/BuildReapplyTurf(list/rec)
 	var/turf/T = locate(rec["x"], rec["y"], rec["z"])
-	if(rec["elevOnly"])
-		ElevSet(T, rec["newElev"])
-		return
 	BuildUntrackTurf(T)
 	var/tp = rec["newType"]
 	var/turf/C2 = new tp(T)
@@ -325,7 +311,6 @@
 	C2.Shallow = rec["newShallow"]
 	C2.FlyOverAble = rec["newFlyOver"]
 	C2.Destructable = rec["newDestructable"]
-	C2.EdgeOptOut = rec["newEdgeOpt"] || 0
 	if(istype(C2, /turf/CustomTurf))
 		var/turf/CustomTurf/CT = C2
 		CT.Roof = rec["newRoof"]
@@ -341,14 +326,9 @@
 			O.loc = null
 	rec["newRef"] = C2
 	LightingRecomputeNear(C2)
-	if(!isnull(rec["newElev"]) && rec["oldElev"] != rec["newElev"])
-		ElevSet(C2, rec["newElev"])
 
 /proc/BuildRevertTurf(list/rec)
 	var/turf/T = locate(rec["x"], rec["y"], rec["z"])
-	if(rec["elevOnly"])
-		ElevSet(T, rec["oldElev"])
-		return
 	BuildUntrackTurf(T)
 	var/tp = rec["oldType"]
 	var/turf/old = new tp(T)
@@ -358,7 +338,6 @@
 	old.Shallow = rec["oldShallow"]
 	old.FlyOverAble = rec["oldFlyOver"]
 	old.Destructable = rec["oldDestructable"]
-	old.EdgeOptOut = rec["oldEdgeOpt"] || 0
 	if(istype(old, /turf/CustomTurf))
 		var/turf/CustomTurf/CT = old
 		if(rec["oldIcon"])
@@ -379,8 +358,6 @@
 		if(KO && !(KO in worldObjectList))
 			worldObjectList += KO
 	LightingRecomputeNear(old)
-	if(!isnull(rec["oldElev"]) && rec["oldElev"] != rec["newElev"])
-		ElevSet(old, rec["oldElev"])
 
 /proc/BuildRotAngle(dirv)
 	switch(dirv)
@@ -417,6 +394,8 @@
 			CO.custom_def = E.cDef || ""
 			BuildCustomObjApplyDef(CO)
 	O.Builder = M.ckey
+	if(istype(O, /obj/Turfs/Sign))
+		Map48SignAskText(M, O)
 	O.Savable = 1
 	worldObjectList += O
 	if(M.MakeUngrabbable)
@@ -531,10 +510,6 @@
 			if(fam && fam.len < 2)
 				fam = null
 		var/list/placedTurfs = list()
-		var/list/elevTouched = list()
-		var/styleStamped = 0
-		var/anyRaise = (toolname == "raise")
-		var/elevMode = (toolname == "lower") ? -1 : (anyRaise ? 1 : ((toolname == "walk" || isObj) ? 0 : 1))
 		for(var/turf/T in valid)
 			x1 = min(x1, T.x)
 			y1 = min(y1, T.y)
@@ -544,20 +519,6 @@
 			placed++
 			if(placed % BUILD_COMMIT_CHUNK == 0)
 				sleep(-1)
-			var/oh = ElevAt(T)
-			if(elevMode == -1 || (elevMode == 1 && (anyRaise || ElevSameKind(T, B, fam)) && ElevRaisable(T) && !ElevStairTurf(T)))
-				var/nh = clamp(oh + elevMode, 0, ELEV_MAX)
-				if(nh == oh)
-					continue
-				ElevSet(T, nh)
-				if(nh > oh)
-					styleStamped += BuildCliffStyleStamp(T, S.cliffStyleSel)
-				A.turfRecs += list(list("x" = T.x, "y" = T.y, "z" = T.z, "elevOnly" = 1, "oldElev" = oh, "newElev" = nh, "killed" = list()))
-				elevTouched += T
-				did++
-				continue
-			if(anyRaise)
-				continue
 			if(isObj)
 				if(BuildPlaceObj(C, T, A, B))
 					did++
@@ -570,32 +531,12 @@
 				if(!istype(useE) || ispath(useE.Creates, /obj))
 					useE = B
 			var/turf/NT = BuildApplyTurf(C, rec, useE)
-			rec["oldElev"] = oh
-			if(oh && !ElevRaisable(NT))
-				ElevSet(NT, 0)
-				elevTouched += NT
-			rec["newElev"] = ElevAt(NT)
-			if(BuildMaterialFor(NT) == "Water")
-				styleStamped += BuildCliffStyleStamp(NT, S.cliffStyleSel)
 			A.turfRecs += list(rec)
 			placedTurfs += NT
 			did++
 		if(!did)
-			if(elevMode == -1)
-				C.mob << "Nothing raised there to lower."
-			else if(anyRaise)
-				C.mob << "Nothing there can be raised further. Shift raises any tile except walls, cliffs, stairs, ladders, waterfalls and tiles already at level [ELEV_MAX]."
-			else if(elevMode == 1)
-				C.mob << "Those tiles are already at the highest level ([ELEV_MAX])."
 			return
-		if(styleStamped)
-			BuildCliffPaintSave()
-		if(placedTurfs.len)
-			BuildEdgeSmoothAround(placedTurfs, S.blendEdges)
-		if(elevTouched.len)
-			ElevRefreshAround(elevTouched)
-		if(placedTurfs.len)
-			ElevVisualRefresh(placedTurfs)
+		Map48RefreshAction(A, recStart, objStart)
 	A.count += did
 	if(fresh)
 		BuildClearRedo(S)
@@ -636,6 +577,7 @@
 		C.mob << "Nothing deletable selected."
 		return
 	worldObjectList -= gone
+	Map48RefreshAction(A)
 	BuildClearRedo(S)
 	S.history += A
 	if(S.history.len > BUILD_HISTORY_CAP)
@@ -683,13 +625,7 @@
 		var/obj/O = BuildRestoreRec(rec)
 		if(O)
 			worldObjectList += O
-	var/list/touched = list()
-	for(var/list/rec in A.turfRecs)
-		var/turf/TT = locate(rec["x"], rec["y"], rec["z"])
-		if(TT)
-			touched += TT
-	if(touched.len)
-		ElevRefreshAround(touched)
+	Map48RefreshAction(A)
 	A.undone = 1
 	S.redoStack += A
 	S.dirty = max(0, S.dirty - A.count)
@@ -732,13 +668,7 @@
 			if(O in worldObjectList)
 				worldObjectList -= O
 			O.loc = null
-	var/list/touched = list()
-	for(var/list/rec in A.turfRecs)
-		var/turf/TT = locate(rec["x"], rec["y"], rec["z"])
-		if(TT)
-			touched += TT
-	if(touched.len)
-		ElevRefreshAround(touched)
+	Map48RefreshAction(A)
 	A.undone = 0
 	S.history += A
 	S.dirty += A.count
@@ -838,10 +768,7 @@
 	if(!A.count)
 		C.mob << "Nowhere to paste there."
 		return
-	if(placedTurfs.len)
-		BuildEdgeSmoothAround(placedTurfs, S.blendEdges)
-	if(placedTurfs.len)
-		ElevVisualRefresh(placedTurfs)
+	Map48RefreshAction(A)
 	BuildPushAction(S, A)
 	Log("Mapper", "[C.mob] ([C.ckey]) pasted [placedTurfs.len] tiles + [A.createdObjs.len] objects @ ([ax],[ay]) z[T.z]", 1)
 	BuildJournalAction(A)
@@ -888,7 +815,6 @@
 		throw e
 	WorldSaveEnd()
 	world.log << "SAVE map data (build mode or journal recovery): [BootSeconds(t0)] s"
-	MapVisSaveSoon()
 
 /proc/BuildSaveOrphan(who)
 	set waitfor = FALSE

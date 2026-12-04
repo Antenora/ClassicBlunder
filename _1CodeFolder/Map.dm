@@ -3,6 +3,7 @@ var/list/CustomTurfs=list()
 obj/var/
 	LogPEndurance=5000000000
 turf/var/
+	EdgeOptOut=0
 	Destructable=1
 	Water
 	Shallow=0
@@ -99,7 +100,7 @@ var/list/nonDestroyable_turfs = list("/turf/Special/Blank",
 								"/turf/Special/Sky1",
 								"/turf/Special/Sky2",
 								"/turf/Special/Stars",
-								"/tuf/Special/EventStars")
+								"/turf/Special/EventStars")
 
 proc/ReleaseProp(obj/O)
 	if(!O) return
@@ -155,8 +156,6 @@ obj/Turfs
 
 obj/Turfs/Edges/Grabbable=0
 obj/Turfs/Edges/Attackable=0
-obj/Turfs/Surf/Grabbable=0
-obj/Turfs/Surf/Attackable=0
 
 obj/Planets
 	Health=1.#INF
@@ -269,228 +268,18 @@ turf
 	IconsX
 		Savable=0
 		icon='NewTurfs.dmi'
-		Icon1
-			icon_state="1"
-		Icon2
-			icon_state="2"
-		Icon3
-			icon_state="3"
-		Icon4
-			icon_state="4"
-		Icon5
-			icon_state="5"
-		Icon6
-			icon_state="6"
-		Icon7
-			icon_state="7"
-		Icon8
-			icon_state="8"
-			density=1
-		Icon9
-			icon_state="9"
-		Icon10
-			icon_state="10"
-		Icon11
-			icon_state="11"
-		Icon12
-			icon_state="12"
-		Icon13
-			icon_state="13"
-		Icon14
-			icon_state="14"
-		Icon15
-			icon_state="15"
-		Icon16
-			icon_state="16"
-		Icon17
-			icon_state="17"
-		Icon18
-			icon_state="18"
-		Icon19
-			icon_state="19"
-		Icon20
-			icon_state="20"
-		Icon21
-			icon_state="21"
-		Icon22
-			icon_state="22"
-		Icon23
-			icon_state="23"
-		Icon24
-			icon_state="24"
-		Icon25
-			icon_state="25"
-		Icon26
-			icon_state="26"
-		Icon27
-			icon_state="27"
-		Icon28
-			icon_state="28"
-		Icon29
-			icon_state="29"
-		Icon30
-			icon_state="30"
-		Icon31
-			icon_state="31"
-		Icon32
-			icon_state="32"
-		Icon33
-			icon_state="33"
-		Icon34
-			icon_state="34"
-		Icon35
-			icon_state="35"
-		Icon36
-			icon_state="36"
-		Icon37
-			icon_state="37"
-		Icon38
-			icon_state="38"
-		Icon39
-			icon_state="39"
-		Icon40
-			icon_state="40"
-		Icon41
-			icon_state="41"
-		Icon42
-			icon_state="42"
-		Icon43
-			icon_state="43"
-		Icon44
-			icon_state="44"
-		Icon45
-			icon_state="45"
-		Icon46
-			icon_state="46"
-		Icon47
-			icon_state="47"
-		Icon48
-			icon_state="48"
-		Icon49
-			icon_state="49"
-		Icon50
-			icon_state="50"
-		Icon51
-			icon_state="51"
-		Icon52
-			icon_state="52"
-		Icon53
-			icon_state="53"
-		Icon54
-			icon_state="54"
-		Icon55
-			icon_state="55"
-		Icon56
-			icon_state="56"
-			density=1
-		Icon57
-			icon_state="57"
-		Icon58
-			icon_state="58"
 		Icon59
 			Enter(mob/M)
 				if(istype(M,/mob))
 					if(!M.Flying&&M.z==8)
-						if(prob(50))usr.loc=locate(usr.x,usr.y,7)
+						if(prob(50))M.loc=locate(M.x,M.y,7)
 				return ..()
 			icon_state="59"
-		Icon60
-			icon_state="60"
-		Icon61
-			icon_state="61"
-		Icon62
-			icon_state="62"
-		Icon63
-			icon_state="63"
-		Icon64
-			icon_state="64"
-		Icon65
-			icon_state="65"
-		Icon66
-			icon_state="66"
-		Icon67
-			icon_state="67"
 
 //Dirt turfs
 	Dirt1
 		icon='Dirt.dmi'
 		icon_state="Dirt1"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Dirt"
-	Dirt2
-		icon='Dirt.dmi'
-		icon_state="Dirt2"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Dirt"
-	Dirt3
-		icon='Dirt.dmi'
-		icon_state="Dirt3"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Dirt"
-	Dirt4
-		icon='Dirt.dmi'
-		icon_state="Dirt4"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Dirt"
-	Dirt4R
-		icon='Dirt.dmi'
-		icon_state="Dirt4Rock"
-		density=1
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Dirt"
-	Dirt4C
-		icon='Dirt.dmi'
-		icon_state="Dirt4Crack"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Dirt"
-	Dirt5
-		icon='Dirt.dmi'
-		icon_state="Dirt5"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Dirt"
-	Dirt6
-		icon='Dirt.dmi'
-		icon_state="Dirt6"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Dirt"
-	Dirt7
-		icon='Dirt.dmi'
-		icon_state="Dirt7"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Dirt"
-	Dirt8
-		icon='Dirt.dmi'
-		icon_state="Dirt8"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Dirt"
-	Dirt9
-		icon='Dirt.dmi'
-		icon_state="Dirt9"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Dirt"
-	Dirt10
-		icon='Dirt.dmi'
-		icon_state="Dirt10"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Dirt"
-	Dirt11
-		icon='Dirt.dmi'
-		icon_state="Dirt11"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Dirt"
-	Dirt12
-		icon='Dirt.dmi'
-		icon_state="Dirt12"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Dirt"
-	Dirt13
-		icon='Dirt.dmi'
-		icon_state="Dirt13"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Dirt"
-	Dirt14
-		icon='Dirt.dmi'
-		icon_state="Dirt14"
 		PrimaryTurfType="Floor"
 		SecondaryTurfType="Dirt"
 	Dirt99
@@ -502,423 +291,13 @@ turf
 			..()
 			if(!source.passive_handler.Get("StaticWalk")&&!source.Dead)
 				source.Health -= 0.005
-	DirtA1
-		icon='wastes.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Dirt"
 //Sand turfs
-	Sand1
-		icon='Dirt.dmi'
-		icon_state="Sand1"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand2
-		icon='Dirt.dmi'
-		icon_state="Sand2"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand3
-		icon='Dirt.dmi'
-		icon_state="Sand3"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand4
-		icon='Dirt.dmi'
-		icon_state="Sand4"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand5
-		icon='Dirt.dmi'
-		icon_state="Sand5"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand6
-		icon='Dirt.dmi'
-		icon_state="Sand6"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand7
-		icon='Dirt.dmi'
-		icon_state="Sand7"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand8
-		icon='Dirt.dmi'
-		icon_state="Sand8"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand9
-		icon='Dirt.dmi'
-		icon_state="Sand9"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand10
-		icon='Dirt.dmi'
-		icon_state="Sand10"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand11
-		icon='Dirt.dmi'
-		icon_state="Sand11"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand12
-		icon='Dirt.dmi'
-		icon_state="Sand12"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand13
-		icon='Dirt.dmi'
-		icon_state="Sand13"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand14
-		icon='Dirt.dmi'
-		icon_state="Sand14"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand15
-		icon='Dirt.dmi'
-		icon_state="Sand15"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand16
-		icon='Dirt.dmi'
-		icon_state="Sand16"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand17
-		icon='Dirt.dmi'
-		icon_state="Sand17"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand18
-		icon='Dirt.dmi'
-		icon_state="Sand18"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
-	Sand19
-		icon='Dirt.dmi'
-		icon_state="Sand19"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Sand"
 //Grass turfs
-	Grass1
-		icon='Grass.dmi'
-		icon_state="Grass1"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass2
-		icon='Grass.dmi'
-		icon_state="Grass2"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass3
-		icon='Grass.dmi'
-		icon_state="Grass3"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass4
-		icon='Grass.dmi'
-		icon_state="Grass4"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass5
-		icon='Grass.dmi'
-		icon_state="Grass5"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass6
-		icon='Grass.dmi'
-		icon_state="Grass6"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass7
-		icon='Grass.dmi'
-		icon_state="Grass7"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass8
-		icon='Grass.dmi'
-		icon_state="Grass8"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass9
-		icon='Grass.dmi'
-		icon_state="Grass9"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass10
-		icon='Grass.dmi'
-		icon_state="Grass10"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass11
-		icon='Grass.dmi'
-		icon_state="Grass11"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass12
-		icon='Grass.dmi'
-		icon_state="Grass12"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass13
-		icon='Grass.dmi'
-		icon_state="Grass13"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass14
-		icon='Grass.dmi'
-		icon_state="Grass14"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass15
-		icon='Grass.dmi'
-		icon_state="Grass15"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass16
-		icon='Grass.dmi'
-		icon_state="Grass16"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass17
-		icon='Grass.dmi'
-		icon_state="Grass17"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass18
-		icon='Grass.dmi'
-		icon_state="Grass18"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass19
-		icon='Grass.dmi'
-		icon_state="Grass19"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass20
-		icon='Grass.dmi'
-		icon_state="Grass20"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass21
-		icon='Grass.dmi'
-		icon_state="Grass21"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass22
-		icon='Grass.dmi'
-		icon_state="Grass22"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass23
-		icon='Grass.dmi'
-		icon_state="Grass23"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass24
-		icon='Grass.dmi'
-		icon_state="Grass24"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	Grass25
-		icon='Grass.dmi'
-		icon_state="Grass25"
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	GrassA1
-		icon='Main_Plains.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	GrassA2
-		icon='PlainsGrass.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	GrassA3
-		icon='True_Plains.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	GrassA4
-		icon='darkgreenjungle.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	GrassA5
-		icon='TrueJungle.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Grass"
-	StoneA1
-		icon='BrownStoneFloor.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Stone"
-	StoneA2
-		icon='Cobblestone.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Stone"
-	StoneA3
-		icon='DirtStone.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Stone"
-	StoneA4
-		icon='EarthToneFloor.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Stone"
-	StoneA5
-		icon='GrayStone.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Stone"
-	StoneA6
-		icon='SilverFloor.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Stone"
-	StoneA7
-		icon='Stones.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Stone"
-	StoneA8
-		icon='YellowStoneFloor.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Stone"
-	WoodA1Paired1
-		icon='PairedWoodTile.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Wood"
-	WoodA1Paired2
-		icon='PairedWoodTile2.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Wood"
-	WoodA2
-		icon='PaleWood.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Wood"
-	WoodA3
-		icon='WoodDiagonal.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Wood"
-	WoodA4
-		icon='WoodenFloor.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Wood"
-	WoodA5
-		icon='WoodSquares.png'
-		PrimaryTurfType="Floor"
-		SecondaryTurfType="Wood"
-	TileA1
-		icon='Store_Tile.png'
 
 //Natural turfs
 	Ice1
 		icon='Natural.dmi'
 		icon_state="Ice1"
-	Ice2
-		icon='Natural.dmi'
-		icon_state="Ice2"
-	Ice3
-		icon='Natural.dmi'
-		icon_state="Ice3"
-	Stone1
-		icon='Natural.dmi'
-		icon_state="Stone1"
-	Stone2
-		icon='Natural.dmi'
-		icon_state="Stone2"
-	Stone3
-		icon='Natural.dmi'
-		icon_state="Stone3"
-	Stone4
-		icon='Natural.dmi'
-		icon_state="Stone4"
-	Stone5
-		icon='Natural.dmi'
-		icon_state="Stone5"
-	Stone6
-		icon='Natural.dmi'
-		icon_state="Stone6"
-	Stone7
-		icon='Natural.dmi'
-		icon_state="Stone7"
-	Stone8
-		icon='Natural.dmi'
-		icon_state="Stone8"
-	Stone9
-		icon='Natural.dmi'
-		icon_state="Stone9"
-	Stone10
-		icon='Natural.dmi'
-		icon_state="Stone10"
-	Stone11
-		icon='Natural.dmi'
-		icon_state="Stone11"
-	Stone12
-		icon='Natural.dmi'
-		icon_state="Stone12"
-	Stone13
-		icon='Natural.dmi'
-		icon_state="Stone13"
-	Stone14
-		icon='Natural.dmi'
-		icon_state="Stone14"
-	Stone15
-		icon='Natural.dmi'
-		icon_state="Stone15"
-	Stone16
-		icon='Natural.dmi'
-		icon_state="Stone16"
-	Stone17
-		icon='Natural.dmi'
-		icon_state="Stone17"
-	Wood1
-		icon='Natural.dmi'
-		icon_state="Wood1"
-	Wood2
-		icon='Natural.dmi'
-		icon_state="Wood2"
-	Wood3
-		icon='Natural.dmi'
-		icon_state="Wood3"
-	Wood4
-		icon='Natural.dmi'
-		icon_state="Wood4"
-	Wood5
-		icon='Natural.dmi'
-		icon_state="Wood5"
-	Wood6
-		icon='Natural.dmi'
-		icon_state="Wood6"
-	Wood7
-		icon='Natural.dmi'
-		icon_state="Wood7"
-	Wood8
-		icon='Natural.dmi'
-		icon_state="Wood8"
-	Wood9
-		icon='Natural.dmi'
-		icon_state="Wood9"
-	Wood10
-		icon='Natural.dmi'
-		icon_state="Wood10"
-	Wood11
-		icon='Natural.dmi'
-		icon_state="Wood11"
-	Wood12
-		icon='Natural.dmi'
-		icon_state="Wood12"
-	Wood13
-		icon='Natural.dmi'
-		icon_state="Wood13"
-	Wood14
-		icon='Natural.dmi'
-		icon_state="Wood14"
-	Wood15
-		icon='Natural.dmi'
-		icon_state="Wood15"
-	Wood16
-		icon='Natural.dmi'
-		icon_state="Wood16"
-	Wood17
-		icon='Natural.dmi'
-		icon_state="Wood17"
 //Technology turfs
 	Tech1
 		icon='Technology.dmi'
@@ -975,230 +354,8 @@ turf
 		icon='Technology.dmi'
 		icon_state="Tech17"
 //Tiles and Carpets turfs
-	Tile1
-		icon='Tiles.dmi'
-		icon_state="Tile1"
-	Tile2
-		icon='Tiles.dmi'
-		icon_state="Tile2"
-	Tile3
-		icon='Tiles.dmi'
-		icon_state="Tile3"
-	Tile4
-		icon='Tiles.dmi'
-		icon_state="Tile4"
-	Tile5
-		icon='Tiles.dmi'
-		icon_state="Tile5"
-	Tile6
-		icon='Tiles.dmi'
-		icon_state="Tile6"
-	Tile7
-		icon='Tiles.dmi'
-		icon_state="Tile7"
-	Tile8
-		icon='Tiles.dmi'
-		icon_state="Tile8"
-	Tile9
-		icon='Tiles.dmi'
-		icon_state="Tile9"
-	Tile10
-		icon='Tiles.dmi'
-		icon_state="Tile10"
-	Tile11
-		icon='Tiles.dmi'
-		icon_state="Tile11"
-	Tile12
-		icon='Tiles.dmi'
-		icon_state="Tile12"
-	Tile13
-		icon='Tiles.dmi'
-		icon_state="Tile13"
-	Tile14
-		icon='Tiles.dmi'
-		icon_state="Tile14"
-	Tile15
-		icon='Tiles.dmi'
-		icon_state="Tile15"
-	Tile16
-		icon='Tiles.dmi'
-		icon_state="Tile16"
-	Tile17
-		icon='Tiles.dmi'
-		icon_state="Tile17"
-	Tile18
-		icon='Tiles.dmi'
-		icon_state="Tile18"
-	Tile19
-		icon='Tiles.dmi'
-		icon_state="Tile19"
-	Tile20
-		icon='Tiles.dmi'
-		icon_state="Tile20"
-	Tile21
-		icon='Tiles.dmi'
-		icon_state="Tile21"
-	Tile22
-		icon='Tiles.dmi'
-		icon_state="Tile22"
-	Tile23
-		icon='Tiles.dmi'
-		icon_state="Tile23"
-	Tile24
-		icon='Tiles.dmi'
-		icon_state="Tile24"
-	Tile25
-		icon='Tiles.dmi'
-		icon_state="Tile25"
-	Tile26
-		icon='Tiles.dmi'
-		icon_state="Tile26"
-	Tile27
-		icon='Tiles.dmi'
-		icon_state="Tile27"
-	Tile28
-		icon='Tiles.dmi'
-		icon_state="Tile28"
-	Tile29
-		icon='Tiles.dmi'
-		icon_state="Tile29"
-	Tile30
-		icon='Tiles.dmi'
-		icon_state="Tile30"
-	Tile31
-		icon='Tiles.dmi'
-		icon_state="Tile31"
-	Tile32
-		icon='Tiles.dmi'
-		icon_state="Tile32"
-	Tile33
-		icon='Tiles.dmi'
-		icon_state="Tile33"
-	Tile34
-		icon='Tiles.dmi'
-		icon_state="Tile34"
-	Tile35
-		icon='Tiles.dmi'
-		icon_state="Tile35"
-	Tile36
-		icon='Tiles.dmi'
-		icon_state="Tile36"
-	Tile37
-		icon='Tiles.dmi'
-		icon_state="Tile37"
-	Tile38
-		icon='Tiles.dmi'
-		icon_state="Tile38"
-	Tile39
-		icon='Tiles.dmi'
-		icon_state="Tile39"
-	Tile40
-		icon='Tiles.dmi'
-		icon_state="Tile40"
-	Tile41
-		icon='Tiles.dmi'
-		icon_state="Tile41"
-	Tile42
-		icon='Tiles.dmi'
-		icon_state="Tile42"
-	Tile43
-		icon='Tiles.dmi'
-		icon_state="Tile43"
-	Tile44
-		icon='Tiles.dmi'
-		icon_state="Tile44"
-	Carpet1
-		icon='Tiles.dmi'
-		icon_state="Carpet1"
-	Carpet2
-		icon='Tiles.dmi'
-		icon_state="Carpet2"
-	Carpet3
-		icon='Tiles.dmi'
-		icon_state="Carpet3"
-	Carpet4
-		icon='Tiles.dmi'
-		icon_state="Carpet4"
-	Carpet5
-		icon='Tiles.dmi'
-		icon_state="Carpet5"
-	Carpet6
-		icon='Tiles.dmi'
-		icon_state="Carpet6"
-	Carpet7
-		icon='Tiles.dmi'
-		icon_state="Carpet7"
-	Carpet8
-		icon='Tiles.dmi'
-		icon_state="Carpet8"
 //Misc turfs
-	Misc1
-		icon='Misc.dmi'
-		icon_state="Misc1"
-	Misc2
-		icon='Misc.dmi'
-		icon_state="Misc2"
-	Misc3
-		icon='Misc.dmi'
-		icon_state="Misc3"
-	Misc4
-		icon='Misc.dmi'
-		icon_state="Misc4"
-	Misc5
-		icon='Misc.dmi'
-		icon_state="Misc5"
-	Misc6
-		icon='Misc.dmi'
-		icon_state="Misc6"
-	Misc7
-		icon='Misc.dmi'
-		icon_state="Misc7"
-	Misc8
-		icon='Misc.dmi'
-		icon_state="Misc8"
-	Misc9
-		icon='Misc.dmi'
-		icon_state="Misc9"
-	Misc10
-		icon='Misc.dmi'
-		icon_state="Misc10"
-	Misc11
-		icon='Misc.dmi'
-		icon_state="Misc11"
-	Misc12
-		icon='Misc.dmi'
-		icon_state="Misc12"
-	Misc13
-		icon='Misc.dmi'
-		icon_state="Misc13"
-	Misc14
-		icon='Misc.dmi'
-		icon_state="Misc14"
-	Misc15
-		icon='Misc.dmi'
-		icon_state="Misc15"
-	Misc16
-		icon='Misc.dmi'
-		icon_state="Misc16"
-	Misc17
-		icon='Misc.dmi'
-		icon_state="Misc15"
-	Misc18
-		icon='Misc.dmi'
-		icon_state="Misc16"
 //Wall turfs
-	Wall1
-		icon='Walls.dmi'
-		icon_state="Wall1"
-		density=1
-	Wall2
-		icon='Walls.dmi'
-		icon_state="Wall2"
-		density=1
-	Wall3
-		icon='Walls.dmi'
-		icon_state="Wall3"
-		density=1
 	Wall4
 		icon='Walls.dmi'
 		icon_state="Wall4"
@@ -1232,492 +389,19 @@ turf
 		icon='Walls.dmi'
 		icon_state="Wall6W"
 		density=1
-	Wall7
-		Health=100000000000000
-		icon='Walls.dmi'
-		icon_state="Wall7"
-		density=1
-	Wall8
-		icon='Walls.dmi'
-		icon_state="Wall8"
-		density=1
-	Wall9
-		icon='Walls.dmi'
-		icon_state="Wall9"
-		density=1
-	Wall10
-		icon='Walls.dmi'
-		icon_state="Wall10"
-		density=1
-	Wall11
-		icon='Walls.dmi'
-		icon_state="Wall11"
-		density=1
-	Wall12
-		icon='Walls.dmi'
-		icon_state="Wall12"
-		density=1
-	Wall13
-		icon='Walls.dmi'
-		icon_state="Wall13"
-		density=1
-	Wall14
-		icon='Walls.dmi'
-		icon_state="Wall14"
-		density=1
-	Wall15
-		icon='Walls.dmi'
-		icon_state="Wall15"
-		density=1
-	Wall16
-		icon='Walls.dmi'
-		icon_state="Wall16"
-		density=1
-	Wall17
-		icon='Walls.dmi'
-		icon_state="Wall17"
-		density=1
-	Wall18
-		icon='Walls.dmi'
-		icon_state="Wall18"
-		density=1
-	Wall19
-		icon='Walls.dmi'
-		icon_state="Wall19"
-		density=1
-	Wall20
-		icon='Walls.dmi'
-		icon_state="Wall20"
-		density=1
-	Wall21
-		icon='Walls.dmi'
-		icon_state="Wall21"
-		density=1
-	Wall22
-		icon='Walls.dmi'
-		icon_state="Wall22"
-		density=1
-	Wall23
-		icon='Walls.dmi'
-		icon_state="Wall23"
-		density=1
-	Wall24
-		icon='Walls.dmi'
-		icon_state="Wall24"
-		density=1
-	Wall25
-		icon='Walls.dmi'
-		icon_state="Wall25"
-		density=1
-	Wall26
-		icon='Walls.dmi'
-		icon_state="Wall26"
-		density=1
-	Wall27
-		icon='Walls.dmi'
-		icon_state="Wall27"
-		density=1
-	Wall28
-		icon='Walls.dmi'
-		icon_state="Wall28"
-		density=1
-	Wall29
-		icon='Walls.dmi'
-		icon_state="Wall29"
-		density=1
-	Wall30
-		icon='Walls.dmi'
-		icon_state="Wall30"
-		density=1
-	Wall31
-		Health=100000000000000
-		icon='Walls.dmi'
-		icon_state="Wall31"
-		density=1
-	Wall32
-		icon='Walls.dmi'
-		icon_state="Wall32"
-		density=1
-	Wall33
-		icon='Walls.dmi'
-		icon_state="Wall33"
-		density=1
-	Wall34
-		icon='Walls.dmi'
-		icon_state="Wall34"
-		density=1
-	Wall35
-		icon='Walls.dmi'
-		icon_state="Wall35"
-		density=1
-	Wall36
-		icon='Walls.dmi'
-		icon_state="Wall36"
-		density=1
-	Wall37
-		icon='Walls.dmi'
-		icon_state="Wall37"
-		density=1
-	Wall38
-		icon='Walls.dmi'
-		Health=100000000000000
-		icon_state="Wall38"
-		density=1
-	Wall39
-		icon='Walls.dmi'
-		icon_state="Wall39"
-		density=1
-	Wall40
-		icon='Walls.dmi'
-		icon_state="Wall40"
-		density=1
-	Wall41
-		icon='Walls.dmi'
-		icon_state="Wall41"
-		density=1
-	Wall42
-		icon='Walls.dmi'
-		icon_state="Wall42"
-		density=1
-	Wall43
-		icon='Walls.dmi'
-		icon_state="Wall43"
-		density=1
-	Wall44
-		icon='Walls.dmi'
-		icon_state="Wall44"
-		density=1
-	Wall45
-		icon='Walls.dmi'
-		icon_state="Wall45"
-		density=1
-	Wall46
-		icon='Walls.dmi'
-		icon_state="Wall46"
-		density=1
-	Wall47
-		icon='Walls.dmi'
-		icon_state="Wall47"
-		density=1
-	Wall48
-		icon='Walls.dmi'
-		icon_state="Wall48"
-		density=1
 	Wall49
 		icon='Walls.dmi'
 		icon_state="Wall49"
-		density=1
-	Wall50
-		icon='Walls.dmi'
-		icon_state="Wall50"
-		density=1
-	Wall51
-		icon='Walls.dmi'
-		icon_state="Wall51"
-		density=1
-	Wall52
-		icon='Walls.dmi'
-		icon_state="Wall52"
-		density=1
-	Wall53
-		icon='Walls.dmi'
-		icon_state="Wall53"
 		density=1
 	Wall54
 		icon='Walls.dmi'
 		icon_state="Wall54"
 		density=1
-	Wall55
-		icon='Walls.dmi'
-		icon_state="Wall55"
-		density=1
-	Wall56
-		icon='Walls.dmi'
-		icon_state="Wall56"
-		density=1
 	Wall57
 		icon='Walls.dmi'
 		icon_state="Wall57"
 		density=1
-	Wall99
-		icon='Walls.dmi'
-		icon_state="Wall99"
-		density=1
 //Roof turfs
-	Roof1
-		icon='Roofs.dmi'
-		icon_state="Roof1"
-		FlyOverAble=0
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof1C
-		icon='Roofs.dmi'
-		icon_state="Roof1C"
-		density=1
-		opacity=1
-		FlyOverAble=0
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof2
-		icon='Roofs.dmi'
-		icon_state="Roof2"
-		FlyOverAble=0
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof3
-		icon='Roofs.dmi'
-		icon_state="Roof3"
-		FlyOverAble=0
-		density=1
-		opacity=1
-		FlyOverAble=0
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof4
-		icon='Roofs.dmi'
-		icon_state="Roof4"
-		FlyOverAble=0
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof4C
-		icon='Roofs.dmi'
-		icon_state="Roof4C"
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof5
-		icon='Roofs.dmi'
-		icon_state="Roof5"
-		density=1
-		opacity=1
-		FlyOverAble=0
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof5C
-		icon='Roofs.dmi'
-		icon_state="Roof5C"
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof6
-		icon='Roofs.dmi'
-		icon_state="Roof6"
-		density=1
-		opacity=1
-		FlyOverAble=0
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof6R
-		icon='Roofs.dmi'
-		icon_state="Roof6R"
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof6G
-		icon='Roofs.dmi'
-		icon_state="Roof6G"
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof6B
-		icon='Roofs.dmi'
-		icon_state="Roof6B"
-		FlyOverAble=0
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof6Y
-		icon='Roofs.dmi'
-		icon_state="Roof6Y"
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof6W
-		icon='Roofs.dmi'
-		icon_state="Roof6W"
-		FlyOverAble=0
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof7
-		icon='Roofs.dmi'
-		icon_state="Roof7"
-		FlyOverAble=0
-		density=1
-		FlyOverAble=0
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof8
-		icon='Roofs.dmi'
-		icon_state="Roof8"
-		FlyOverAble=0
-		density=1
-		FlyOverAble=0
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof9
-		icon='Roofs.dmi'
-		icon_state="Roof9"
-		FlyOverAble=0
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof10
-		icon='Roofs.dmi'
-		icon_state="Roof10"
-		FlyOverAble=0
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof11
-		icon='Roofs.dmi'
-		icon_state="Roof11"
-		FlyOverAble=0
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof12
-		icon='Roofs.dmi'
-		icon_state="Roof12"
-		FlyOverAble=0
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof13
-		icon='Roofs.dmi'
-		icon_state="Roof13"
-		FlyOverAble=0
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof14
-		icon='Roofs.dmi'
-		icon_state="Roof14"
-		FlyOverAble=0
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof15
-		icon='Roofs.dmi'
-		icon_state="Roof15"
-		FlyOverAble=0
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof16
-		icon='Roofs.dmi'
-		icon_state="Roof16"
-		FlyOverAble=0
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof17
-		icon='Roofs.dmi'
-		icon_state="Roof17"
-		FlyOverAble=0
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof18
-		icon='Roofs.dmi'
-		icon_state="Roof18"
-		density=1
-		opacity=1
-		FlyOverAble=0
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof19
-		icon='Roofs.dmi'
-		icon_state="Roof19"
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof20
-		icon='Roofs.dmi'
-		icon_state="Roof20"
-		FlyOverAble=0
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof21
-		icon='Roofs.dmi'
-		icon_state="Roof21"
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof22
-		icon='Roofs.dmi'
-		icon_state="Roof22"
-		FlyOverAble=0
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
-	Roof23
-		icon=null
-		FlyOverAble=0
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble||A:IgnoreFlyOver==1) return ..()
-			else return
 //Midgar Tiles
 	MidgarTiles
 		MidgarRoofEast
@@ -1924,36 +608,6 @@ turf
 			density=1
 
 //Stair turfs
-	Stairs1
-		icon='Stairs.dmi'
-		icon_state="Stairs1"
-	Stairs2
-		icon='Stairs.dmi'
-		icon_state="Stairs2"
-	Stairs3
-		icon='Stairs.dmi'
-		icon_state="Stairs3"
-	Stairs4
-		icon='Stairs.dmi'
-		icon_state="Stairs4"
-	Stairs5
-		icon='Stairs.dmi'
-		icon_state="Stairs5"
-	Stairs6
-		icon='Stairs.dmi'
-		icon_state="Stairs6"
-	Stairs7
-		icon='Stairs.dmi'
-		icon_state="Stairs7"
-	Stairs8
-		icon='Stairs.dmi'
-		icon_state="Stairs8"
-	Stairs8L
-		icon='Stairs.dmi'
-		icon_state="Stairs8L"
-	Stairs8R
-		icon='Stairs.dmi'
-		icon_state="Stairs8R"
 //Custom Turf
 	CustomTurf
 		var/Roof=0
@@ -1968,42 +622,9 @@ turf
 			else
 				return ..()
 
-turf/Waterfall
-	Health=10000000000
-	icon='PurpleWaterfall.dmi'
-	PurpleWaterfall
-		density=1
-		Water=1
-		layer=MOB_LAYER+1
 turf/Waters
 	Health=10000000000
 	icon='Waters.dmi'
-	WaterReal
-		icon_state="4"
-		Water=1
-	Water5
-		icon_state="5"
-		Water=1
-	WaterFall
-		icon_state="waterfall"
-		density=1
-		layer=MOB_LAYER+1
-		Water=1
-	Water6
-		icon_state="6"
-		Water=1
-	Water3
-		icon_state="3"
-		Water=1
-	Water8
-		icon_state="8"
-		Water=1
-	Water1
-		icon_state="1"
-		Water=1
-	Water11
-		icon_state="11"
-		Water=1
 	Water7
 		icon_state="7"
 		density=0
@@ -2011,820 +632,26 @@ turf/Waters
 		LavaTile
 			icon='LavaTile.dmi'
 			icon_state=""
-	Water2
-		icon_state="2"
-		Water=1
-	Water12
-		icon_state="12"
-		Water=1
-	Water9
-		icon_state="9"
-		Water=1
-	Water10
-		icon_state="10"
-		Water=1
-	Water13
-		icon_state="13"
-		Water=1
 	WaterD
 		icon_state="14"
 		Water=1
-	Water15
-		icon_state="15"
-		Water=1
-	WaterU1
-		icon='Underwater.dmi'
-		layer=EFFECTS_LAYER
-	WaterU2
-		icon='NamekUnderwater.dmi'
-		layer=EFFECTS_LAYER
-	WaterU3
-		icon='ToxUnderwater.dmi'
-		layer=EFFECTS_LAYER
-
-turf/Edges
-	Grass16NW
-		icon='Grass.dmi'
-		icon_state="Grass16NW"
-	Grass16NE
-		icon='Grass.dmi'
-		icon_state="Grass16NE"
-	Grass16SW
-		icon='Grass.dmi'
-		icon_state="Grass16SW"
-	Grass16SE
-		icon='Grass.dmi'
-		icon_state="Grass16SE"
-	Grass4NW
-		icon='Grass.dmi'
-		icon_state="Grass4NW"
-	Grass4NE
-		icon='Grass.dmi'
-		icon_state="Grass4NE"
-	Grass4SW
-		icon='Grass.dmi'
-		icon_state="Grass4SW"
-	Grass4SE
-		icon='Grass.dmi'
-		icon_state="Grass4SE"
-	Sand3NW
-		icon='Dirt.dmi'
-		icon_state="Sand3NW"
-	Sand3NE
-		icon='Dirt.dmi'
-		icon_state="Sand3NE"
-	Sand3SW
-		icon='Dirt.dmi'
-		icon_state="Sand3SW"
-	Sand3SE
-		icon='Dirt.dmi'
-		icon_state="Sand3SE"
-	Grass24NW
-		icon='Grass.dmi'
-		icon_state="Grass24NW"
-	Grass24NE
-		icon='Grass.dmi'
-		icon_state="Grass24NE"
-	Grass24SW
-		icon='Grass.dmi'
-		icon_state="Grass24SW"
-	Grass24SE
-		icon='Grass.dmi'
-		icon_state="Grass24SE"
-	Grass23NW
-		icon='Grass.dmi'
-		icon_state="Grass23NW"
-	Grass23NE
-		icon='Grass.dmi'
-		icon_state="Grass23NE"
-	Grass23SW
-		icon='Grass.dmi'
-		icon_state="Grass23SW"
-	Grass23SE
-		icon='Grass.dmi'
-		icon_state="Grass23SE"
-	Grass23EdgeN
-		icon='Grass.dmi'
-		icon_state="Grass23EdgeN"
-	Grass23EdgeS
-		icon='Grass.dmi'
-		icon_state="Grass23EdgeS"
-	Grass23EdgeE
-		icon='Grass.dmi'
-		icon_state="Grass23EdgeE"
-	Grass23EdgeW
-		icon='Grass.dmi'
-		icon_state="Grass23EdgeW"
-	Grass24EdgeS
-		icon='Grass.dmi'
-		icon_state="Grass24EdgeS"
-	Grass24EdgeE
-		icon='Grass.dmi'
-		icon_state="Grass24EdgeE"
-	Grass24EdgeW
-		icon='Grass.dmi'
-		icon_state="Grass24EdgeW"
-	Grass24EdgeN
-		icon='Grass.dmi'
-		icon_state="Grass24EdgeN"
-	Grass4EdgeS
-		icon='Grass.dmi'
-		icon_state="Grass4EdgeS"
-	Grass4EdgeE
-		icon='Grass.dmi'
-		icon_state="Grass4EdgeE"
-	Grass4EdgeW
-		icon='Grass.dmi'
-		icon_state="Grass4EdgeW"
-	Grass4EdgeN
-		icon='Grass.dmi'
-		icon_state="Grass4EdgeN"
-	Sand3EdgeN
-		icon='Dirt.dmi'
-		icon_state="Sand3EdgeN"
-	Sand3EdgeS
-		icon='Dirt.dmi'
-		icon_state="Sand3EdgeS"
-	Sand3EdgeE
-		icon='Dirt.dmi'
-		icon_state="Sand3EdgeE"
-	Sand3EdgeW
-		icon='Dirt.dmi'
-		icon_state="Sand3EdgeW"
-	Grass7NW
-		icon='Grass.dmi'
-		icon_state="Grass7NW"
-	Grass7NE
-		icon='Grass.dmi'
-		icon_state="Grass7NE"
-	Grass7SW
-		icon='Grass.dmi'
-		icon_state="Grass7SW"
-	Grass7SE
-		icon='Grass.dmi'
-		icon_state="Grass7SE"
-	Grass7EdgeN
-		icon='Grass.dmi'
-		icon_state="Grass7EdgeN"
-	Grass7EdgeS
-		icon='Grass.dmi'
-		icon_state="Grass7EdgeS"
-	Grass7EdgeE
-		icon='Grass.dmi'
-		icon_state="Grass7EdgeE"
-	Grass7EdgeW
-		icon='Grass.dmi'
-		icon_state="Grass7EdgeW"
-	Dirt3NW
-		icon='Dirt.dmi'
-		icon_state="Dirt3NW"
-	Dirt3NE
-		icon='Dirt.dmi'
-		icon_state="Dirt3NE"
-	Dirt3SW
-		icon='Dirt.dmi'
-		icon_state="Dirt3SW"
-	Dirt3SE
-		icon='Dirt.dmi'
-		icon_state="Dirt3SE"
-	Sand19NW
-		icon='Dirt.dmi'
-		icon_state="Sand19NW"
-	Sand19NE
-		icon='Dirt.dmi'
-		icon_state="Sand19NE"
-	Sand19SW
-		icon='Dirt.dmi'
-		icon_state="Sand19SW"
-	Sand19SE
-		icon='Dirt.dmi'
-		icon_state="Sand19SE"
-	Sand19EdgeN
-		icon='Dirt.dmi'
-		icon_state="Sand19EdgeN"
-	Sand19EdgeS
-		icon='Dirt.dmi'
-		icon_state="Sand19EdgeS"
-	Sand19EdgeE
-		icon='Dirt.dmi'
-		icon_state="Sand19EdgeE"
-	Sand19EdgeW
-		icon='Dirt.dmi'
-		icon_state="Sand19EdgeW"
-	Grass16EdgeN
-		icon='Grass.dmi'
-		icon_state="Grass16EdgeN"
-	Grass16EdgeS
-		icon='Grass.dmi'
-		icon_state="Grass16EdgeS"
-	Grass16EdgeE
-		icon='Grass.dmi'
-		icon_state="Grass16EdgeE"
-	Grass16EdgeW
-		icon='Grass.dmi'
-		icon_state="Grass16EdgeW"
 
 
 obj/Turfs
 
 	IconsXLBig
 		icon='NewOther.dmi'
-		Icon1
-			icon_state="1"
-		Icon2
-			icon_state="2"
-		Icon3
-			icon_state="3"
-		Icon4
-			icon_state="4"
-		Icon5
-			icon_state="5"
-		Icon6
-			icon_state="6"
-		Icon7
-			icon_state="7"
-		Icon8
-			icon_state="8"
-		Icon9
-			icon_state="9"
-		Icon10
-			icon_state="10"
-		Icon11
-			icon_state="11"
-		Icon12
-			icon_state="12"
-		Icon13
-			icon_state="13"
-		Icon14
-			icon_state="14"
-		Icon15
-			icon_state="15"
-		Icon16
-			icon_state="16"
-		Icon17
-			icon_state="17"
-		Icon18
-			icon_state="18"
-		Icon19
-			icon_state="19"
-		Icon20
-			icon_state="20"
-		Icon21
-			icon_state="21"
-		Icon22
-			icon_state="22"
-		Icon23
-			icon_state="23"
-		Icon24
-			icon_state="24"
-		Icon25
-			icon_state="25"
-		Icon26
-			icon_state="26"
-		Icon27
-			icon_state="27"
-		Icon28
-			icon_state="28"
-		Icon29
-			icon_state="29"
-		Icon30
-			icon_state="30"
-		Icon31
-			icon_state="31"
-		Icon32
-			icon_state="32"
-		Icon33
-			icon_state="33"
-		Icon34
-			icon_state="34"
-		Icon35
-			icon_state="35"
-		Icon36
-			icon_state="36"
-		Icon37
-			icon_state="37"
-		Icon38
-			icon_state="38"
-		Icon39
-			icon_state="39"
-		Icon40
-			icon_state="40"
-		Icon41
-			icon_state="41"
-		Icon42
-			icon_state="42"
-		Icon43
-			icon_state="43"
-		Icon44
-			icon_state="44"
-		Icon45
-			icon_state="45"
 		Icon46
 			icon_state="46"
-		Icon47
-			icon_state="47"
-		Icon48
-			icon_state="48"
-		Icon49
-			icon_state="49"
-		Icon50
-			icon_state="50"
-		Icon51
-			icon_state="51"
-		Icon52
-			icon_state="52"
-		Icon53
-			icon_state="53"
-		Icon54
-			icon_state="54"
-		Icon55
-			icon_state="55"
-		Icon56
-			icon_state="56"
-		Icon57
-			icon_state="57"
-		Icon58
-			icon_state="58"
-		Icon59
-			icon_state="59"
-		Icon60
-			icon_state="60"
-		Icon61
-			icon_state="61"
-		Icon62
-			icon_state="62"
-		Icon63
-			icon_state="63"
-		Icon64
-			icon_state="64"
-		Icon65
-			icon_state="65"
-		Icon66
-			icon_state="66"
-		Icon67
-			icon_state="67"
-		Icon68
-			icon_state="68"
-		Icon69
-			icon_state="69"
-		Icon70
-			icon_state="70"
-		Icon71
-			icon_state="71"
-		Icon72
-			icon_state="72"
-		Icon73
-			icon_state="73"
-			layer = MOB_LAYER+1
-			density=1
-		Icon74
-			icon_state="74"
-			layer = MOB_LAYER+1
-			density=1
-		Icon75
-			icon_state="75"
-			layer = MOB_LAYER+1
-			density=1
 
 	IconsX
 		icon='NewObjects.dmi'
-		Icon1
-			icon_state="1"
-			density=1
-		Icon2
-			icon_state="2"
-			density=1
-		Icon3
-			icon_state="3"
-			density=1
-		Icon4
-			icon_state="4"
-			density=1
-		Icon5
-			icon_state="5"
-			density=1
-		Icon6
-			icon_state="6"
-			density=1
-		Icon7
-			icon_state="7"
-			density=1
-		Icon8
-			icon_state="8"
-		Icon9
-			icon_state="9"
-		Icon10
-			icon_state="10"
-		Icon11
-			icon_state="11"
-			density=1
-		Icon12
-			icon_state="12"
-			density=1
-		Icon13
-			icon_state="13"
-			density=1
-		Icon14
-			icon_state="14"
-			density=1
-		Icon15
-			icon_state="15"
-			density=1
-		Icon16
-			icon_state="16"
-			density=1
-		Icon17
-			icon_state="17"
-			density=1
-		Icon18
-			icon_state="18"
-			density=1
-		Icon19
-			icon_state="19"
-			density=1
-		Icon20
-			icon_state="20"
-		Icon21
-			icon_state="21"
-		Icon22
-			icon_state="22"
-		Icon23
-			icon_state="23"
-		Icon24
-			icon_state="24"
-		Icon25
-			icon_state="25"
-			density=1
-		Icon26
-			icon_state="26"
-			density=1
-		Icon27
-			icon_state="27"
-		Icon28
-			icon_state="28"
-			density=1
-			layer = MOB_LAYER+1
-		Icon29
-			icon_state="29"
-			density=1
-		Icon30
-			icon_state="30"
-			density=1
-		Icon31
-			icon_state="31"
-			density=1
-		Icon32
-			icon_state="32"
-			density=1
-		Icon33
-			icon_state="33"
-			density=1
-		Icon34
-			icon_state="34"
-			density=1
-		Icon35
-			icon_state="35"
-			density=1
-		Icon36
-			icon_state="36"
-			density=1
-		Icon37
-			icon_state="37"
-			density=1
-		Icon38
-			icon_state="38"
-		Icon39
-			icon_state="39"
-		Icon40
-			icon_state="40"
-		Icon41
-			icon_state="41"
-		Icon42
-			icon_state="42"
-			density=1
-		Icon43
-			icon_state="43"
-			density=1
-		Icon44
-			icon_state="44"
-			density=1
-		Icon45
-			icon_state="45"
-			density=1
-		Icon46
-			icon_state="46"
-			density=1
-		Icon47
-			icon_state="47"
-			density=1
-		Icon48
-			icon_state="48"
-			density=1
-		Icon49
-			icon_state="49"
-			density=1
-		Icon50
-			icon_state="50"
-			density=1
-		Icon51
-			icon_state="51"
-			density=1
-		Icon52
-			icon_state="52"
-			density=1
-		Icon53
-			icon_state="53"
-			density=1
-		Icon54
-			icon_state="54"
-			density=1
-		Icon55
-			icon_state="55"
-			density=1
-		Icon56
-			icon_state="56"
-		Icon57
-			icon_state="57"
-		Icon58
-			icon_state="58"
-		Icon59
-			icon_state="59"
-		Icon60
-			icon_state="60"
-		Icon61
-			icon_state="61"
-		Icon62
-			icon_state="62"
-		Icon63
-			icon_state="63"
-		Icon64
-			icon_state="64"
-		Icon65
-			icon_state="65"
-		Icon66
-			icon_state="66"
-		Icon67
-			icon_state="67"
-		Icon68
-			icon_state="68"
-		Icon69
-			icon_state="69"
-		Icon70
-			icon_state="70"
-		Icon71
-			icon_state="71"
-		Icon72
-			icon_state="72"
-		Icon73
-			icon_state="73"
-		Icon74
-			icon_state="74"
-		Icon75
-			icon_state="75"
-		Icon76
-			icon_state="76"
-		Icon77
-			icon_state="77"
-		Icon78
-			icon_state="78"
-			density=1
-		Icon79
-			icon_state="79"
-		Icon80
-			icon_state="80"
-		Icon81
-			icon_state="81"
-		Icon82
-			icon_state="82"
-		Icon83
-			icon_state="83"
-			density=1
-		Icon84
-			icon_state="84"
-			density=1
-		Icon85
-			icon_state="85"
-			density=1
-		Icon86
-			icon_state="86"
-			density=1
-		Icon87
-			icon_state="87"
-		Icon88
-			icon_state="88"
-		Icon89
-			icon_state="89"
-		Icon90
-			icon_state="90"
-		Icon91
-			icon_state="91"
-		Icon92
-			icon_state="92"
-		Icon93
-			icon_state="93"
-		Icon94
-			icon_state="94"
-		Icon95
-			icon_state="95"
-		Icon96
-			icon_state="96"
-		Icon97
-			icon_state="97"
-		Icon98
-			icon_state="98"
-		Icon99
-			icon_state="99"
-		Icon100
-			icon_state="100"
-		Icon101
-			icon_state="101"
-			density=1
-		Icon102
-			icon_state="102"
-			density=1
-		Icon103
-			icon_state="103"
-		Icon104
-			icon_state="104"
-		Icon105
-			icon_state="105"
-		Icon106
-			icon_state="106"
-		Icon107
-			icon_state="107"
-		Icon108
-			icon_state="108"
-		Icon109
-			icon_state="109"
-		Icon110
-			icon_state="110"
-		Icon111
-			icon_state="111"
-		Icon112
-			icon_state="112"
-		Icon113
-			icon_state="113"
-			density=1
-		Icon114
-			icon_state="114"
-		Icon115
-			icon_state="115"
-			density=1
-		Icon116
-			icon_state="116"
-		Icon117
-			icon_state="117"
-		Icon118
-			icon_state="118"
-		Icon119
-			icon_state="119"
-		Icon120
-			icon_state="120"
-		Icon121
-			icon_state="121"
-			density=1
-		Icon122
-			icon_state="122"
-			density=1
-		Icon123
-			icon_state="123"
-		Icon124
-			icon_state="124"
-		Icon125
-			icon_state="125"
-			density=1
-		Icon126
-			icon_state="126"
-		Icon127
-			icon_state="127"
-			density=1
-		Icon128
-			icon_state="128"
-			density=1
-		Icon129
-			icon_state="129"
-			density=1
-		Icon130
-			icon_state="130"
-			density=1
-		Icon131
-			icon_state="131"
-			density=1
-		Icon132
-			icon_state="132"
-			layer = MOB_LAYER-1
-		Icon133
-			icon_state="133"
-		Icon134
-			icon_state="134"
-		Icon135
-			icon_state="135"
-		Icon136
-			icon_state="136"
-		Icon137
-			icon_state="137"
-		Icon138
-			icon_state="138"
 		Icon139
 			icon_state="139"
 		Icon140
 			icon_state="140"
-		Icon141
-			icon_state="141"
-			density=1
-		Icon142
-			icon_state="142"
-		Icon143
-			icon_state="143"
-			density=1
-		Icon144
-			icon_state="144"
-		Icon145
-			icon_state="145"
-			density=1
-		Icon146
-			icon_state="146"
-			density=1
-		Icon147
-			icon_state="147"
-			density=1
-		Icon148
-			icon_state="148"
-		Icon149
-			icon_state="149"
-		Icon150
-			icon_state="150"
-		Icon151
-			icon_state="151"
-		Icon152
-			icon_state="152"
-			density=1
-		Icon153
-			icon_state="153"
-			density=1
-		Icon154
-			icon_state="154"
-		Icon155
-			icon_state="155"
-			density=1
-		Icon156
-			icon_state="156"
-			density=1
-		Icon157
-			icon_state="157"
-			density=1
-		Icon158
-			icon_state="158"
-		Icon159
-			icon_state="159"
-			density=1
-		Icon160
-			icon_state="160"
-			density=1
-		Icon161
-			icon_state="161"
-			density=1
-		Icon162
-			icon_state="162"
-		Icon163
-			icon_state="163"
-		Icon164
-			icon_state="164"
-		Icon165
-			icon_state="165"
-		Icon166
-			icon_state="166"
-		Icon167
-			icon_state="167"
-		Icon168
-			icon_state="168"
-		Icon169
-			icon_state="169"
-		Icon170
-			icon_state="170"
-		Icon171
-			icon_state="171"
-		Icon172
-			icon_state="172"
-		Icon173
-			icon_state="173"
-		Icon174
-			icon_state="174"
-		Icon175
-			icon_state="175"
-		Icon176
-			icon_state="176"
-	Door/Door2
-		icon='Doors.dmi'
-		icon_state="Closed2"
-		density=1
-	Door/TransparentDoor
-		icon='Doors.dmi'
-		icon_state="Closed3"
-		density=1
-		opacity=0
-		Glass=1
 	Door/LazerDoor
+		Buildable=1
 		LaserDoor3Wide
 			icon='Lazerdoor.dmi'
 			icon_state="Closed"
@@ -2852,6 +679,7 @@ obj/Turfs
 			Glass=1
 	Door
 		Destructable=0
+		Buildable=0
 		var/DoorID=0 //For LazerDoors.
 		var/typee
 		var/antispam
@@ -2888,7 +716,7 @@ obj/Turfs
 		proc/DoorToggle(mob/M, opening)
 			var/dur = 6
 			if(icon == 'Doors.dmi')
-				dur = (istype(src, /obj/Turfs/Door/Door2) || istype(src, /obj/Turfs/Door/TransparentDoor)) ? 10 : 15
+				dur = 15
 			antispam = 1
 			spawn(dur) antispam = null
 			if(opening) Open()
@@ -2906,12 +734,7 @@ obj/Turfs
 		proc/Open()
 			density=0
 			opacity=0
-			if(istype(src,/obj/Turfs/Door/Door2))
-				typee=2
-			else if(istype(src,/obj/Turfs/Door/TransparentDoor))
-				typee=3
-			else
-				typee=1
+			typee=1
 			if(icon=='Doors.dmi')
 				flick("Opening[typee]",src)
 				icon_state="Open[typee]"
@@ -2920,7 +743,7 @@ obj/Turfs
 				icon_state="Open"
 		proc/Close()
 			density=1
-			if(!istype(src,/obj/Turfs/Door/TransparentDoor)&&!istype(src,/obj/Turfs/Door/LazerDoor))
+			if(!istype(src,/obj/Turfs/Door/LazerDoor))
 				opacity=1
 			if(icon=='Doors.dmi')
 				flick("Closing[typee]",src)
@@ -3011,38 +834,18 @@ obj/Turfs
 		icon='Objects.dmi'
 		icon_state="Sign"
 		density=1
+		Buildable=0
 		Click()
 			if(usr && usr.client)
 				usr.client.SignReaderOpen(src)
 		Information_Panel
+			Buildable=1
 			icon='Objects.dmi'
 			icon_state="Sign2"
-		Sign3
-			icon='Objects.dmi'
-			icon_state="Sign3"
-		Sign4
-			icon='Objects.dmi'
-			icon_state="Sign4"
-		Sign5
-			icon='Objects.dmi'
-			icon_state="Sign5"
-		Sign6
-			icon='Objects.dmi'
-			icon_state="Sign6"
-		SignGrave1
-			icon='NewObjects.dmi'
-			icon_state="129"
 	CustomObj1
 		var/edge = FALSE
 		icon='ArtificalObj.dmi'
 		icon_state="QuestionMark"
-	Rock
-		icon='Gardening.dmi'
-		icon_state="Rock1"
-	LargeRock
-		density=1
-		icon='Gardening.dmi'
-		icon_state="Rock2"
 	SignTech1
 		icon='Lab2.dmi'
 		icon_state="WallDisplayA"
@@ -3055,173 +858,6 @@ obj/Turfs
 		Click()
 			if(usr && usr.client)
 				usr.client.SignReaderOpen(src)
-	VineWallOL1
-		icon='TurfOverlays.dmi'
-		icon_state="vinewall1"
-	VineWallOL2
-		icon='TurfOverlays.dmi'
-		icon_state="vinewall2"
-	VineWallOL3
-		icon='Gardening.dmi'
-		icon_state="Natural5"
-	VineWallOL4
-		icon='Gardening.dmi'
-		icon_state="Natural6"
-	VineWallOL5
-		icon='Gardening.dmi'
-		icon_state="Natural7"
-	WallCrackOL1
-		icon='TurfOverlays.dmi'
-		icon_state="crack1"
-	WallCrackOL2
-		icon='TurfOverlays.dmi'
-		icon_state="crack2"
-	WallCrackOL3
-		icon='TurfOverlays.dmi'
-		icon_state="crack3"
-	firewood
-		icon='Gardening.dmi'
-		icon_state="Firewood"
-		density=1
-	WaterRock
-		density=1
-		icon='Gardening.dmi'
-		icon_state="Rock4"
-	HellRock
-		density=1
-		icon='Gardening.dmi'
-		icon_state="Hellrock1"
-	HellRock2
-		density=1
-		icon='Gardening.dmi'
-		icon_state="Hellrock2"
-	HellRock3
-		density=1
-		icon='Gardening.dmi'
-		icon_state="Hellrock3"
-	LargeRock2
-		density=1
-		icon='Gardening.dmi'
-		icon_state="Rock3"
-	Rock1
-		icon='Gardening.dmi'
-		icon_state="Rock5"
-		density=1
-	Rock2
-		icon='Gardening.dmi'
-		icon_state="Rock6"
-		density=1
-	Stalagmite
-		density=1
-		icon='Gardening.dmi'
-		icon_state="Stalagmite"
-	Fence
-		density=1
-		icon='Gardening.dmi'
-		icon_state="Fence"
-	Rock3
-		icon='Gardening.dmi'
-		icon_state="Rock6"
-		density=1
-	Rock4
-		icon='Gardening.dmi'
-		icon_state="Rock7"
-		density=1
-	Flowers
-		icon='Gardening.dmi'
-		icon_state="FlowerBed"
-	Rock6
-		icon='Gardening.dmi'
-		icon_state="Rock8"
-		density=1
-	Bush1
-		icon='Gardening.dmi'
-		icon_state="Bush1"
-	Bush2
-		icon='Gardening.dmi'
-		icon_state="Bush2"
-	Bush3
-		icon='Gardening.dmi'
-		icon_state="Bush3"
-	Bush4
-		icon='Gardening.dmi'
-		icon_state="Bush4"
-	Bush5
-		icon='Gardening.dmi'
-		icon_state="Bush5"
-		density=1
-	SnowBush
-		icon='Gardening.dmi'
-		icon_state="Bush6"
-	Plant12
-		icon='Gardening.dmi'
-		icon_state="Plant1"
-		density=1
-	Plant11
-		icon='Gardening.dmi'
-		icon_state="Plant2"
-		density=1
-	Plant10
-		icon='Gardening.dmi'
-		icon_state="Plant3"
-		density=1
-	Plant16
-		icon='Gardening.dmi'
-		icon_state="Flowers1"
-	Plant15
-		icon='Gardening.dmi'
-		icon_state="Flowers2"
-	Plant21
-		icon='Gardening.dmi'
-		icon_state="Natural3"
-	Plant2
-		icon='Gardening.dmi'
-		icon_state="Plant4"
-		density=1
-	Plant3
-		icon='Gardening.dmi'
-		icon_state="Plant5"
-	Plant4
-		icon='Gardening.dmi'
-		icon_state="Plant6"
-	Plant5
-		icon='Gardening.dmi'
-		icon_state="Plant7"
-	Plant13
-		icon='Gardening.dmi'
-		icon_state="Bush7"
-	Plant14
-		icon='Gardening.dmi'
-		icon_state="Tree1"
-		density=1
-	Plant18
-		icon='Gardening.dmi'
-		icon_state="Tree2"
-		density=1
-	Plant6
-		icon='Gardening.dmi'
-		icon_state="Hellrock4"
-		density=1
-	Plant20
-		icon='Gardening.dmi'
-		icon_state="Hellrock5"
-		density=1
-	Plant19
-		icon='Gardening.dmi'
-		icon_state="Hellrock6"
-		density=1
-	Plant7
-		icon='Gardening.dmi'
-		icon_state="Tree3"
-		density=1
-	Plant8
-		icon='Gardening.dmi'
-		icon_state="Tree4"
-		density=1
-	Plant9
-		icon='Gardening.dmi'
-		icon_state="Tree5"
-		density=1
 	Console1
 		icon='Technology32x64.dmi'
 		icon_state="Console1"
@@ -3294,265 +930,8 @@ obj/Turfs
 		density=1
 		bound_width=64
 		layer=5
-	Table7
-		icon='Objects.dmi'
-		icon_state="Table1"
-		density=1
-	Table8
-		icon='Objects.dmi'
-		icon_state="Table2"
-		density=1
-	Table9
-		icon='Objects.dmi'
-		icon_state="Table3"
-		density=1
-	LargeTableL
-		icon='Large_Fancy_Table_White.dmi'
-		icon_state="Left"
-		density=1
-	LargeTableM
-		icon='Large_Fancy_Table_White.dmi'
-		icon_state="Mid"
-		density=1
-	LargeTableR
-		icon='Large_Fancy_Table_White.dmi'
-		icon_state="Right"
-		density=1
-	Whirlpool
-		icon='Gardening.dmi'
-		icon_state="Natural1"
-	bridgeN
-		icon='Edges.dmi'
-		icon_state="N"
-		density=1
-	bridgeS
-		icon='Edges.dmi'
-		icon_state="S"
-		density=1
-	bridgeE
-		icon='Edges.dmi'
-		icon_state="E"
-		density=1
-	bridgeW
-		icon='Edges.dmi'
-		icon_state="W"
-		density=1
-	Chest
-		icon='Objects.dmi'
-		icon_state="Chest"
-	HellPot
-		icon='Objects.dmi'
-		icon_state="Pot1"
-		density=1
-		New()
-			var/image/A=image(icon='Objects.dmi',icon_state="Pot2",pixel_y=32)
-			overlays.Remove(A)
-			overlays.Add(A)
-			..()
-	Apples
-		icon='Objects.dmi'
-		icon_state="Apples"
-	Book
-		icon='Objects.dmi'
-		icon_state="Book"
-	Light
-		icon='Objects.dmi'
-		icon_state="Light"
-		density=1
 
 
-	Glass
-		icon='Objects.dmi'
-		icon_state="Glass"
-		density=1
-		layer=MOB_LAYER+1
-	RoofGlass
-		icon='Objects.dmi'
-		icon_state="Glass"
-		density=1
-		opacity=0
-		Grabbable=0
-		FlyOverAble=0
-		Glass=1
-		Bump(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Table6
-		icon='Objects.dmi'
-		icon_state="Table4"
-		density=1
-		layer=4
-	Table5
-		icon='Objects.dmi'
-		icon_state="TableL"
-		density=1
-	Table3
-		icon='Objects.dmi'
-		icon_state="TableR"
-		density=1
-	Table4
-		icon='Objects.dmi'
-		icon_state="TableM"
-		density=1
-	Log
-		density=1
-		New()
-			var/image/A=image(icon='Objects.dmi',icon_state="Log1",pixel_x=-16)
-			var/image/B=image(icon='Objects.dmi',icon_state="Log2",pixel_x=16)
-			overlays.Remove(A,B)
-			overlays.Add(A,B)
-			..()
-	FancyCouch
-		New()
-			var/image/A=image(icon='Objects.dmi',icon_state="CouchL",pixel_x=-16)
-			var/image/B=image(icon='Objects.dmi',icon_state="CouchR",pixel_x=16)
-			overlays.Remove(A,B)
-			overlays.Add(A,B)
-			..()
-
-	Jugs
-		icon='Objects.dmi'
-		icon_state="Jugs"
-		density=1
-	Hay
-		icon='Objects.dmi'
-		icon_state="Hay"
-		density=1
-	Clock
-		icon='Objects.dmi'
-		icon_state="Clock"
-		density=1
-
-	Waterpot
-		icon='Objects.dmi'
-		icon_state="PotWater"
-		density=1
-
-	Stove
-		icon='Objects.dmi'
-		icon_state="Stove"
-		density=1
-	Drawer
-		icon='Objects.dmi'
-		icon_state="Drawers"
-		density=1
-		New()
-			var/image/A=image(icon='Objects.dmi',icon_state="DrawersT",pixel_y=32)
-			overlays.Remove(A)
-			overlays.Add(A)
-			..()
-	Bed
-		icon='Objects.dmi'
-		icon_state="BedT"
-		New()
-			var/image/A=image(icon='Objects.dmi',icon_state="Bed",pixel_y=-32)
-			overlays.Remove(A)
-			overlays.Add(A)
-			..()
-	LargeBed
-		icon='LargeBed.dmi'
-	JapanBed
-		icon='BedJapan.dmi'
-		layer=MOB_LAYER-1
-		pixel_x=-16
-		pixel_y=-28
-		density=0
-		New()
-			var/image/A=image(icon='BedJapan.dmi', icon_state="Cover", layer=MOB_LAYER+1)
-			src.overlays.Remove(A)
-			src.overlays.Add(A)
-			..()
-	JapanBedPink
-		icon='BedJapanPink.dmi'
-		layer=MOB_LAYER-1
-		pixel_x=-16
-		pixel_y=-28
-		density=0
-		New()
-			var/image/A=image(icon='BedJapanPink.dmi', icon_state="Cover", layer=MOB_LAYER+1)
-			src.overlays.Remove(A)
-			src.overlays.Add(A)
-			..()
-	Pew_Bible
-		icon='Pew.dmi'
-		layer=MOB_LAYER-1
-		density=0
-		New()
-			var/image/A=image(icon='Pew.dmi', icon_state="Bible", layer=MOB_LAYER+1)
-			src.overlays.Remove(A)
-			src.overlays.Add(A)
-			..()
-	Pew_No_Bible
-		icon='Pew.dmi'
-		layer=MOB_LAYER-1
-		density=0
-		New()
-			var/image/A=image(icon='Pew.dmi', icon_state="No Bible", layer=MOB_LAYER+1)
-			src.overlays.Remove(A)
-			src.overlays.Add(A)
-			..()
-	Bench
-		icon='Bench.png'
-	Bench2
-		icon='Bench2.png'
-	BenchV
-		icon='BenchV.png'
-	BenchV2
-		icon='BenchV2.png'
-	Toilet
-		icon='Toilet.png'
-	Torch1
-		icon='Objects.dmi'
-		icon_state="Torch1"
-		density=1
-	Torch2
-		icon='Objects.dmi'
-		icon_state="Torch2"
-		density=1
-	Torch3
-		icon='Objects.dmi'
-		icon_state="Torch3"
-		density=1
-	Fire
-		icon='Objects.dmi'
-		icon_state="Fire"
-		density=1
-	barrel
-		icon='Objects.dmi'
-		icon_state="Barrel"
-		density=1
-	chair
-		icon='Objects.dmi'
-		icon_state="Chair"
-	Stool
-		icon='ArtificalObj.dmi'
-		icon_state="Stool"
-	box2
-		icon='Objects.dmi'
-		icon_state="Box"
-		density=1
-	Laundry_Basket
-		icon='BasketLaundry.png'
-		density=1
-		pixel_x=3
-	Full_Laundry_Basket
-		icon='BasketLaundryFull.png'
-		density=1
-		pixel_x=3
-	Folded_Laundry_Basket
-		icon='BasketLaundryFolded.png'
-		density=1
-		pixel_x=3
-	Wall_Clock
-		icon='Clock2.png'
-		density=1
-		layer=OBJ_LAYER+1
-	Drawers
-		icon='Drawers2.png'
-		density=1
-		pixel_x=16
-		bound_width=64
-		layer=TURF_LAYER+1
 	Dryer
 		icon='Dryer.png'
 		density=1
@@ -3562,303 +941,11 @@ obj/Turfs
 		density=1
 		pixel_x=4
 		layer=OBJ_LAYER+1
-	Plunger
-		icon='Plunger.png'
-		density=1
-		layer=OBJ_LAYER
 	Radio_Stand
 		icon='RadioStand.png'
 		density=1
 		layer=MOB_LAYER+1
-	Sink_and_Mirror
-		icon='SinkMirrorCombo.png'
-		density=1
-		bound_height=64
-		layer=OBJ_LAYER+1
-	Soap
-		icon='Soap.png'
-		density=1
-		layer=OBJ_LAYER+1
-	Towel_Rack
-		icon='TowelRack.png'
-		density=1
-		layer=OBJ_LAYER+1
-	Lunchroom_Table
-		icon='Table_Lunchroom.dmi'
-		icon_state="Table"
-		bound_width=64
-		bound_height=96
-		density=1
-		layer=MOB_LAYER+1
-		New()
-			var/image/a1=image(icon='Table_Lunchroom.dmi', icon_state="Bench", pixel_x=-48, layer=MOB_LAYER-1)
-			var/image/a2=image(icon='Table_Lunchroom.dmi', icon_state="Bench", pixel_x=48, layer=MOB_LAYER-1)
-			src.overlays.Remove(a1)
-			src.overlays.Remove(a2)
-			src.overlays.Add(a1)
-			src.overlays.Add(a2)
-			..()
-	Floor_Fern
-		icon='FloorFern.png'
-		pixel_x=-6
-		pixel_y=0
-		layer=MOB_LAYER-1
-		density=0
-	Tall_Fern
-		icon='TallFern.png'
-		pixel_x=-16
-		pixel_y=-10
-		layer=4
-		density=1
-	Flower_Fern
-		icon='FlowerFern.png'
-		pixel_x=0
-		pixel_y=0
-		layer=3
-		density=0
-	Flower_Fern_Red
-		icon='FlowerFernRed.png'
-		pixel_x=0
-		pixel_y=0
-		layer=4
-		density=0
-	Jungle_Curved_Tree
-		icon='JungleCurvedTree.png'
-		pixel_x=-66
-		pixel_y=-8
-		layer=4
-		density=1
-	Jungle_Straight_Tree
-		icon='JungleStraightTree.png'
-		pixel_x=-62
-		pixel_y=-13
-		layer=4
-		density=1
-	Jungle_Fluffy_Tree
-		icon='JungleFluffyTree.png'
-		pixel_x=-50
-		pixel_y=-10
-		layer=4
-		density=1
-	Jungle_Palm_Tree
-		icon='JunglePalmTree.png'
-		pixel_x=-16
-		pixel_y=-4
-		layer=4
-		density=1
-	Jungle_Trunk
-		icon='JungleTrunk.png'
-		pixel_x=-12
-		pixel_y=-4
-		layer=4
-		density=1
-	Monochrome_Tree_One
-		icon='one.png'
-		pixel_x=-36
-		pixel_y=-4
-		layer=4
-		density=1
-	Monochrome_Tree_Two
-		icon='two.png'
-		pixel_x=-36
-		pixel_y=-4
-		layer=4
-		density=1
-	Monochrome_Tree_Three
-		icon='three.png'
-		pixel_x=-36
-		pixel_y=-4
-		layer=4
-		density=1
-	Monochrome_Tree_Four
-		icon='four.png'
-		pixel_x=-36
-		pixel_y=-4
-		layer=4
-		density=1
-	Monochrome_Tree_Five
-		icon='five.png'
-		pixel_x=-36
-		pixel_y=-4
-		layer=4
-		density=1
-	Monochrome_Tree_Six
-		icon='six.png'
-		pixel_x=-36
-		pixel_y=-4
-		layer=4
-		density=1
-	Monochrome_Tree_Seven
-		icon='seven.png'
-		pixel_x=-12
-		pixel_y=-4
-		layer=4
-		density=1
-	Monochrome_Tree_Eight
-		icon='eight.png'
-		pixel_x=-12
-		pixel_y=-4
-		layer=4
-		density=1
-	Monochrome_Tree_Nine
-		icon='nine.png'
-		pixel_x=-12
-		pixel_y=-4
-		layer=4
-		density=1
-	Monochrome_Tree_Ten
-		icon='ten.png'
-		pixel_x=-66
-		pixel_y=-4
-		layer=4
-		density=1
 
-obj/Turfs/Trees
-	SmallPine
-		icon='Trees.dmi'
-		icon_state="P2"
-		density=1
-		New()
-			var/image/A=image(icon='Trees.dmi',icon_state="P5",pixel_y=0,pixel_x=32,layer=5)
-			var/image/E=image(icon='Trees.dmi',icon_state="P1",pixel_y=0,pixel_x=-32,layer=5)
-			var/image/B=image(icon='Trees.dmi',icon_state="P0",pixel_y=-32,pixel_x=0,layer=5)
-			var/image/C=image(icon='Trees.dmi',icon_state="P3",pixel_y=32,pixel_x=-32,layer=5)
-			var/image/D=image(icon='Trees.dmi',icon_state="P4",pixel_y=32,pixel_x=0,layer=5)
-			overlays.Remove(A,B,C,D,E)
-			overlays.Add(A,B,C,D,E)
-			..()
-	RedTree
-		density=1
-		New()
-			var/image/A=image(icon='Trees.dmi',icon_state="R1",pixel_y=32,pixel_x=-32,layer=5)
-			var/image/B=image(icon='Trees.dmi',icon_state="R2",pixel_y=0,pixel_x=0,layer=5)
-			var/image/C=image(icon='Trees.dmi',icon_state="R3",pixel_y=32,pixel_x=32,layer=5)
-			var/image/D=image(icon='Trees.dmi',icon_state="R4",pixel_y=0,pixel_x=-32,layer=5)
-			var/image/E=image(icon='Trees.dmi',icon_state="R5",pixel_y=32,pixel_x=0,layer=5)
-			var/image/F=image(icon='Trees.dmi',icon_state="R6",pixel_y=0,pixel_x=32,layer=5)
-			overlays.Remove(A,B,C,D,E,F)
-			overlays.Add(A,B,C,D,E,F)
-			..()
-	BigHousePlant
-		density=1
-		icon='Gardening.dmi'
-		icon_state="Plant"
-		New()
-			var/image/A=image(icon='Gardening.dmi',icon_state="PlantT",pixel_y=32,pixel_x=0,layer=5)
-			overlays.Remove(A)
-			overlays.Add(A)
-			..()
-	Oak
-		density=1
-		New()
-			var/image/A=image(icon='Trees.dmi',icon_state="Z1",pixel_y=0,pixel_x=-16,layer=5)
-			var/image/B=image(icon='Trees.dmi',icon_state="Z2",pixel_y=0,pixel_x=16,layer=5)
-			var/image/C=image(icon='Trees.dmi',icon_state="Z3",pixel_y=32,pixel_x=-16,layer=5)
-			var/image/D=image(icon='Trees.dmi',icon_state="Z4",pixel_y=32,pixel_x=16,layer=5)
-			var/image/E=image(icon='Trees.dmi',icon_state="Z5",pixel_y=64,pixel_x=-16,layer=5)
-			var/image/F=image(icon='Trees.dmi',icon_state="Z6",pixel_y=64,pixel_x=16,layer=5)
-			overlays.Remove(A,B,C,D,E,F)
-			overlays.Add(A,B,C,D,E,F)
-			..()
-	RoundTree
-		density=1
-		New()
-			var/image/A=image(icon='Trees.dmi',icon_state="01",pixel_y=0,pixel_x=-16,layer=5)
-			var/image/B=image(icon='Trees.dmi',icon_state="02",pixel_y=0,pixel_x=16,layer=5)
-			var/image/C=image(icon='Trees.dmi',icon_state="03",pixel_y=32,pixel_x=-16,layer=5)
-			var/image/D=image(icon='Trees.dmi',icon_state="04",pixel_y=32,pixel_x=16,layer=5)
-			overlays.Remove(A,B,C,D)
-			overlays.Add(A,B,C,D)
-			..()
-	Tree
-		density=1
-		icon='Trees.dmi'
-		icon_state="Bottom"
-		New()
-			var/image/B=image(icon='Trees.dmi',icon_state="Middle",pixel_y=32,pixel_x=0,layer=5)
-			var/image/C=image(icon='Trees.dmi',icon_state="Top",pixel_y=64,pixel_x=0,layer=5)
-			overlays.Remove(B,C)
-			overlays.Add(B,C)
-			..()
-	Palm
-		density=1
-		New()
-			var/image/A=image(icon='Trees.dmi',icon_state="A1",pixel_y=0,pixel_x=-16,layer=5)
-			var/image/B=image(icon='Trees.dmi',icon_state="A2",pixel_y=0,pixel_x=16,layer=5)
-			var/image/C=image(icon='Trees.dmi',icon_state="A3",pixel_y=32,pixel_x=-16,layer=5)
-			var/image/D=image(icon='Trees.dmi',icon_state="A4",pixel_y=32,pixel_x=16,layer=5)
-			var/image/E=image(icon='Trees.dmi',icon_state="A5",pixel_y=64,pixel_x=-16,layer=5)
-			var/image/F=image(icon='Trees.dmi',icon_state="A6",pixel_y=64,pixel_x=16,layer=5)
-			var/image/G=image(icon='Trees.dmi',icon_state="A7",pixel_y=96,pixel_x=-16,layer=5)
-			var/image/H=image(icon='Trees.dmi',icon_state="A8",pixel_y=96,pixel_x=16,layer=5)
-			overlays.Remove(A,B,C,D,E,F,G,H)
-			overlays.Add(A,B,C,D,E,F,G,H)
-			..()
-	LargePine
-		density=1
-		New()
-			var/image/A=image(icon='Trees.dmi',icon_state="X1",pixel_y=0,pixel_x=-16,layer=5)
-			var/image/B=image(icon='Trees.dmi',icon_state="X2",pixel_y=0,pixel_x=16,layer=5)
-			var/image/C=image(icon='Trees.dmi',icon_state="X3",pixel_y=32,pixel_x=-16,layer=5)
-			var/image/D=image(icon='Trees.dmi',icon_state="X4",pixel_y=32,pixel_x=16,layer=5)
-			var/image/E=image(icon='Trees.dmi',icon_state="X5",pixel_y=64,pixel_x=-16,layer=5)
-			var/image/F=image(icon='Trees.dmi',icon_state="X6",pixel_y=64,pixel_x=16,layer=5)
-			overlays.Remove(A,B,C,D,E,F)
-			overlays.Add(A,B,C,D,E,F)
-			..()
-	LargePineSnow
-		density=1
-		New()
-			var/image/A=image(icon='Trees.dmi',icon_state="S1",pixel_y=0,pixel_x=-16,layer=5)
-			var/image/B=image(icon='Trees.dmi',icon_state="S2",pixel_y=0,pixel_x=16,layer=5)
-			var/image/C=image(icon='Trees.dmi',icon_state="S3",pixel_y=32,pixel_x=-16,layer=5)
-			var/image/D=image(icon='Trees.dmi',icon_state="S4",pixel_y=32,pixel_x=16,layer=5)
-			var/image/E=image(icon='Trees.dmi',icon_state="S5",pixel_y=64,pixel_x=-16,layer=5)
-			var/image/F=image(icon='Trees.dmi',icon_state="S6",pixel_y=64,pixel_x=16,layer=5)
-			overlays.Remove(A,B,C,D,E,F)
-			overlays.Add(A,B,C,D,E,F)
-			..()
-	RedPine
-		density=1
-		New()
-			var/image/A=image(icon='Trees.dmi',icon_state="A1",pixel_y=0,pixel_x=-16,layer=5)
-			var/image/B=image(icon='Trees.dmi',icon_state="A2",pixel_y=0,pixel_x=16,layer=5)
-			var/image/C=image(icon='Trees.dmi',icon_state="A3",pixel_y=32,pixel_x=-16,layer=5)
-			var/image/D=image(icon='Trees.dmi',icon_state="A4",pixel_y=32,pixel_x=16,layer=5)
-			var/image/E=image(icon='Trees.dmi',icon_state="A5",pixel_y=64,pixel_x=-16,layer=5)
-			var/image/F=image(icon='Trees.dmi',icon_state="A6",pixel_y=64,pixel_x=16,layer=5)
-			overlays.Remove(A,B,C,D,E,F)
-			overlays.Add(A,B,C,D,E,F)
-			..()
-
-	NamekTree
-		density=1
-		New()
-			overlays=null
-			switch(pick(1,2,3,4))
-				if(1)
-					var/image/A=image(icon='Trees.dmi',icon_state="NT2",pixel_y=32,layer=5)
-					var/image/B=image(icon='Trees.dmi',icon_state="NT1")
-					overlays.Add(A,B)
-				if(2)
-					var/image/A=image(icon='Trees.dmi',icon_state="Bottom1")
-					var/image/B=image(icon='Trees.dmi',icon_state="Middle1",pixel_y=32)
-					var/image/C=image(icon='Trees.dmi',icon_state="Top1",pixel_y=64)
-					overlays.Add(A,B,C)
-				if(3)
-					var/image/A=image(icon='Trees.dmi',icon_state="T0")
-					var/image/B=image(icon='Trees.dmi',icon_state="T1",pixel_y=32)
-					var/image/C=image(icon='Trees.dmi',icon_state="T2",pixel_y=64)
-					var/image/D=image(icon='Trees.dmi',icon_state="T3",pixel_y=64,pixel_x=32)
-					overlays.Add(A,B,C,D)
-				if(4)
-					var/image/A=image(icon='Trees.dmi',icon_state="N1")
-					var/image/B=image(icon='Trees.dmi',icon_state="N2",pixel_y=32)
-					var/image/C=image(icon='Trees.dmi',icon_state="N3",pixel_y=64)
-					var/image/D=image(icon='Trees.dmi',icon_state="N4",pixel_y=32,pixel_x=32)
-					var/image/E=image(icon='Trees.dmi',icon_state="N5",pixel_y=64,pixel_x=32)
-					overlays.Add(A,B,C,D,E)
-			..()
 
 turf/Special
 	Buildable=0
@@ -3938,6 +1025,7 @@ turf/Special
 		var/Z
 		Enter(mob/A)
 			if(istype(A,/mob))
+				LoadBeforeMove(A)
 				A.loc=locate(X,Y,Z)
 			else
 				del(A)
@@ -4132,6 +1220,8 @@ obj/Special
 		Grabbable=0
 		icon='Lab.dmi'
 		icon_state="WarpLocked"
+		pixel_x=(TILE_PX-32)/2
+		pixel_y=(TILE_PX-32)/2
 		Health=1.#INF
 	Teleporter2
 		var/SetSpawn = null
@@ -4145,6 +1235,8 @@ obj/Special
 		density=1
 		Grabbable=0
 		icon='SparkleYellow.dmi'
+		pixel_x=(TILE_PX-32)/2
+		pixel_y=(TILE_PX-32)/2
 		var/gotoX
 		var/gotoY
 		var/gotoZ
@@ -4186,6 +1278,8 @@ obj/Special
 			Savable=0
 		Depths
 			icon='DeathBallStrong.dmi'
+			pixel_x=0
+			pixel_y=0
 			HellTeleport=1
 			gotoX=320
 			gotoY=342
@@ -4218,12 +1312,12 @@ obj/Special
 	PlanetLooperNS //The North/South Planet Looper Object. These should be placed ideally at 1X/1Y and 1X/500Y respectively.
 		density=1
 		Health=1.#INF
-		bound_width=32*500
+		bound_width=TILE_PX*500
 
 	PlanetLooperEW //The East/West Planet Looper Object. These should be placed ideally at 1X/1Y and 500X/1Y respectively.
 		density=1
 		Health=1.#INF
-		bound_height=32*500
+		bound_height=TILE_PX*500
 
 	midgarTrainWallBottom
 		icon='TrainInterior.dmi'
@@ -4286,11 +1380,6 @@ obj/Special
 		Destructable=0
 
 obj/Turfs/Edges
-	RockEdgeN
-		icon='Edges.dmi'
-		icon_state="1"
-		dir=NORTH
-		name="Rock Edge"
 	RockEdgeS
 		icon='Edges.dmi'
 		icon_state="1"
@@ -4306,11 +1395,6 @@ obj/Turfs/Edges
 		icon_state="1"
 		dir=EAST
 		Buildable=0
-	RockEdge2N
-		icon='Edges.dmi'
-		icon_state="2"
-		dir=NORTH
-		name="Rock Edge 2"
 	RockEdge2S
 		icon='Edges.dmi'
 		icon_state="2"
@@ -4326,10 +1410,6 @@ obj/Turfs/Edges
 		icon_state="2"
 		dir=EAST
 		Buildable=0
-	RockGray2N
-		icon='grayrockedges.dmi'
-		dir=NORTH
-		name="Gray Rock Edge"
 	RockGray2S
 		icon='grayrockedges.dmi'
 		dir=SOUTH
@@ -4342,11 +1422,6 @@ obj/Turfs/Edges
 		icon='grayrockedges.dmi'
 		dir=EAST
 		Buildable=0
-	Edge3N
-		icon='Edges.dmi'
-		icon_state="3"
-		dir=NORTH
-		name="Edge 3"
 	Edge3S
 		icon='Edges.dmi'
 		icon_state="3"
@@ -4362,11 +1437,6 @@ obj/Turfs/Edges
 		icon_state="3"
 		dir=EAST
 		Buildable=0
-	Edge4N
-		icon='Edges.dmi'
-		icon_state="4"
-		dir=NORTH
-		name="Edge 4"
 	Edge4S
 		icon='Edges.dmi'
 		icon_state="4"
@@ -4382,11 +1452,6 @@ obj/Turfs/Edges
 		icon_state="4"
 		dir=EAST
 		Buildable=0
-	Edge5N
-		icon='Edges.dmi'
-		icon_state="5"
-		dir=NORTH
-		name="Edge 5"
 	Edge5S
 		icon='Edges.dmi'
 		icon_state="5"
@@ -4402,11 +1467,6 @@ obj/Turfs/Edges
 		icon_state="5"
 		dir=EAST
 		Buildable=0
-	Edge6N
-		icon='Edges.dmi'
-		icon_state="6"
-		dir=NORTH
-		name="Edge 6"
 	Edge6S
 		icon='Edges.dmi'
 		icon_state="6"
@@ -4422,11 +1482,6 @@ obj/Turfs/Edges
 		icon_state="6"
 		dir=EAST
 		Buildable=0
-	MetalEdgeN
-		icon='Icons/Objects/EdgesDir.dmi'
-		icon_state="metal"
-		dir=NORTH
-		name="Metal Edge"
 	MetalEdgeS
 		icon='Icons/Objects/EdgesDir.dmi'
 		icon_state="metal"
@@ -4442,11 +1497,6 @@ obj/Turfs/Edges
 		icon_state="metal"
 		dir=WEST
 		Buildable=0
-	DarkEdgeN
-		icon='Icons/Objects/EdgesDir.dmi'
-		icon_state="dark"
-		dir=NORTH
-		name="Dark Edge"
 	DarkEdgeS
 		icon='Icons/Objects/EdgesDir.dmi'
 		icon_state="dark"
@@ -4462,11 +1512,6 @@ obj/Turfs/Edges
 		icon_state="dark"
 		dir=WEST
 		Buildable=0
-	GrayEdgeN
-		icon='Edges.dmi'
-		icon_state="7"
-		dir=NORTH
-		name="Gray Edge"
 	GrayEdgeS
 		icon='Edges.dmi'
 		icon_state="7"
@@ -4483,49 +1528,501 @@ obj/Turfs/Edges
 		dir=WEST
 		Buildable=0
 
-
-obj/Turfs/Surf
-	icon='Surf.dmi'
-	FireSurf
-		icon_state="8"
-	Water10Surf
-		icon_state="1"
-	Water10Surf2
-		icon_state="1N"
-	Water9Surf
-		icon_state="6"
-	Water9Surf2
-		icon_state="6N"
-	Water2Surf
-		icon_state="2"
-	Water2Surf2
-		icon_state="2N"
-	Water8Surf
-		icon_state="4"
-	Water8Surf2
-		icon_state="4N"
-	Water3Surf
-		icon_state="3"
-	Water3Surf2
-		icon_state="3N"
-	Water5Surf
-		icon_state="5"
-	Water5Surf2
-		icon_state="5N"
-	Water1Surf
-		icon_state="7"
-	Water1Surf2
-		icon_state="7N"
-	Water9Surf
-		icon_state="9"
-	Water9Surf2
-		icon_state="9N"
-	Water9Surf3
-		icon_state="9W"
-	Water9Surf4
-		icon_state="9E"
-	Water99
-		icon_state="99"
-	Water99S
-		icon_state="99S"
-
+/turf/KatieTurf/Floor/Floor_17/Buildable = 0
+/turf/KatieTurf/Floor/Floor_18/Buildable = 0
+/turf/KatieTurf/Floor/Floor_19/Buildable = 0
+/turf/KatieTurf/Floor/Floor_22/Buildable = 0
+/turf/KatieTurf/Floor/Floor_24/Buildable = 0
+/turf/KatieTurf/Floor/Floor_25/Buildable = 0
+/turf/KatieTurf/Floor/Floor_7/Buildable = 0
+/turf/KatieTurf/Floor/Floor_9/Buildable = 0
+/turf/KatieTurf/Roof/Roof_22/Buildable = 0
+/turf/KatieTurf/Roof/Roof_23/Buildable = 0
+/turf/KatieTurf/Roof/Roof_24/Buildable = 0
+/turf/KatieTurf/Roof/Roof_25/Buildable = 0
+/turf/KatieTurf/Roof_Obj/Roof_13/Buildable = 0
+/turf/KatieTurf/Roof_Obj/Roof_14/Buildable = 0
+/turf/KatieTurf/Roof_Obj/Roof_15/Buildable = 0
+/turf/KatieTurf/Roof_Obj/Roof_16/Buildable = 0
+/turf/KatieTurf/Roof_Obj/Roof_3/Buildable = 0
+/turf/KatieTurf/Roof_Obj/Roof_4/Buildable = 0
+/turf/KatieTurf/Roof_Obj/Roof_5/Buildable = 0
+/turf/KatieTurf/Roof_Obj/Roof_6/Buildable = 0
+/turf/KatieTurf/Roof_Obj/Roof_7/Buildable = 0
+/turf/KatieTurf/Space/Buildable = 0
+/turf/KatieTurf/Space/Floors/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_0/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_1/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_10/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_100/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_101/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_102/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_103/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_104/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_105/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_106/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_107/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_108/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_109/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_110/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_111/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_112/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_113/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_114/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_115/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_116/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_117/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_118/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_119/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_120/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_121/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_122/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_123/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_124/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_125/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_126/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_127/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_128/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_129/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_130/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_131/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_132/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_133/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_134/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_135/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_136/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_137/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_138/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_139/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_140/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_141/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_142/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_143/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_144/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_145/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_146/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_147/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_148/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_149/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_150/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_151/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_152/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_153/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_154/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_155/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_156/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_157/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_158/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_159/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_16/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_160/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_161/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_162/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_163/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_164/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_165/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_166/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_167/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_168/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_169/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_17/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_170/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_171/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_172/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_173/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_174/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_175/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_176/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_177/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_178/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_179/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_18/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_180/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_181/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_182/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_183/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_184/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_185/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_186/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_187/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_188/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_189/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_19/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_190/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_191/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_192/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_193/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_194/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_195/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_196/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_197/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_198/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_199/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_2/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_20/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_200/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_201/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_202/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_203/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_204/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_205/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_206/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_207/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_208/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_209/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_21/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_210/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_211/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_212/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_213/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_214/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_215/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_216/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_217/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_218/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_219/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_22/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_220/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_221/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_222/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_223/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_224/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_225/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_226/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_227/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_228/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_229/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_23/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_230/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_231/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_232/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_233/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_234/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_235/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_236/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_237/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_238/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_239/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_24/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_240/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_241/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_242/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_243/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_244/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_245/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_246/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_247/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_248/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_249/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_25/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_250/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_251/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_252/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_253/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_254/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_255/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_256/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_257/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_258/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_259/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_26/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_260/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_261/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_262/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_263/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_264/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_265/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_266/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_267/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_268/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_269/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_27/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_270/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_271/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_272/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_273/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_274/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_275/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_276/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_277/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_278/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_279/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_28/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_280/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_281/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_282/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_283/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_284/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_285/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_286/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_287/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_288/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_289/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_29/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_290/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_291/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_292/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_293/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_294/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_295/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_296/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_297/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_298/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_299/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_3/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_30/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_300/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_301/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_302/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_303/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_304/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_305/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_306/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_307/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_308/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_309/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_31/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_310/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_311/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_312/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_313/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_314/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_315/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_316/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_317/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_318/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_319/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_32/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_320/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_321/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_322/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_323/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_324/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_325/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_326/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_327/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_328/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_329/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_33/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_330/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_331/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_332/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_333/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_334/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_335/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_336/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_337/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_338/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_34/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_35/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_36/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_37/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_38/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_39/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_4/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_40/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_41/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_42/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_43/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_44/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_45/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_46/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_47/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_48/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_49/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_5/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_50/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_51/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_52/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_53/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_54/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_55/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_56/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_57/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_58/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_59/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_6/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_60/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_61/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_62/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_63/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_64/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_65/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_66/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_67/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_68/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_69/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_7/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_70/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_71/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_72/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_73/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_74/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_75/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_76/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_77/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_78/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_79/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_8/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_80/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_81/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_82/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_83/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_84/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_85/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_86/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_87/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_88/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_89/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_9/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_90/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_91/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_92/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_93/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_94/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_95/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_96/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_97/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_98/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_99/Buildable = 0
+/turf/KatieTurf/Space/Roof/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_0/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_1/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_10/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_11/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_12/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_13/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_14/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_15/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_16/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_17/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_18/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_19/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_2/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_20/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_21/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_22/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_23/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_24/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_25/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_26/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_27/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_28/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_29/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_3/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_30/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_31/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_32/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_33/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_34/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_35/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_36/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_37/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_38/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_39/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_4/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_40/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_41/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_42/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_43/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_44/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_45/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_46/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_47/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_48/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_49/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_5/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_50/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_51/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_52/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_53/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_54/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_55/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_56/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_57/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_58/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_59/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_6/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_60/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_61/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_62/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_63/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_7/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_8/Buildable = 0
+/turf/KatieTurf/Space/Roof/Roof_9/Buildable = 0
+/turf/KatieTurf/Wall/Wall_29/Buildable = 0
+/turf/KatieTurf/Wall/Wall_35/Buildable = 0
+/turf/KatieTurf/Wall/Wall_36/Buildable = 0
+/turf/KatieTurf/Wall/Wall_37/Buildable = 0
+/turf/KatieTurf/Wall/Wall_38/Buildable = 0
+/turf/KatieTurf/Wall/Wall_8/Buildable = 0
+/turf/MidgarTiles/Buildable = 0
+/turf/MidgarTiles/MidgarBelt/Buildable = 0
+/turf/MidgarTiles/MidgarGrate/Buildable = 0
+/turf/MidgarTiles/MidgarGrate2/Buildable = 0
+/turf/MidgarTiles/MidgarGrate3/Buildable = 0
+/turf/MidgarTiles/MidgarLadder/Buildable = 0
+/turf/MidgarTiles/MidgarLadder2/Buildable = 0
+/turf/MidgarTiles/MidgarLadder3/Buildable = 0
+/turf/MidgarTiles/MidgarLightWall/Buildable = 0
+/turf/MidgarTiles/MidgarLightWall1/Buildable = 0
+/turf/MidgarTiles/MidgarLightWall2/Buildable = 0
+/turf/MidgarTiles/MidgarLightWall3/Buildable = 0
+/turf/MidgarTiles/MidgarRapeWindow/Buildable = 0
+/turf/MidgarTiles/MidgarRoofEast/Buildable = 0
+/turf/MidgarTiles/MidgarRoofNE/Buildable = 0
+/turf/MidgarTiles/MidgarRoofNW/Buildable = 0
+/turf/MidgarTiles/MidgarRoofNorth/Buildable = 0
+/turf/MidgarTiles/MidgarRoofSE/Buildable = 0
+/turf/MidgarTiles/MidgarRoofSW/Buildable = 0
+/turf/MidgarTiles/MidgarRoofSouth/Buildable = 0
+/turf/MidgarTiles/MidgarRoofWest/Buildable = 0
+/turf/MidgarTiles/MidgarSlime/Buildable = 0
+/turf/MidgarTiles/MidgarSlime2/Buildable = 0
+/turf/MidgarTiles/MidgarSlime3/Buildable = 0
+/turf/MidgarTiles/MidgarSlime4/Buildable = 0
+/turf/MidgarTiles/MidgarSlime5/Buildable = 0
+/turf/MidgarTiles/MidgarTile1/Buildable = 0
+/turf/MidgarTiles/MidgarTile2/Buildable = 0
+/turf/MidgarTiles/MidgarTile3/Buildable = 0
+/turf/MidgarTiles/MidgarTile4/Buildable = 0
+/turf/MidgarTiles/MidgarWall1/Buildable = 0
+/turf/MidgarTiles/MidgarWall2/Buildable = 0
+/turf/MidgarTiles/MidgarWall3/Buildable = 0
+/turf/MidgarTiles/MidgarWall4/Buildable = 0
+/turf/MidgarTiles/Midgarwall5/Buildable = 0
+/turf/Tech1/Buildable = 0
+/turf/Tech10/Buildable = 0
+/turf/Tech11/Buildable = 0
+/turf/Tech12/Buildable = 0
+/turf/Tech13/Buildable = 0
+/turf/Tech14/Buildable = 0
+/turf/Tech15/Buildable = 0
+/turf/Tech16/Buildable = 0
+/turf/Tech17/Buildable = 0
+/turf/Tech2/Buildable = 0
+/turf/Tech3/Buildable = 0
+/turf/Tech4/Buildable = 0
+/turf/Tech5/Buildable = 0
+/turf/Tech5B/Buildable = 0
+/turf/Tech6/Buildable = 0
+/turf/Tech7/Buildable = 0
+/turf/Tech8/Buildable = 0
+/turf/Tech9/Buildable = 0
+/turf/Wall4/Buildable = 0
+/turf/Wall49/Buildable = 0
+/turf/Wall5/Buildable = 0
+/turf/Wall54/Buildable = 0
+/turf/Wall57/Buildable = 0
+/turf/Wall6/Buildable = 0
+/turf/Wall6B/Buildable = 0
+/turf/Wall6G/Buildable = 0
+/turf/Wall6R/Buildable = 0
+/turf/Wall6W/Buildable = 0
+/turf/Wall6Y/Buildable = 0
+/turf/KatieTurf/Space/Floors/Floor_11/Buildable = 1
+/turf/KatieTurf/Space/Floors/Floor_12/Buildable = 1
+/turf/KatieTurf/Space/Floors/Floor_13/Buildable = 1
+/turf/KatieTurf/Space/Floors/Floor_14/Buildable = 1
+/turf/KatieTurf/Space/Floors/Floor_15/Buildable = 1
+/turf/MidgarTiles/MidgarStairs/Buildable = 1

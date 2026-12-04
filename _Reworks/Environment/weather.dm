@@ -7,7 +7,6 @@ area
 	var/list/wx_table //weighted kinds; null = always clear
 	var/tmp/wx_kind
 	var/tmp/obj/screen/wx_tint/wx_tint
-	var/tmp/obj/screen/wx_flash/wx_flash
 	var/tmp/wx_seeded = 0
 	var/tmp/list/wx_seed_z
 
@@ -23,7 +22,6 @@ var/list/_wx_zlevels = list()
 	var/want = "clear"
 	var/tmp/wx_kind
 	var/tmp/obj/screen/wx_tint/wx_tint
-	var/tmp/obj/screen/wx_flash/wx_flash
 
 proc/WxZLevelAt(turf/T)
 	if(!T || T.z > _wx_zlevels.len) return null
@@ -112,15 +110,6 @@ mob
 		base_particle_count = 0
 		base_particle_spawning = 0
 
-//one row of adjacent 32x128 strips; rows sit every four screen tiles so edges meet
-/obj/screen/wx_panel_row
-	plane = WEATHER_PRECIP_PLANE
-	layer = 1
-	mouse_opacity = 0
-	appearance_flags = PIXEL_SCALE
-	Savable = 0
-	gfx_transient_visual = 1
-
 //offscreen plates: one alpha mask clips every repeated panel at once
 /obj/screen/wx_precip_master
 	plane = WEATHER_PRECIP_PLANE
@@ -148,18 +137,6 @@ mob
 		..()
 		filters = filter(type = "alpha", render_source = "*wxoutdoormask")
 
-/obj/screen/wx_flash
-	screen_loc = "CENTER"
-	layer = 6.8
-	mouse_opacity = 0
-	appearance_flags = PIXEL_SCALE
-	alpha = 0
-	var/tmp/wx_live = 1
-	New()
-		..()
-		icon = EnvWhiteIcon()
-		GfxFitSharedScreenOverlay(src)
-
 //kind -> tint color, tint alpha
 proc/_WxVisuals(kind)
 	switch(kind)
@@ -168,23 +145,6 @@ proc/_WxVisuals(kind)
 		if("snow") return list("#ccd8ea", 35)
 		if("blizzard") return list("#aebfd8", 95)
 		if("dust") return list("#c49848", 90, /particles/wx_dust)
-	return null
-
-//kind -> panel layers (icon, state, alpha, draw layer); two speeds hide the 32x128 repeat
-proc/_WxPanelLayers(kind)
-	switch(kind)
-		if("rain") return list(\
-			list('Icons/Effects/Weather Rain Light.dmi', "flowslow", 120, 1),\
-			list('Icons/Effects/Weather Rain Light.dmi', "flow", 235, 2))
-		if("storm") return list(\
-			list('Icons/Effects/Weather Rain Heavy.dmi', "flow", 255, 1),\
-			list('Icons/Effects/Weather Rain Light.dmi', "flow", 200, 2))
-		if("snow") return list(\
-			list('Icons/Effects/Weather Snow Light.dmi', "flowslow", 120, 1),\
-			list('Icons/Effects/Weather Snow Light.dmi', "flow", 235, 2))
-		if("blizzard") return list(\
-			list('Icons/Effects/Weather Snow Heavy.dmi', "flow", 255, 1),\
-			list('Icons/Effects/Weather Snow Light.dmi', "flow", 200, 2))
 	return null
 
 proc/_WxParticlePath(kind, tier)
@@ -219,47 +179,6 @@ proc/_WxConfigureClientEmitter(client/C, turf/T, obj/screen/wx_emitter/E, kind)
 	E.particles.spawning = max(1, round(E.base_particle_spawning * coverage_scale))
 	E.particles.position = generator("box", list(-half_w, -half_h, -100), list(half_w, half_h, 100))
 	_WxConfigureWind(T, E, kind)
-
-var/list/_wx_row_crops = list() //bottom bands of the 128px sheets, for the row at the view's top edge
-
-//grid-aligned anchor + bottom band = the exact pixels the full sheet would show there, so no seam
-proc/_WxRowIcon(file, state, keep_px)
-	var/key = "[file]-[state]-[keep_px]"
-	var/icon/I = _wx_row_crops[key]
-	if(!I)
-		I = icon(file, state)
-		I.Crop(1, 1, 32, keep_px)
-		_wx_row_crops[key] = I
-	return I
-
-proc/_WxAttachPanelRows(mob/Players/P, kind)
-	if(!P || !P.client) return
-	var/list/layers = _WxPanelLayers(kind)
-	if(!layers) return
-	var/list/dims = GfxCameraViewTiles(P.client)
-	var/view_w = max(1, dims[1])
-	var/view_h = max(1, dims[2])
-	var/li = 0
-	for(var/list/spec in layers)
-		li++
-		//the whole layer shares one state and one x-shift - per-row variety cuts seams at every row edge
-		//rows stay inside 1..view_w x 1..view_h; out-of-view screen objs shift the HUD and desync the plates
-		//only the dim layer takes the shift, via transform - screen-obj pixel_x doesn't render
-		var/sx = (li == 1) ? 0 : rand(1, 31)
-		for(var/y = 1, y <= view_h, y += 4)
-			var/obj/screen/wx_panel_row/R = new()
-			var/keep = min(view_h - y + 1, 4) * 32
-			if(keep >= 128)
-				R.icon = spec[1]
-				R.icon_state = spec[2]
-			else
-				R.icon = _WxRowIcon(spec[1], spec[2], keep)
-			R.alpha = spec[3]
-			R.layer = spec[4]
-			if(sx) R.transform = matrix(1, 0, -sx, 0, 1, 0)
-			R.screen_loc = "1,[y] to [view_w],[y]"
-			P._wx_objs += R
-			P.client.screen += R
 
 proc/_WxClearOutdoorMask(mob/Players/P)
 	if(!P) return
@@ -427,17 +346,31 @@ proc/_WxNewTint(kind)
 	W.alpha = V[2]
 	return W
 
-proc/_WxNewFlash()
-	var/obj/screen/wx_flash/F = new()
-	spawn() _WxStormFlashes(F)
-	return F
+var/global/list/wx_night_looks = list("rain" = list(0.35, "#ccd4ec", 0.25), "storm" = list(0.35, "#b8c0dc", 0.4), "snow" = list(0.35, "#d0d8ec", 0.45), "blizzard" = list(0.35, "#b8c2dc", 0.45))
 
-proc/_WxDropVisuals(obj/screen/wx_tint/tint, obj/screen/wx_flash/flash)
-	if(flash) flash.wx_live = 0
-	if(!tint && !flash) return
+proc/_WxNightLook(mob/Players/P, kind, obj/screen/wx_tint/tint)
+	var/list/N = wx_night_looks[kind]
+	var/k = N ? DnDarknessFrac() : 0
+	if(N && tint)
+		var/list/V = _WxVisuals(kind)
+		var/a = 255
+		var/c = V[1]
+		var/b = BLEND_DEFAULT
+		if(k <= N[1])
+			a = round(V[2] * (1 - k / N[1]))
+		else
+			var/t = (k - N[1]) / (1 - N[1])
+			var/list/m = rgb2num(N[2])
+			c = rgb(255 + (m[1] - 255) * t, 255 + (m[2] - 255) * t, 255 + (m[3] - 255) * t)
+			b = BLEND_MULTIPLY
+		if(tint.blend_mode != b) tint.blend_mode = b
+		if(tint.color != c) tint.color = c
+		if(tint.alpha != a) tint.alpha = a
+
+proc/_WxDropVisuals(obj/screen/wx_tint/tint)
+	if(!tint) return
 	for(var/client/C)
-		if(tint) C.screen -= tint
-		if(flash) C.screen -= flash
+		C.screen -= tint
 
 proc/_WxSnapshot(z, area/A)
 	var/list/S = list()
@@ -459,28 +392,16 @@ proc/_WxAnnounce(list/before)
 proc/WxSet(area/A, kind)
 	var/list/before = _WxSnapshot(0, A)
 	var/old = A.wx_kind
-	_WxDropVisuals(A.wx_tint, A.wx_flash)
+	_WxDropVisuals(A.wx_tint)
 	A.wx_tint = null
-	A.wx_flash = null
 	A.wx_kind = kind
 	if(old != kind) GfxWindChanged()
 	if(kind)
 		A.wx_tint = _WxNewTint(kind)
-		if(kind == "storm")
-			A.wx_flash = _WxNewFlash()
 	//flavor line to players standing under that sky (skip same-kind re-forces)
 	_WxAnnounce(before)
 	_WxSyncPass() //re-attach immediately, no clear-sky gap until the next loop tick
 	LightingRefreshReflectionsForArea(A)
-
-proc/_WxStormFlashes(obj/screen/wx_flash/F)
-	set waitfor = 0
-	set background = 1
-	while(F && F.wx_live)
-		sleep(rand(150, 600))
-		if(!F || !F.wx_live) break
-		animate(F, alpha = 150, time = 1)
-		animate(alpha = 0, time = 4)
 
 proc/_WxZOverridden(z)
 	return z >= 1 && z <= _wx_zlevels.len && _wx_zlevels[z]
@@ -490,14 +411,11 @@ proc/WxZWanted(datum/wx_zlevel/ZL)
 	return ZL.want
 
 proc/_WxZApply(datum/wx_zlevel/ZL, kind)
-	_WxDropVisuals(ZL.wx_tint, ZL.wx_flash)
+	_WxDropVisuals(ZL.wx_tint)
 	ZL.wx_tint = null
-	ZL.wx_flash = null
 	ZL.wx_kind = kind
 	if(kind)
 		ZL.wx_tint = _WxNewTint(kind)
-		if(kind == "storm")
-			ZL.wx_flash = _WxNewFlash()
 
 proc/_WxZDirty()
 	GfxWindChanged()
@@ -605,27 +523,45 @@ proc/WxZPrompt(mob/M)
 	M << (k == WX_Z_REMOVE ? "Z [z] is back to normal weather." : "Z [z] weather: [k]. Mapper zones there keep their own weather.")
 	return list(z, k)
 
+proc/_WxWantOf(mob/Players/P)
+	var/turf/T = OugiEnvTurf(P, GfxGroundTurf(P))
+	var/turf/standing = (glob && glob.WEATHER && WxKindAt(T)) ? T : null
+	var/turf/want = standing || _WxNearbyWeatherTurf(P)
+	var/datum/wx_zlevel/ZL = WxZLevelAt(want)
+	var/area/WA = want ? want.loc : null
+	return list(standing, want, ZL, WA, ZL ? ZL.wx_tint : (WA ? WA.wx_tint : null))
+
+proc/_WxPlayerKeyMatches(mob/Players/P, want_key, standing, tier, cover_w, cover_h, list/vdims)
+	return P._wx_key == want_key && P._wx_standing == !!standing && P._wx_tier == tier && P._wx_cover_w == cover_w && P._wx_cover_h == cover_h && P._wx_view_w == vdims[1] && P._wx_view_h == vdims[2]
+
+proc/WxClientSettled(client/C)
+	var/mob/Players/P = C ? C.mob : null
+	if(!istype(P))
+		return 1
+	var/list/W = _WxWantOf(P)
+	return _WxPlayerKeyMatches(P, W[5], W[1], GfxWeatherTier(C), C.gfx_screen_cover_w, C.gfx_screen_cover_h, GfxCameraViewTiles(C)) && WxRainSettled(C) && WxSnowSettled(C)
+
 proc/_WxSyncPass()
 	for(var/mob/Players/P in players)
 		if(!P.client)
 			_WxDetachPlayer(P)
 			continue
-		var/turf/T = OugiEnvTurf(P, GfxGroundTurf(P))
-		var/turf/standing = (glob && glob.WEATHER && WxKindAt(T)) ? T : null
 		//panels stay up for any outside weather in view; only the tint and flashes care where YOU stand
-		var/turf/want = standing || _WxNearbyWeatherTurf(P)
-		var/datum/wx_zlevel/ZL = WxZLevelAt(want)
-		var/area/WA = want ? want.loc : null
+		var/list/W = _WxWantOf(P)
+		var/turf/standing = W[1]
+		var/turf/want = W[2]
+		var/datum/wx_zlevel/ZL = W[3]
+		var/area/WA = W[4]
 		var/want_kind = ZL ? ZL.wx_kind : (WA ? WA.wx_kind : null)
-		var/obj/screen/wx_tint/want_key = ZL ? ZL.wx_tint : (WA ? WA.wx_tint : null)
-		var/obj/screen/wx_flash/want_flash = ZL ? ZL.wx_flash : (WA ? WA.wx_flash : null)
+		var/obj/screen/wx_tint/want_key = W[5]
 		var/tier = GfxWeatherTier(P.client)
 		var/cover_w = P.client.gfx_screen_cover_w
 		var/cover_h = P.client.gfx_screen_cover_h
 		var/list/vdims = GfxCameraViewTiles(P.client)
-		if(P._wx_key == want_key && P._wx_standing == !!standing && P._wx_tier == tier && P._wx_cover_w == cover_w && P._wx_cover_h == cover_h && P._wx_view_w == vdims[1] && P._wx_view_h == vdims[2])
+		if(_WxPlayerKeyMatches(P, want_key, standing, tier, cover_w, cover_h, vdims))
 			if(want_key) _WxUpdateOutdoorMask(P, want_kind)
 			else if(P._wx_mask_images) _WxClearOutdoorMask(P)
+			if(want_key) _WxNightLook(P, want_kind, want_key)
 			continue
 		_WxDetachPlayer(P)
 		P._wx_key = want_key
@@ -638,26 +574,21 @@ proc/_WxSyncPass()
 		if(want_key)
 			P._wx_objs = list(want_key)
 			if(standing) P.client.screen += want_key //the tint grades YOUR sky, not the roof over you
-			var/list/panel_layers = _WxPanelLayers(want_kind)
 			var/particle_path = _WxParticlePath(want_kind, tier)
-			if(panel_layers || particle_path)
+			if(particle_path || (want_kind in list("rain", "storm", "snow", "blizzard")))
 				var/obj/screen/wx_precip_master/precip_master = new()
 				var/obj/screen/wx_outdoor_mask_master/mask_master = new()
 				var/obj/screen/wx_precip_relay/precip_relay = new()
 				P._wx_objs += list(precip_master, mask_master, precip_relay)
 				P.client.screen += list(precip_master, mask_master, precip_relay)
-				if(panel_layers)
-					_WxAttachPanelRows(P, want_kind)
-				else
+				if(particle_path)
 					var/obj/screen/wx_emitter/emitter = new()
 					emitter.particles = new particle_path
 					_WxConfigureClientEmitter(P.client, want, emitter, want_kind)
 					P._wx_objs += emitter
 					P.client.screen += emitter
 				_WxUpdateOutdoorMask(P, want_kind)
-			if(standing && want_flash && !GfxReducedFlashes(P.client))
-				P._wx_objs += want_flash
-				P.client.screen += want_flash
+			_WxNightLook(P, want_kind, want_key)
 
 proc/_WxSyncLoop()
 	set waitfor = 0

@@ -4,12 +4,36 @@ mob/var/last_refund_pot = 0
 mob/var/refund_banned = FALSE
 mob/var/tmp/refunding = FALSE
 
+mob/proc/RefundableSkill(obj/Skills/S)
+	if(!S || S.SagaTreePurchased) return FALSE
+	if(istype(S, /obj/Skills/Buffs/NuStyle)) return FALSE
+	return S.Copyable>0&&S.SkillCost>1&&!S.Copied
+
+mob/proc/RefundGateRefusal()
+	if(refund_banned) return "You cannot refund skills."
+	if(refunding) return "You're already trying to refund something!"
+	if(last_refund_pot!=0 && Potential < last_refund_pot+glob.pot_between_refunds && Potential>20)
+		return "You've already refunded something within the last [glob.pot_between_refunds] potential!"
+	return null
+
+mob/proc/RefundValue(obj/Skills/S)
+	var/Refund=S.SkillCost
+	if(S.NewCost)
+		Refund = S.NewCost
+	if(S.Mastery>1)
+		Refund+=(Refund*(S.Mastery-1))
+	return Refund
+
+mob/proc/RefundNamedSkill(obj/Skills/S)
+	refunding = TRUE
+	refund_skill(S)
+	last_refund_pot = Potential
+	refunding = FALSE
+
 mob/proc/pick_refund_skill(mob/target = src)
 	var/list/Refundable=list("Cancel")
 	for(var/obj/Skills/S in target.Skills)
-		if(S.SagaTreePurchased) continue
-		if(istype(S, /obj/Skills/Buffs/NuStyle)) continue
-		if(S.Copyable>0&&S.SkillCost>1&&!S.Copied)
+		if(target.RefundableSkill(S))
 			Refundable.Add(S)
 	var/obj/Skills/Choice=Ask(src, "What skill are you refunding?", "RPP Refund", null, "pick", Refundable, 0)
 	if(Choice=="Cancel")
@@ -18,18 +42,14 @@ mob/proc/pick_refund_skill(mob/target = src)
 	return Choice
 
 mob/proc/refund_skill(obj/Skills/refunded_skill)
-	var/Refund=refunded_skill.SkillCost
 	if(!refunded_skill) return
+	var/Refund=RefundValue(refunded_skill)
 	if(istype(refunded_skill, /obj/Skills/Buffs/NuStyle))
 		src << "You have chosen your style."
 		return
 	if(refunded_skill.SagaTreePurchased)
 		src << "Refund this skill through its Saga Skill Tree."
 		return
-	if(refunded_skill.NewCost)
-		Refund = refunded_skill.NewCost
-	if(refunded_skill.Mastery>1)
-		Refund+=(Refund*(refunded_skill.Mastery-1))
 	if(refunded_skill.name in src.SkillsLocked)
 		src.SkillsLocked -= refunded_skill.name
 	RPPSpendable+=Refund

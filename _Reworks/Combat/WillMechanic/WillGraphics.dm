@@ -17,8 +17,8 @@ obj/Effects/SpiritCommandFX
 		icon_state = FXState
 		color = FXColor
 		var/icon/art = icon(FXIcon, FXState)
-		pixel_x = (world.icon_size - art.Width()) / 2 + OffsetX
-		pixel_y = (world.icon_size - art.Height()) / 2 + OffsetY
+		pixel_x = (32 - art.Width()) / 2 + OffsetX
+		pixel_y = (32 - art.Height()) / 2 + OffsetY
 		transform = matrix() * FXScale
 		User.vis_contents += src
 		animate(src, alpha = 0, time = max(1, Duration), transform = matrix() * (FXScale * 1.4))
@@ -78,26 +78,11 @@ mob/proc/GetActiveSpiritCommands() // for CharacterCard
 //SPIRAL TYPE
 
 
-obj/WillMeterText
-	mouse_opacity = 0
-	plane = HUD_PLANE
-	layer = 4
-	maptext_height = 20
-
-	New()
-		..()
-		filters = filter(type="outline", size=1, color="#000000")
-
 client/var/tmp
-	obj/WillMeterText/willMeterText
-	obj/WillMeterText/willMeterSP
 	willMeterShownFrame = -1
 	willMeterTargetFrame = 0
 	willMeterAnimating = FALSE
 
-	lastWillMeterValue = null
-	lastWillMeterSpirit = null
-	lastWillMeterSpiritMax = null
 	willMeterVisible = FALSE
 
 
@@ -160,34 +145,11 @@ client/proc/AnimateWillMeter()
 
 client/proc/InitializeWillMeter()
 	LoadWillMeterResources()
-	if(willMeterBack && willMeterFill && willMeterRainbow && willMeterText && willMeterSP)
+	if(willMeterBack && willMeterFill && willMeterRainbow)
 		return
-	if(willMeterBack)
-		return
-
-	var/meter_loc = "CENTER+9,BOTTOM+0.7"
-
 	willMeterBack = new /obj/WillMeter/Back()
 	willMeterFill = new /obj/WillMeter/Fill()
 	willMeterRainbow = new /obj/WillMeter/Rainbow()
-
-	willMeterText = new()
-	willMeterSP = new()
-
-	willMeterBack.screen_loc = meter_loc
-	willMeterFill.screen_loc = meter_loc
-	willMeterRainbow.screen_loc = meter_loc
-	willMeterText.screen_loc = meter_loc
-	willMeterSP.screen_loc = meter_loc
-
-	var/icon/back_art = icon('willgauge_spiral_back.png')
-
-	willMeterText.maptext_width = back_art.Width()
-	willMeterText.maptext_y = -10
-
-	willMeterSP.maptext_width = back_art.Width()
-	willMeterSP.maptext_y = -20
-
 
 
 client/proc/SetWillMeterFrame(frame)
@@ -228,43 +190,19 @@ client/proc/updateWillMeter()
 
 	SetWillMeterFrame(willMeterShownFrame)
 	AnimateWillMeter()
-	var/display_will = round(mob.Will, 0.1)
-
-	if(lastWillMeterValue != display_will)
-		lastWillMeterValue = display_will
-		willMeterText.maptext = "<center><span style=\"[SHUD_FONT_STYLE]; color:#ffffff\">[display_will]</span></center>"
-	if(lastWillMeterSpirit != mob.Spirit || lastWillMeterSpiritMax != mob.SpiritMax)
-		lastWillMeterSpirit = mob.Spirit
-		lastWillMeterSpiritMax = mob.SpiritMax
-		willMeterSP.maptext = "<center><span style=\"[SHUD_FONT_STYLE]; color:#ffffff\">[mob.Spirit]/[mob.SpiritMax] SP</span></center>"
+	GameUIHudMeters()
 
 
 
 client/proc/ShowWillMeter()
 	if(willMeterVisible)
 		return
-
-	if(willMeterBack)
-		screen += willMeterBack
-	if(willMeterFill)
-		screen += willMeterFill
-	if(willMeterRainbow)
-		screen += willMeterRainbow
-	if(willMeterText)
-		screen += willMeterText
-	if(willMeterSP)
-		screen += willMeterSP
-
 	willMeterVisible = TRUE
+	GameUIHudMeters()
 
 
 client/proc/HideWillMeter()
 	if(!willMeterVisible)
 		return
-	screen -= willMeterBack
-	screen -= willMeterFill
-	screen -= willMeterRainbow
-	screen -= willMeterText
-	screen -= willMeterSP
-
 	willMeterVisible = FALSE
+	GameUIHudMeters()

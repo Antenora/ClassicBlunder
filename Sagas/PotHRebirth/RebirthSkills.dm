@@ -574,6 +574,9 @@ obj/Skills/Queue
 				src.BuffSelf="/obj/Skills/Buffs/SlotlessBuffs/Autonomous/QueueBuff/Temporary_Hero_Heart"
 			else
 				src.BuffSelf="/obj/Skills/Buffs/SlotlessBuffs/Autonomous/QueueBuff/Temporary_Hero_Soul"
+		Use(mob/user, noGCD = FALSE)
+			adjust(user)
+			return ..()
 		verb/HoldingOutForAHero()
 			set name="Holding Out For a Hero"
 			set category="Skills"
@@ -596,6 +599,12 @@ obj/Skills/Queue
 		HitSparkIcon='fevExplosion.dmi'
 		HitSparkX=-32
 		HitSparkY=-32
+		Use(mob/user, noGCD = FALSE)
+			RandomMult=rand(10.56,739.44)
+			DamageMult=RandomMult/10
+			. = ..()
+			if(user.AttackQueue == src)
+				user.TriggerAwakeningSkill(ActNumber)
 		verb/NeverKnowsBest()
 			set category="Skills"
 			set name="Never Knows Best (Act 1)"
@@ -630,6 +639,11 @@ obj/Skills/Queue
 			else
 				Cooldown=-1
 				RedPUSpike=0
+		Use(mob/user, noGCD = FALSE)
+			adjust(user)
+			. = ..()
+			if(user.AttackQueue == src)
+				user.TriggerAwakeningSkill(ActNumber)
 		verb/FistOfTheRedStar()
 			set category="Skills"
 			set name="Fist Of The Red Star (Act 2)"

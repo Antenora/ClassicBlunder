@@ -7,25 +7,106 @@ globalTracker
 		SHADOW_LEN_MIN = 0.35 //vertical foreshorten at noon / near a light (short)
 		SHADOW_LEN_MAX = 1.5 //vertical foreshorten at dawn/dusk / far from a light (long)
 		SHADOW_SUN_ALPHA = 115 //daytime sun-shadow strength
-		SHADOW_MOON_ALPHA = 42 //night moon-shadow strength
 		SHADOW_LIGHT_ALPHA = 95 //point-light shadow strength at the source
 		SHADOW_WIDTH = 0.9 //point-light shadow width perpendicular to the fall - stops the E/W collapse
 		SHADOW_MOON_TINT = "#7f8fbf"
-		SHADOW_SUN_TINT = "#0a0a0e"
+		SHADOW_SUN_TINT = "#161b34"
 		LIGHT_SHADOW_RADIUS = 6 //tiles a registered light casts shadows over
 		SHADOW_INTERVAL = 3 //process cadence in ds (mob follows via vis_contents; only re-angles)
 		SHADOW_VIEW_MARGIN = 12
 		//full-moon event overrides (ramp driven by MoonEventK in daynight.dm)
-		MOON_EVENT_ALPHA = 150 //full-moon shadow strength, vs the 42 nobody has ever noticed
-		MOON_EVENT_LEN_MIN = 1.05 //event length FLOOR - the only knob that lengthens (see SunShadowParams)
 		MOON_EVENT_TINT = "#141c30" //cold near-black; the pale #7f8fbf reads as haze, not shadow
 		//altitude (pixel_z): shadow shrinks + fades as the mob rises - flight, lofts, juggles
 		SHADOW_ALT_REF = 48 //full-flight height; response saturates here
 		SHADOW_ALT_SHRINK = 0.45 //silhouette size lost at full altitude
 		SHADOW_ALT_FADE = 0.55 //alpha lost at full altitude
 
+#define SHADOW_LIGHT_PLANE 65
+#define SHADOW_LEVEL_OFF 0
+#define SHADOW_LEVEL_CONTACT 1
+#define SHADOW_LEVEL_SUN 2
+#define SHADOW_LEVEL_FULL 3
+#define SHADOW_RANGE_LIMIT 35
+
+var/datum/perdition_sun_hook
+
+globalTracker
+	var/tmp
+		SHADOW_LEVEL = SHADOW_LEVEL_FULL
+
+client/var/tmp
+	gfx_shadow_level
+	gfx_shadow_tint
+	obj/gfx_shadow_light_master/gfx_shadow_light_master
+	obj/gfx_shadow_light_relay/gfx_shadow_light_relay
+
+/obj/gfx_shadow_light_master
+	plane = SHADOW_LIGHT_PLANE
+	appearance_flags = PLANE_MASTER | PIXEL_SCALE
+	screen_loc = "LEFT,BOTTOM"
+	mouse_opacity = 0
+	layer = BACKGROUND_LAYER
+	render_target = "*gfxshadowlight"
+
+/obj/gfx_shadow_light_relay
+	plane = 0
+	screen_loc = "SOUTHWEST"
+	layer = MOB_LAYER - 0.0302
+	mouse_opacity = 0
+	render_source = "*gfxshadowlight"
+
+proc/ShadowLevelFor(client/C)
+	if(!C || !GfxShadowEnabled(C))
+		return SHADOW_LEVEL_OFF
+	var/l = isnull(C.gfx_shadow_level) ? (glob ? glob.SHADOW_LEVEL : SHADOW_LEVEL_FULL) : C.gfx_shadow_level
+	return clamp(round(l), SHADOW_LEVEL_OFF, SHADOW_LEVEL_FULL)
+
+proc/ShadowEnsureClassPlanes(client/C)
+	if(!C)
+		return
+	var/flags = C.gfx_shadow_master ? C.gfx_shadow_master.appearance_flags : 0
+	if(!C.gfx_shadow_light_master)
+		C.gfx_shadow_light_master = new()
+		if(flags)
+			C.gfx_shadow_light_master.appearance_flags = flags
+		C.screen += C.gfx_shadow_light_master
+	if(!C.gfx_shadow_light_relay)
+		C.gfx_shadow_light_relay = new()
+		C.screen += C.gfx_shadow_light_relay
+	if(flags && C.gfx_shadow_light_master.appearance_flags != flags)
+		C.gfx_shadow_light_master.appearance_flags = flags
+	PerditionSunEnsureClient(C)
+
+proc/ShadowBaseTint(client/C)
+	var/want = glob ? glob.SHADOW_SUN_TINT : null
+	if(C.gfx_shadow_tint == want)
+		return
+	C.gfx_shadow_tint = want
+	if(!C.gfx_shadow_master)
+		return
+	if(!want)
+		C.gfx_shadow_master.color = null
+		return
+	var/list/rgb = rgb2num(want)
+	C.gfx_shadow_master.color = list(1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1, rgb[1] / 255, rgb[2] / 255, rgb[3] / 255, 0)
+
+proc/ShadowBlurFilter(size)
+	return size > 0 ? filter(type = "blur", size = size) : null
+
+proc/ShadowApplyClassPasses(client/C, level, blur, rank)
+	ShadowEnsureClassPlanes(C)
+	C.gfx_shadow_light_relay.alpha = level >= SHADOW_LEVEL_FULL ? 255 : 0
+	PerditionSunApplyClient(C, level, rank)
+	if(!level)
+		C.gfx_shadow_master.filters = null
+		C.gfx_shadow_light_master.filters = null
+		return
+	C.gfx_shadow_master.filters = ShadowBlurFilter(blur)
+	C.gfx_shadow_light_master.filters = ShadowBlurFilter(blur)
+
 mob/var/tmp/list/shadow_pool //reusable /obj/fx_worldshadow, [1..N] for sun + light shadows
 mob/var/tmp/shadow_seen_at = 0
+mob/var/tmp/shadow_scanned_at = 0
 mob/var/tmp/list/shadow_excl
 
 mob/proc/ShadowExclude(image/I)
@@ -58,34 +139,7 @@ proc/ShadowDisplayedCardinal(d, prev)
 
 //sun/moon state -> list(shear, lenK, alpha, isMoon, tint)
 proc/SunShadowParams()
-	var/p = (glob && glob.DAY_NIGHT) ? DnPhase() : 0.2 //clock off -> a fixed mid-morning sun
-	var/ps = p - 0.88 + 1.0
-	if(ps >= 1.0) ps -= 1.0
-	var/isMoon = 0
-	var/da
-	if(ps <= 0.70)
-		da = ps / 0.70
-	else
-		da = (ps - 0.70) / 0.30
-		isMoon = 1
-	var/elev = sin(da * 180) //BYOND trig = degrees
-	var/shear = (da - 0.5) * 2 * glob.SHADOW_SHEAR_MAX
-	var/lenK = glob.SHADOW_LEN_MIN + (glob.SHADOW_LEN_MAX - glob.SHADOW_LEN_MIN) * (1 - elev)
-	var/alpha
-	var/tint
-	if(isMoon)
-		//shear stays untouched - it crosses zero at peak, flooring it would snap the lean
-		var/k = MoonEventK()
-		alpha = DnLerpNum(glob.SHADOW_MOON_ALPHA, glob.MOON_EVENT_ALPHA, k) * elev
-		tint = glob.SHADOW_MOON_TINT
-		if(k > 0)
-			var/lmin = min(DnLerpNum(glob.SHADOW_LEN_MIN, glob.MOON_EVENT_LEN_MIN, k), glob.SHADOW_LEN_MAX)
-			lenK = lmin + (glob.SHADOW_LEN_MAX - lmin) * (1 - elev)
-			tint = DnLerp(glob.SHADOW_MOON_TINT, glob.MOON_EVENT_TINT, k)
-	else
-		alpha = glob.SHADOW_SUN_ALPHA * (0.55 + 0.45 * elev) * (1 - DnDarknessFrac())
-		tint = glob.SHADOW_SUN_TINT
-	return list(shear, lenK, round(alpha), isMoon, tint)
+	return PerditionSunShadowParams()
 
 //nearest point lights -> list of "rad" fall configs for Configure
 proc/ComputeLightShadows(mob/M)
@@ -96,18 +150,14 @@ proc/ComputeLightShadows(mob/M)
 	for(var/datum/fx_light/L in _fx_lights) //dynamic blast/pulse lights
 		var/turf/lt = FxLightTurf(L)
 		if(!lt || lt.z != M.z) continue
+		if(L.src_atom == M) continue
 		var/d = get_dist(M, lt)
 		if(d > L.radius) continue
+		if(!d) continue
 		cand += list(list(d, M.x - lt.x, M.y - lt.y, L.radius, LightRenderStrength(lt)))
-	if(glob.LIGHTING) //placed lights cast shadows too (walk around a torch, shadow rotates)
-		var/turf/mt = get_turf(M)
-		for(var/datum/lightsource/PL in LightsNearTurf(mt, 22))
-			var/turf/lt = LightSrcTurf(PL) //src_obj (torch prop) OR fixed lx/ly/lz; props leave lx/ly/lz null
-			if(!lt || lt.z != M.z) continue
-			var/d = get_dist(M, lt)
-			if(d > PL.radius) continue
-			if(mt != lt && !LightClearLine(lt, mt)) continue //a wall between = the light can't reach this mob, so no shadow
-			cand += list(list(d, M.x - lt.x, M.y - lt.y, PL.radius, LightRenderStrength(lt)))
+	var/datum/perdition_local_lights/D = PerditionLightsDriver()
+	D.ActorShadows(M)
+	if(ShadowSubmerged(M)) return out
 	var/k = max(0, round(glob.SHADOW_MAX_LIGHTS * GfxBudgetScale()))
 	while(out.len < k && cand.len)
 		var/best = 1
@@ -133,7 +183,7 @@ proc/ComputeLightShadows(mob/M)
 /obj/fx_worldshadow
 	mouse_opacity = 0
 	density = 0
-	plane = SHADOW_PLANE
+	plane = SHADOW_LIGHT_PLANE
 	layer = 1 //flattened and placed under mobs by gfx_shadow_relay
 	Savable = 0
 	gfx_transient_visual = 1
@@ -168,18 +218,18 @@ proc/ComputeLightShadows(mob/M)
 		icon_state = owner.icon_state
 		dir = shown_dir
 		var/list/excl = owner.shadow_excl
-		if(excl && excl.len)
-			var/list/keepo = list()
-			for(var/o in owner.overlays)
-				if(!excl[o]) keepo += o
-			overlays = keepo
-			var/list/keepu = list()
-			for(var/u in owner.underlays)
-				if(!excl[u]) keepu += u
-			underlays = keepu
-		else
-			overlays = owner.overlays
-			underlays = owner.underlays
+		var/list/keepo = list()
+		for(var/o in owner.overlays)
+			if(excl && excl[o]) continue
+			if(PerditionEmissiveAppearance(o) || WaterlineCopyExcluded(o)) continue
+			keepo += o
+		overlays = keepo
+		var/list/keepu = list()
+		for(var/u in owner.underlays)
+			if(excl && excl[u]) continue
+			if(PerditionEmissiveAppearance(u) || WaterlineCopyExcluded(u)) continue
+			keepu += u
+		underlays = keepu
 		appearance_flags = KEEP_TOGETHER
 		vis_flags = VIS_INHERIT_ICON | VIS_INHERIT_ICON_STATE
 		var/new_measure_key = "[owner.icon]-[owner.icon_state]-[shown_dir]"
@@ -204,42 +254,34 @@ proc/ComputeLightShadows(mob/M)
 	//feet-pinned projection: "sun" = shear flip, "rad" = radial away from a point light
 	//mob scale rides in as sx/sy - vis children inherit pixel offsets but not transform
 	proc/Configure(list/c, sx, sy, opz)
-		var/matrix/Mx
-		var/px
-		var/py
-		var/a
-		var/col
+		if(c[1] == "psun")
+			PerditionSunConfigure(src, c, sx, sy, opz)
+			return
+		PerditionSunRelease(src)
 		var/altK = 0
 		if(opz > 0 && glob.SHADOW_ALT_REF > 0)
 			altK = min(opz / glob.SHADOW_ALT_REF, 1)
 			var/shrink = 1 - glob.SHADOW_ALT_SHRINK * altK
 			sx *= shrink
 			sy *= shrink
-		if(c[1] == "rad")
-			var/ux = c[2]
-			var/uy = c[3]
-			var/ln = c[4]
-			a = c[5]
-			col = c[6]
-			var/ws = glob.SHADOW_WIDTH
-			//height axis -> ln*(ux,uy); width axis -> ws*perp, perp=(-uy,ux); then mob scale
-			var/mb = sy * ln * ux
-			var/me = sy * ln * uy
-			Mx = matrix(sx * ws * -uy, mb, 0, sx * ws * ux, me, 0)
-			px = mb * (cached_h / 2 - cached_gap)
-			py = (cached_gap - cached_h / 2) * (sy - me) - opz
-			if(!snap_next && (ux * last_ux + uy * last_uy) < -0.2) //hard swing (>~100 deg): snap, don't lerp the matrix through a collapse
-				snap_next = 1
-			last_ux = ux
-			last_uy = uy
-		else //"sun"
-			var/fx = c[2]
-			var/fy = c[3]
-			a = c[4]
-			col = c[5]
-			Mx = matrix(sx, fx * sy, 0, 0, fy * sy, 0)
-			px = fx * sy * (cached_h / 2 - cached_gap)
-			py = sy * (cached_gap - cached_h / 2) * (1 - fy) - opz
+		if(plane != SHADOW_LIGHT_PLANE)
+			plane = SHADOW_LIGHT_PLANE
+		var/ux = c[2]
+		var/uy = c[3]
+		var/ln = c[4]
+		var/a = c[5]
+		var/col = c[6]
+		var/ws = glob.SHADOW_WIDTH
+		//height axis -> ln*(ux,uy); width axis -> ws*perp, perp=(-uy,ux); then mob scale
+		var/mb = sy * ln * ux
+		var/me = sy * ln * uy
+		var/matrix/Mx = matrix(sx * ws * -uy, mb, 0, sx * ws * ux, me, 0)
+		var/px = mb * (cached_h / 2 - cached_gap)
+		var/py = (cached_gap - cached_h / 2) * (sy - me) - opz
+		if(!snap_next && (ux * last_ux + uy * last_uy) < -0.2) //hard swing (>~100 deg): snap, don't lerp the matrix through a collapse
+			snap_next = 1
+		last_ux = ux
+		last_uy = uy
 		if(altK) a = round(a * (1 - glob.SHADOW_ALT_FADE * altK))
 		var/matrix/M = Mx
 		if(snap_next) //fresh shadow / just rebuilt: set instantly (no grow-in from identity)
@@ -260,6 +302,14 @@ proc/ShadowCastable(mob/M)
 	if(istype(M, /mob/Players))
 		var/mob/Players/P = M
 		if(P.ShadowbringerShadowObj) return 0
+	return 1
+
+proc/ShadowSubmerged(mob/M)
+	if(!M || !M.wl_key)
+		return 0
+	var/turf/G = M.wl_ground
+	if(!G || WaterlineIsLava(G) || WaterlineDeluge(G) || G.Shallow || WaterlineIsPuddle(G))
+		return 0
 	return 1
 
 //ensure one pooled shadow per config, then aim each
@@ -326,23 +376,60 @@ proc/ClientViewRange(client/C)
 		if(w && h) return clamp(round(max(w, h) / 2) + 1, world.view, 33) //radius that covers the wider dimension, small margin
 	return world.view
 
-proc/ShadowScanRadius(client/C)
-	return min(ClientViewRange(C) + glob.SHADOW_VIEW_MARGIN, 33)
+proc/ShadowViewHalf(client/C)
+	var/list/dims = GfxCameraViewTiles(C)
+	var/mag = (C && C.world_mag > 0) ? C.world_mag : 1
+	return list(ceil(dims[1] / (2 * mag)) + 1, ceil(dims[2] / (2 * mag)) + 1)
 
-proc/ShadowScanAround(atom/anchor, rng, list/sp, list/seen)
-	for(var/mob/M in range(rng, anchor))
+proc/ShadowScanBox(client/C)
+	var/list/h = ShadowViewHalf(C)
+	return list(h[1] + glob.SHADOW_VIEW_MARGIN, h[2] + glob.SHADOW_VIEW_MARGIN)
+
+proc/ShadowScanRadius(client/C)
+	var/list/b = ShadowScanBox(C)
+	return max(b[1], b[2])
+
+proc/ShadowRangeSpan(h, r)
+	var/n = ceil((2 * h + 1) / (2 * r + 1))
+	if(n <= 1)
+		return list(0)
+	var/list/c = list()
+	for(var/i = 0 to n - 1)
+		c += round(-h + r + i * (2 * (h - r)) / (n - 1))
+	return c
+
+proc/ShadowMobsInBox(atom/center, hx, hy)
+	var/turf/T = get_turf(center)
+	var/list/out = list()
+	if(!T)
+		return out
+	var/r = min(SHADOW_RANGE_LIMIT, max(hx, hy))
+	for(var/ox in ShadowRangeSpan(hx, r))
+		for(var/oy in ShadowRangeSpan(hy, r))
+			var/turf/P = locate(clamp(T.x + ox, 1, world.maxx), clamp(T.y + oy, 1, world.maxy), T.z)
+			for(var/mob/M in range(r, P))
+				if(abs(M.x - T.x) <= hx && abs(M.y - T.y) <= hy)
+					out[M] = 1
+	return out
+
+proc/ShadowScanAround(atom/anchor, rng, list/sp, list/seen, lights = TRUE, rng_y = null)
+	for(var/mob/M in ShadowMobsInBox(anchor, rng, isnull(rng_y) ? rng : rng_y))
 		if(seen && seen[M]) continue
 		if(seen) seen[M] = 1
+		M.shadow_scanned_at = world.time
 		if(!ShadowCastable(M))
 			M.HideMobShadows()
+			if(perdition_sun_hook)
+				call(perdition_sun_hook, "Hide")(M)
 			continue
 		var/list/configs = list()
 		var/turf/mt = get_turf(M)
 		var/area/MA = mt ? mt.loc : null
-		if(sp[3] >= 8 && MA && MA.sees_sky) //sun/moon shadow: outdoors only
-			configs += list(list("sun", sp[1], -sp[2], sp[3], sp[5])) //shear, -lenK, alpha, tint
-		for(var/lc in ComputeLightShadows(M)) //point lights: anywhere (incl. caves)
-			configs += list(lc)
+		if(perdition_sun_hook)
+			call(perdition_sun_hook, "ScanMob")(M, MA, configs, sp)
+		if(lights)
+			for(var/lc in ComputeLightShadows(M)) //point lights: anywhere (incl. caves)
+				configs += list(lc)
 		if(!configs.len)
 			M.HideMobShadows()
 			continue
@@ -352,21 +439,49 @@ proc/ShadowScanAround(atom/anchor, rng, list/sp, list/seen)
 		M.shadow_seen_at = world.time
 		M.EnsureMobShadows(configs)
 
+proc/ShadowClientSettled(client/C, since)
+	if(!C)
+		return 1
+	var/atom/anchor = GfxViewAnchor(C)
+	var/turf/T = anchor ? get_turf(anchor) : null
+	if(!T || ShadowLevelFor(C) < SHADOW_LEVEL_SUN)
+		return 1
+	var/list/h = ShadowViewHalf(C)
+	for(var/mob/M in ShadowMobsInBox(T, h[1], h[2]))
+		if(!M.shadow_pool || !ShadowCastable(M))
+			continue
+		if(M.shadow_scanned_at < since)
+			return 0
+	return 1
+
 proc/ShadowPrewarm(mob/M)
 	if(WorldLoading) return
 	if(!glob || !glob.WORLD_SHADOWS) return
 	if(!M || !M.client) return
-	if(!GfxShadowEnabled(M.client)) return
-	var/atom/view_anchor = GfxViewAnchor(M.client)
-	if(!get_turf(view_anchor)) view_anchor = M
-	ShadowScanAround(view_anchor, ShadowScanRadius(M.client), SunShadowParams(), null)
+	var/client/C = M.client
+	var/level = ShadowLevelFor(C)
+	if(level < SHADOW_LEVEL_SUN) return
+	var/list/box = ShadowScanBox(C)
+	var/atom/view_anchor = GfxViewAnchor(C)
 	var/turf/vt = get_turf(view_anchor)
+	var/turf/mt = get_turf(M)
+	if(!vt || (mt && !C.cutscene_active && GfxClientEyeIsMob(C, M) && (vt.z != mt.z || get_dist(vt, mt) > glob.SHADOW_VIEW_MARGIN)))
+		view_anchor = M
+		vt = mt
+	ShadowScanAround(view_anchor, box[1], SunShadowParams(), null, level >= SHADOW_LEVEL_FULL, box[2])
 	if(vt)
-		for(var/atom/movable/A in GfxMaterialsNear(vt, ShadowScanRadius(M.client) + 2))
+		for(var/atom/movable/A in GfxMaterialsNear(vt, ShadowScanRadius(C) + 2))
 			if(A.z == vt.z && A.gfx_wind_response > 0) GfxApplyMaterialWind(A)
 
 proc/WorldShadow_Process()
 	if(WorldLoading) return
+	var/lights = FALSE
+	for(var/client/C)
+		if(!C.gfx_shadow_light_master || !C.perdition_shadow_master)
+			ShadowEnsureClassPlanes(C)
+		ShadowBaseTint(C)
+		if(!lights && ShadowLevelFor(C) >= SHADOW_LEVEL_FULL)
+			lights = TRUE
 	if(!glob || !glob.WORLD_SHADOWS)
 		if(_shadow_objs.len)
 			var/list/clear = list()
@@ -383,10 +498,11 @@ proc/WorldShadow_Process()
 	var/list/seen = list()
 	for(var/mob/Players/P in players)
 		if(!P.client) continue
-		if(!GfxShadowEnabled(P.client)) continue
+		if(ShadowLevelFor(P.client) < SHADOW_LEVEL_SUN) continue
 		var/atom/view_anchor = GfxViewAnchor(P.client)
 		if(!get_turf(view_anchor)) view_anchor = P
-		ShadowScanAround(view_anchor, ShadowScanRadius(P.client), sp, seen) //scan the fitted view around the actual camera center
+		var/list/box = ShadowScanBox(P.client)
+		ShadowScanAround(view_anchor, box[1], sp, seen, lights, box[2]) //scan the fitted view around the actual camera center
 	if(world.time >= _shadow_reap_at)
 		_shadow_reap_at = world.time + 300
 		_ShadowReapOrphans()

@@ -27,6 +27,8 @@ client
 		obj/gfx_water_mask_master/gfx_water_mask_master
 		list/gfx_water_mask_images
 		gfx_water_mask_key
+		list/gfx_water_mask_box
+		gfx_water_mask_check_at = 0
 		obj/gfx_material_light_master/gfx_material_light_master
 		obj/gfx_material_light_relay/gfx_material_light_relay
 		obj/screen/gfx_env_grade/gfx_env_grade
@@ -217,10 +219,8 @@ proc/GfxResizeScreenOverlays(client/C, pixel_width = 0, pixel_height = 0)
 		_gfx_shared_screen_cover_h = max(_gfx_shared_screen_cover_h, cover_h)
 		for(var/area/A in world)
 			GfxFitSharedScreenOverlay(A.wx_tint)
-			GfxFitSharedScreenOverlay(A.wx_flash)
 		for(var/datum/wx_zlevel/ZL in _wx_zlevels)
 			GfxFitSharedScreenOverlay(ZL.wx_tint)
-			GfxFitSharedScreenOverlay(ZL.wx_flash)
 
 proc/GfxQualityRank(client/C)
 	var/Options/P = C ? C.prefs : null
@@ -319,18 +319,15 @@ proc/GfxEnsureClient(client/C)
 proc/GfxApplyShadowPass(client/C)
 	if(!C) return
 	GfxEnsureClient(C)
-	if(!GfxShadowEnabled(C))
-		C.gfx_shadow_relay.alpha = 0
-		C.gfx_shadow_master.filters = null
-		return
-	C.gfx_shadow_relay.alpha = 255
+	var/level = ShadowLevelFor(C)
+	C.gfx_shadow_relay.alpha = level ? 255 : 0
 	var/rank = GfxQualityRank(C)
+	var/blur = 0
 	if(rank >= GFX_QUALITY_ULTRA)
-		C.gfx_shadow_master.filters = filter(type = "blur", size = 1.25)
+		blur = 1.25
 	else if(rank >= GFX_QUALITY_HIGH)
-		C.gfx_shadow_master.filters = filter(type = "blur", size = 0.65)
-	else
-		C.gfx_shadow_master.filters = null
+		blur = 0.65
+	ShadowApplyClassPasses(C, level, blur, rank)
 
 proc/GfxApplyMaterialLightPass(client/C)
 	if(!C) return
@@ -366,6 +363,7 @@ proc/GfxApplyReflectionPass(client/C, turf/T = null)
 		fl += filter(type = "wave", x = -(wavelength + 8), y = 4, size = base_size*0.48, offset = 0.4)
 	//water clip LAST so wave/blur wobble inside the water; an empty mask blanks the plane
 	fl += filter(type = "alpha", render_source = "*gfxwatermask")
+	fl += filter(type = "alpha", render_source = "*gfxwateroccl", flags = MASK_INVERSE)
 	C.gfx_reflection_relay.filters = fl
 	for(var/i = 1, i <= C.gfx_reflection_relay.filters.len, i++)
 		var/f = C.gfx_reflection_relay.filters[i]
@@ -380,25 +378,128 @@ proc/GfxClearWaterMask(client/C)
 			C.images -= I
 	C.gfx_water_mask_images = null
 	C.gfx_water_mask_key = null
+	C.gfx_water_mask_box = null
 
 #define GFX_WATER_CHUNK 16
 #define GFX_WATER_CHUNK_TTL 300
+#define GFX_WATER_MASK_BUCKET 4
 var/list/_gfx_water_runs = list()
 var/list/_gfx_water_runs_at = list()
+var/list/_gfx_water_dirty = list()
+var/list/_gfx_water_stale = list()
+var/list/_gfx_water_changed = list()
+var/_gfx_water_flush_at = -1
 
 proc/GfxWaterIndexInvalidate(turf/T)
 	if(!T) return
-	_gfx_water_runs -= "[T.z]:[floor((T.x - 1) / GFX_WATER_CHUNK)]:[floor((T.y - 1) / GFX_WATER_CHUNK)]"
+	for(var/rx in list(-1, 1))
+		for(var/ry in list(-1, 1))
+			var/rkey = "[T.z]:[floor((clamp(T.x + rx, 1, world.maxx) - 1) / GFX_WATER_CHUNK)]:[floor((clamp(T.y + ry, 1, world.maxy) - 1) / GFX_WATER_CHUNK)]"
+			if(_gfx_water_runs[rkey])
+				_gfx_water_runs_at[rkey] = -GFX_WATER_CHUNK_TTL
+				_gfx_water_stale[rkey] = 1
+	if(_gfx_water_dirty.len > 4096) _gfx_water_dirty.Cut()
+	var/reach = glob ? glob.MIRROR_PROP_REACH : 4
+	var/rows = glob ? glob.MIRROR_SCENE_ROWS : 6
+	for(var/dx in list(-reach, 0, reach))
+		for(var/dy in list(-rows, 0))
+			_gfx_water_dirty |= "[T.z]:[floor((clamp(T.x + dx, 1, world.maxx) - 1) / GFX_WATER_CHUNK)]:[floor((clamp(T.y + dy, 1, world.maxy) - 1) / GFX_WATER_CHUNK)]"
 
 proc/GfxWaterIndexClear()
 	_gfx_water_runs = list()
 	_gfx_water_runs_at = list()
+	_gfx_water_stale = list()
+	_gfx_water_changed = list()
+	for(var/client/C)
+		C.gfx_water_mask_key = null
+
+proc/_GfxWaterRunsSame(list/a, list/b)
+	if(a == b) return 1
+	if(!a || !b || a.len != b.len) return 0
+	for(var/i = 1, i <= a.len, i++)
+		var/list/x = a[i]
+		var/list/y = b[i]
+		if(x.len != y.len) return 0
+		for(var/j = 1, j <= x.len, j++)
+			if(x[j] != y[j]) return 0
+	return 1
+
+proc/_GfxWaterFlush()
+	if(_gfx_water_flush_at == world.time) return
+	_gfx_water_flush_at = world.time
+	if(_gfx_water_stale.len)
+		var/list/stale = _gfx_water_stale
+		_gfx_water_stale = list()
+		for(var/skey in stale)
+			var/list/sp = splittext(skey, ":")
+			GfxWaterChunkRuns(text2num(sp[1]), text2num(sp[2]), text2num(sp[3]))
+	if(!_gfx_water_changed.len) return
+	var/list/hit = _gfx_water_changed
+	_gfx_water_changed = list()
+	var/n = GFX_WATER_CHUNK
+	for(var/client/C)
+		var/list/B = C.gfx_water_mask_box
+		if(!B) continue
+		for(var/hkey in hit)
+			var/list/hp = splittext(hkey, ":")
+			if(text2num(hp[1]) != B[1]) continue
+			var/hx = text2num(hp[2]) * n + 1
+			var/hy = text2num(hp[3]) * n + 1
+			if(hx > B[4] || hx + n - 1 < B[2] || hy > B[5] || hy + n - 1 < B[3]) continue
+			C.gfx_water_mask_key = null
+			break
+	for(var/hkey in hit)
+		_gfx_water_dirty |= hkey
+
+proc/_GfxWaterRecheckBox(client/C)
+	var/list/B = C.gfx_water_mask_box
+	if(!B) return
+	var/n = GFX_WATER_CHUNK
+	for(var/cy = floor((B[3] - 1) / n), cy <= floor((B[5] - 1) / n), cy++)
+		for(var/cx = floor((B[2] - 1) / n), cx <= floor((B[4] - 1) / n), cx++)
+			GfxWaterChunkRuns(B[1], cx, cy)
+
+proc/GfxWaterCovered(turf/T)
+	for(var/obj/O in T)
+		if(O.gfx_structure_role == GFX_STRUCTURE_DECK || O.gfx_structure_role == GFX_STRUCTURE_RAIL || O.gfx_walk_elevation > 0 || O.m48_mech == "bridge") return TRUE
+	return FALSE
+
+proc/GfxWaterOpen(turf/T)
+	if(!T || T.density || !GfxIsWaterSurface(T) || T.Lava || T.gfx_reflectivity == 0) return FALSE
+	return !GfxWaterCovered(T)
+
+var/list/_gfx_water_mask_states
+
+proc/GfxWaterMaskStates()
+	if(!_gfx_water_mask_states)
+		_gfx_water_mask_states = list()
+		for(var/s in icon_states(GFX_WATER_MASK_ICON))
+			_gfx_water_mask_states[s] = 1
+	return _gfx_water_mask_states
+
+proc/GfxWaterArtState(turf/T)
+	var/k = T.m48_kind
+	var/p = length(k) ? findtext(k, "/") : 0
+	if(!p) return null
+	var/s = "[copytext(k, 1, p)]/[T.icon_state]"
+	var/list/L = GfxWaterMaskStates()
+	return L[s] ? s : null
+
+proc/GfxWaterShoreState(turf/T)
+	if(!T || T.m48_mech != "shore" || GfxWaterCovered(T)) return null
+	var/turf/W = Map48ShoreWater(T)
+	if(!GfxWaterOpen(W)) return null
+	var/list/tp = splittext("[T.type]", "/")
+	if(tp.len < 4) return null
+	var/s = "[tp[4]]/shore_[initial(T.icon_state)]"
+	var/list/L = GfxWaterMaskStates()
+	return L[s] ? s : null
 
 proc/GfxWaterChunkRuns(z, cx, cy)
 	var/ckey = "[z]:[cx]:[cy]"
-	var/list/runs = _gfx_water_runs[ckey]
-	if(runs && world.time - _gfx_water_runs_at[ckey] < GFX_WATER_CHUNK_TTL) return runs
-	runs = list()
+	var/list/old = _gfx_water_runs[ckey]
+	if(old && world.time - _gfx_water_runs_at[ckey] < GFX_WATER_CHUNK_TTL) return old
+	var/list/runs = list()
 	var/x0 = cx * GFX_WATER_CHUNK + 1
 	var/y0 = cy * GFX_WATER_CHUNK + 1
 	var/x1 = min(world.maxx, x0 + GFX_WATER_CHUNK - 1)
@@ -407,56 +508,91 @@ proc/GfxWaterChunkRuns(z, cx, cy)
 		var/tx = x0
 		while(tx <= x1)
 			var/turf/T = locate(tx, ty, z)
-			if(!T || !GfxIsWaterSurface(T) || T.Lava || T.gfx_reflectivity == 0)
-				tx++
-				continue
-			var/turf/run_start = T
-			var/run_len = 1
 			tx++
+			if(!GfxWaterOpen(T))
+				var/shore = GfxWaterShoreState(T)
+				if(shore) runs += list(list(T, 0, shore))
+				continue
+			var/art = GfxWaterArtState(T)
+			if(art)
+				runs += list(list(T, 1, art))
+				continue
+			var/run_len = 1
 			while(tx <= x1)
 				var/turf/N = locate(tx, ty, z)
-				if(!N || !GfxIsWaterSurface(N) || N.Lava || N.gfx_reflectivity == 0) break
+				if(!GfxWaterOpen(N) || GfxWaterArtState(N)) break
 				run_len++
 				tx++
-			runs += list(list(run_start, run_len))
+			runs += list(list(T, run_len))
 	_gfx_water_runs[ckey] = runs
 	_gfx_water_runs_at[ckey] = world.time
+	_gfx_water_stale -= ckey
+	if(old && !_GfxWaterRunsSame(old, runs)) _gfx_water_changed[ckey] = 1
 	return runs
+
+proc/_GfxWaterMaskFrame(client/C)
+	var/atom/anchor = GfxViewAnchor(C)
+	var/turf/center = anchor ? get_turf(anchor) : null
+	if(!center) return null
+	var/list/dims = GfxCameraViewTiles(C)
+	return list(center, max(dims[1], C.gfx_screen_cover_w), max(dims[2], C.gfx_screen_cover_h))
+
+proc/_GfxWaterMaskKeyFor(turf/center, view_w, view_h)
+	return "[center.z]-[floor((center.x - 1) / GFX_WATER_MASK_BUCKET)]-[floor((center.y - 1) / GFX_WATER_MASK_BUCKET)]-[view_w]x[view_h]"
+
+proc/GfxWaterMaskSettled(client/C)
+	if(!C || !GfxReflectionEnabled(C)) return 1
+	_GfxWaterFlush()
+	var/list/F = _GfxWaterMaskFrame(C)
+	if(!F) return 1
+	return C.gfx_water_mask_key == _GfxWaterMaskKeyFor(F[1], F[2], F[3])
 
 
 //white runs over water near the view, rebuilt on 4-tile movement buckets
 proc/GfxUpdateWaterMask(client/C)
 	if(!C) return
+	_GfxWaterFlush()
 	if(!GfxReflectionEnabled(C))
 		if(C.gfx_water_mask_images) GfxClearWaterMask(C)
 		return
-	var/atom/anchor = GfxViewAnchor(C)
-	var/turf/center = anchor ? get_turf(anchor) : null
-	if(!center)
+	var/list/F = _GfxWaterMaskFrame(C)
+	if(!F)
 		GfxClearWaterMask(C)
 		return
-	var/list/dims = GfxCameraViewTiles(C)
-	var/view_w = max(dims[1], C.gfx_screen_cover_w)
-	var/view_h = max(dims[2], C.gfx_screen_cover_h)
-	var/bucket_x = floor((center.x - 1) / 4)
-	var/bucket_y = floor((center.y - 1) / 4)
-	var/key = "[center.z]-[bucket_x]-[bucket_y]-[view_w]x[view_h]"
-	if(C.gfx_water_mask_key == key) return
+	var/turf/center = F[1]
+	var/view_w = F[2]
+	var/view_h = F[3]
+	var/key = _GfxWaterMaskKeyFor(center, view_w, view_h)
+	if(C.gfx_water_mask_key == key)
+		if(world.time >= C.gfx_water_mask_check_at)
+			C.gfx_water_mask_check_at = world.time + GFX_WATER_CHUNK_TTL
+			_GfxWaterRecheckBox(C)
+		return
 	C.gfx_water_mask_key = key
-	var/mask_center_x = bucket_x * 4 + 2
-	var/mask_center_y = bucket_y * 4 + 2
+	C.gfx_water_mask_check_at = world.time + GFX_WATER_CHUNK_TTL
+	var/mask_center_x = floor((center.x - 1) / GFX_WATER_MASK_BUCKET) * GFX_WATER_MASK_BUCKET + GFX_WATER_MASK_BUCKET / 2
+	var/mask_center_y = floor((center.y - 1) / GFX_WATER_MASK_BUCKET) * GFX_WATER_MASK_BUCKET + GFX_WATER_MASK_BUCKET / 2
 	var/half_w = round(view_w / 2) + 8
 	var/half_h = round(view_h / 2) + 8
 	var/x0 = max(1, mask_center_x - half_w)
 	var/x1 = min(world.maxx, mask_center_x + half_w)
 	var/y0 = max(1, mask_center_y - half_h)
 	var/y1 = min(world.maxy, mask_center_y + half_h)
+	C.gfx_water_mask_box = list(center.z, x0, y0, x1, y1)
 	var/list/fresh = list()
 	for(var/cy = floor((y0 - 1) / GFX_WATER_CHUNK), cy <= floor((y1 - 1) / GFX_WATER_CHUNK), cy++)
 		for(var/cx = floor((x0 - 1) / GFX_WATER_CHUNK), cx <= floor((x1 - 1) / GFX_WATER_CHUNK), cx++)
 			for(var/list/run in GfxWaterChunkRuns(center.z, cx, cy))
 				var/turf/rs = run[1]
 				if(rs.y < y0 || rs.y > y1) continue
+				if(run.len >= 3)
+					if(rs.x < x0 || rs.x > x1) continue
+					var/image/A = image(GFX_WATER_MASK_ICON, rs, run[3])
+					A.plane = WATER_MASK_PLANE
+					A.layer = 1
+					A.appearance_flags = RESET_ALPHA | RESET_COLOR | PIXEL_SCALE
+					fresh += A
+					continue
 				var/sx = rs.x
 				var/ex = sx + run[2] - 1
 				var/cs = max(sx, x0)
@@ -464,16 +600,19 @@ proc/GfxUpdateWaterMask(client/C)
 				if(cs > ce) continue
 				var/turf/run_start = (cs == sx) ? rs : locate(cs, rs.y, center.z)
 				var/run_len = ce - cs + 1
+				var/S = world.icon_size
 				var/image/I = image(EnvWhiteIcon(), run_start)
 				I.plane = WATER_MASK_PLANE
 				I.layer = 1
 				I.appearance_flags = RESET_ALPHA | RESET_COLOR | PIXEL_SCALE
-				if(run_len > 1)
-					var/matrix/M = matrix()
-					M.Scale(run_len, 1)
-					I.transform = M
+				var/turf/WN = locate(cs - 1, rs.y, center.z)
+				var/turf/EN = locate(ce + 1, rs.y, center.z)
+				var/el = (WN && (GfxWaterOpen(WN) || GfxWaterShoreState(WN))) ? 1 : 0
+				var/er = (EN && (GfxWaterOpen(EN) || GfxWaterShoreState(EN))) ? 1 : 0
+				var/mw = run_len * S + el + er
+				if(mw != S)
 					//transforms expand around the icon center; shift east so the west edge holds
-					I.pixel_x = round((run_len - 1) * world.icon_size / 2)
+					I.transform = matrix(mw / S, 0, mw / 2 - S / 2 - el, 0, 1, 0)
 				fresh += I
 	if(C.gfx_water_mask_images)
 		for(var/image/I in C.gfx_water_mask_images)
@@ -502,29 +641,15 @@ client/proc/ApplyGraphicsPreferences()
 
 client/proc/InitializeGraphics()
 	if(!mob) return
+	GfxSettingsLoad(src)
 	ApplyGraphicsPreferences()
 
 /mob/verb/Graphics_Settings()
 	set category = "Other"
 	set name = "Graphics Settings"
 	set hidden = 1
-	if(!client || !client.prefs) return
-	var/choice = Ask(src, "Choose a graphics setting to change.\n\nCurrent preset: [client.prefs.graphicsQuality]", "Graphics Settings", null, "pick", list(
-		"Quality Preset", "Reduced Motion", "Reduced Flashes", "Foreground Fading", "Reflections", "Light Shafts", "Far Field Blur", "Vignette", "Apply / Close"), 0)
-	switch(choice)
-		if("Quality Preset")
-			var/q = Ask(src, "Higher presets enable more particles, soft shadows, bloom, distortion, and reflections.", "Graphics Quality", client.prefs.graphicsQuality, "pick", list("Low", "Medium", "High", "Ultra", "Cancel"), 0)
-			if(q != "Cancel") client.prefs.graphicsQuality = q
-		if("Reduced Motion") client.prefs.reducedMotion = !client.prefs.reducedMotion
-		if("Reduced Flashes") client.prefs.reducedFlashes = !client.prefs.reducedFlashes
-		if("Foreground Fading") client.prefs.foregroundFade = !client.prefs.foregroundFade
-		if("Reflections") client.prefs.reflections = !client.prefs.reflections
-		if("Light Shafts") client.prefs.lightShafts = !client.prefs.lightShafts
-		if("Far Field Blur") client.prefs.farBlur = !client.prefs.farBlur
-		if("Vignette") client.prefs.vignette = !client.prefs.vignette
-	client.prefs.savePrefs(ckey)
-	client.ApplyGraphicsPreferences()
-	src << "Graphics: [client.prefs.graphicsQuality] | reduced motion [client.prefs.reducedMotion ? "ON" : "OFF"] | reduced flashes [client.prefs.reducedFlashes ? "ON" : "OFF"] | foreground fade [client.prefs.foregroundFade ? "ON" : "OFF"] | reflections [client.prefs.reflections ? "ON" : "OFF"] | shafts [client.prefs.lightShafts ? "ON" : "OFF"] | far blur [client.prefs.farBlur ? "ON" : "OFF"] | vignette [client.prefs.vignette ? "ON" : "OFF"]."
+	if(client) client.GameUIOptionsOpen("graphics")
+
 
 /mob/verb/Graphics_Diagnostics()
 	set category = "Other"
@@ -548,8 +673,8 @@ client/proc/InitializeGraphics()
 	src << "Static lights: [_light_sources.len] | dynamic light records: [_fx_lights.len] | shadow objects: [_shadow_objs.len] | shared cloud banks: [_cloud_banks.len] ([GfxCloudChunkCount()] pieces) | weather: [wx]"
 	src << "Environment: [P ? P.display_name : "Neutral"] | haze particles: [client.gfx_haze_emitter && client.gfx_haze_emitter.particles ? client.gfx_haze_emitter.particles.count : 0] | material highlights: [highlights]"
 	src << "Cached light FOV builds: [_light_fov_builds] | average visible cells: [_light_fov_builds ? round(_light_fov_cells / _light_fov_builds, 0.1) : 0] | actor reflections: SCRAPPED | reflection ticks: [_gfx_actor_reflection_ticks] | emissive reflections: [_gfx_emissive_reflection_objs.len] | water mask runs: [client.gfx_water_mask_images ? client.gfx_water_mask_images.len : 0]"
-	src << "AO view cache: [client.gfx_ao_scan_incomplete ? "building" : "ready"] | queued AO updates: [_gfx_ao_dirty.len] | water ripples: [_gfx_water_ripple_count] active / [_gfx_water_ripple_spawns] spawned"
-	src << "HD-2D: wall shadows [_hd2d_shadow_by_turf.len] live / [_hd2d_shadow_pool.len] pooled | shafts [client.hd2d_shaft ? "on a=[client.hd2d_shaft.alpha]" : "off"] (a=0 = overcast, no-sky area, or moon w/ MOON_SHAFTS off) | farblur [client.hd2d_fb_heavy ? "ON" : "off"] | embers [glob.EMBERS ? "on" : "off"] | glint clusters [_hd2d_glints_by_turf.len]"
+	src << "[LightBakeStatusText()] | water ripples: [_gfx_water_ripple_count] active / [_gfx_water_ripple_spawns] spawned"
+	src << "HD-2D: light shafts [PerditionShaftsCount()] live | farblur [client.hd2d_fb_heavy ? "ON" : "off"] | embers [glob.EMBERS ? "on" : "off"]"
 	//report the resolved kind, live particle count and emitter alpha
 	var/amb_kind = "none"
 	var/amb_alive = 0
@@ -615,7 +740,6 @@ proc/GfxReleaseAtom(atom/movable/A)
 	GfxMaterialBucketUnregister(A)
 	_gfx_material_atoms -= A
 	SurfaceScreenGlowClear(A)
-	CanopyShaftDetach(A)
 	if(isobj(A))
 		var/obj/O = A
 		LightPropDetach(O)
@@ -632,25 +756,6 @@ proc/GfxReleaseAtom(atom/movable/A)
 proc/GfxReleaseImage(image/I)
 	if(!I) return
 	GfxBcRelease(I)
-
-var/_gfx_icon_warm_boot = _GfxIconWarmBoot()
-
-proc/_GfxIconWarmBoot()
-	spawn(100)
-		GfxWarmProceduralIcons()
-	return 1
-
-proc/GfxWarmProceduralIcons()
-	_Hd2dBuildIcons()
-	_GfxDepthBuildIcons()
-	var/list/icons = list(EnvWhiteIcon(), _hd2d_wallshadow_icon, _hd2d_shaft_icon, _hd2d_ember_icon, _hd2d_vignette_icon, _hd2d_leaf_icon, _hd2d_bubble_icon, _gfx_contact_icon, _gfx_reflection_fade_icon, _gfx_light_reflection_icon)
-	for(var/k in _gfx_ao_icons) icons += _gfx_ao_icons[k]
-	for(var/k in _gfx_direction_masks) icons += _gfx_direction_masks[k]
-	for(var/icon/GI in _hd2d_glint_icons) icons += GI
-	var/obj/warm = new
-	for(var/icon/I in icons)
-		warm.icon = I
-	warm.icon = null
 
 proc/GfxAdaptiveTier()
 	if(!glob || !glob.ADAPTIVE_AMBIENT) return 0
@@ -692,7 +797,7 @@ proc/GfxWatchdogSnapshot(reason = "HEARTBEAT")
 	var/skill_obj_count = 0
 	for(var/obj/Skills/SK in world)
 		skill_obj_count++
-	var/line = "[stamp] seq=[++_gfx_watchdog_sequence] event=[reason] wt=[world.time] cpu=[world.cpu] tick=[round(world.tick_usage,0.1)] budget=[round(GfxBudgetScale()*100)] clients=[client_count] players=[player_count] pmobs=[player_mob_count] skills=[skill_obj_count] images=[client_image_count] screen=[client_screen_count] actor_ref=[reflection_count] ref_filters=[reflection_filter_count] ref_ticks=[_gfx_actor_reflection_ticks] ripples=[_gfx_water_ripple_count]/[_gfx_water_ripple_spawns] materials=[islist(_gfx_material_atoms) ? _gfx_material_atoms.len : 0] contact=[islist(_gfx_contact_objs) ? _gfx_contact_objs.len : 0] emissive_ref=[islist(_gfx_emissive_reflection_objs) ? _gfx_emissive_reflection_objs.len : 0] ao_dirty=[islist(_gfx_ao_dirty) ? _gfx_ao_dirty.len : 0] lights=[islist(_light_sources) ? _light_sources.len : 0] shadows=[islist(_shadow_objs) ? _shadow_objs.len : 0] clouds=[islist(_cloud_banks) ? _cloud_banks.len : 0] cloud_chunks=[GfxCloudChunkCount()]"
+	var/line = "[stamp] seq=[++_gfx_watchdog_sequence] event=[reason] wt=[world.time] cpu=[world.cpu] tick=[round(world.tick_usage,0.1)] budget=[round(GfxBudgetScale()*100)] clients=[client_count] players=[player_count] pmobs=[player_mob_count] skills=[skill_obj_count] images=[client_image_count] screen=[client_screen_count] actor_ref=[reflection_count] ref_filters=[reflection_filter_count] ref_ticks=[_gfx_actor_reflection_ticks] ripples=[_gfx_water_ripple_count]/[_gfx_water_ripple_spawns] materials=[islist(_gfx_material_atoms) ? _gfx_material_atoms.len : 0] contact=[islist(_gfx_contact_objs) ? _gfx_contact_objs.len : 0] emissive_ref=[islist(_gfx_emissive_reflection_objs) ? _gfx_emissive_reflection_objs.len : 0] lights=[islist(_light_sources) ? _light_sources.len : 0] shadows=[islist(_shadow_objs) ? _shadow_objs.len : 0] clouds=[islist(_cloud_banks) ? _cloud_banks.len : 0] cloud_chunks=[GfxCloudChunkCount()]"
 	if(!text2file("[line]\n", GFX_WATCHDOG_FILE))
 		world.log << "GFX WATCHDOG: failed to append [GFX_WATCHDOG_FILE] ([reason])."
 

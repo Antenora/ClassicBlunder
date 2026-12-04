@@ -15,6 +15,7 @@ globalTracker/var
     if(hasSecret("Shin")) . += (secretDatum.currentTier * glob.MOVE_MASTERY_PER_SHIN);
     if(passive_handler.Get("Hopes and Dreams")) . += (AscensionsAcquired * glob.MOVE_MASTERY_PER_HOPE_ASC)
     if(passive_handler.Get("Kaioken")&&(src.passive_handler.Get("DoubleHelix"))) . += (DoubleHelix * glob.MOVE_MASTERY_DOUBLE_HELIX_KAIOKEN_MULT)
+    . += passive_handler.Get("PowerUpMastery")
     if(. <= 0) return 0;
     . *= glob.POWERUP_MASTERY_DIVISOR;
     . /= 100;//every single instance of GetPowerUpMastery is working with a ratio rather than raw numbers so we can do this here

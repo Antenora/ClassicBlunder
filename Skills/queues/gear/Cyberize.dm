@@ -13,6 +13,10 @@ obj
 					ManaCost=2
 					ActiveMessage="builds up a stunning charge..."
 					HitMessage="delivers an electrified strike!!"
+					Use(mob/user, noGCD = FALSE)
+						if(user.Secret=="Heavenly Restriction" && (user.secretDatum?:hasRestriction("Science") || user.secretDatum?:hasRestriction("Cybernetics")))
+							return 0
+						return ..()
 					verb/Taser_Strike()
 						set category="Skills"
 						if(usr.Secret=="Heavenly Restriction" && (usr.secretDatum?:hasRestriction("Science") || usr.secretDatum?:hasRestriction("Cybernetics")))

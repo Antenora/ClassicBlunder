@@ -1,0 +1,5 @@
+#define MAP48_FLOOR 1
+#define MAP48_WALL 2
+#define MAP48_FALL 3
+#define MAP48_REFRESH_CHUNK 2000
+#define MAP48_PACK_SHADOWS 0

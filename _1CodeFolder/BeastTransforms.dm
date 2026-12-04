@@ -200,7 +200,7 @@ mob/proc/Tail(Add_Tail=1)
 		underlays-=T3
 		Tail=1
 		overlays+=T
-		underlays+=T3
+		if(T3) underlays+=T3
 	else
 		Tail=0
 		overlays-=T
@@ -209,7 +209,7 @@ mob/proc/Tail(Add_Tail=1)
 		Oozaru(0)
 		overlays+=T2
 /mob/proc/triggerOozaru()
-	if(isRace(SAIYAN) || isRace(HALFSAIYAN))
+	if(isRace(SAIYAN) || isRace(HALFSAIYAN) || (isRace(HUMAN) && SaiyanNum >= 1))
 		for(var/obj/Skills/Buffs/SlotlessBuffs/Oozaru/B in src)
 			if(B.Looking)
 				src.Oozaru(1, null, B)

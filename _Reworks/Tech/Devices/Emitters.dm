@@ -284,9 +284,12 @@ mob/proc/FieldGround()
 				sleep(-1)
 				TurfShift('GreenDay.dmi', t, 10, T, EFFECTS_LAYER)
 				for(var/mob/m in t)
-					if(m.isRace(SAIYAN) || m.isRace(HALFSAIYAN))
-						m.Tail = 1
-						m.Oozaru(1)
+					if(m.isRace(SAIYAN) || m.isRace(HALFSAIYAN) || (m.isRace(HUMAN) && m.SaiyanNum >= 1))
+						if(!m.Tail)
+							m.Tail(1)
+						var/obj/Skills/Buffs/SlotlessBuffs/Oozaru/B = locate() in m
+						if(B && !m.BuffOn(B))
+							m.Oozaru(1, null, B)
 
 	Ultraviolet
 		name = "Ultraviolet Emitter"

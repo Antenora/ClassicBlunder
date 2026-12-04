@@ -527,7 +527,7 @@ atom/movable
 	//how many tiles out this box can reach a full-tile mob (off-center boxes reach by offset + half-dim)
 	proc/HitboxSweepRange()
 		var/reach = max(abs(vhb_ox) + vhb_w/2, abs(vhb_oy) + vhb_h/2)
-		return max(1, round((reach + 16) / 32) + 1)
+		return max(1, round((reach + world.icon_size / 2) / world.icon_size) + 1)
 
 obj/pxhitbox_dbg
 	mouse_opacity = 0
@@ -687,8 +687,8 @@ client/verb/Resync_Skill_Geometry()
 //F's virtual box vs A: A's own virtual box if it has one, else its real bounds (mobs = their tile box)
 proc/HitboxesOverlap(atom/movable/F, atom/A)
 	if(!F || !A || F.vhb_w <= 0) return FALSE
-	var/fl = 1 + (F.x-1)*32 + F.step_x + 16 + F.vhb_ox - F.vhb_w/2
-	var/fb = 1 + (F.y-1)*32 + F.step_y + 16 + F.vhb_oy - F.vhb_h/2
+	var/fl = 1 + (F.x-1)*world.icon_size + F.step_x + 16 + F.vhb_ox - F.vhb_w/2
+	var/fb = 1 + (F.y-1)*world.icon_size + F.step_y + 16 + F.vhb_oy - F.vhb_h/2
 	var/al
 	var/ab
 	var/aw
@@ -698,8 +698,8 @@ proc/HitboxesOverlap(atom/movable/F, atom/A)
 	var/atom/movable/M = A
 	if(istype(M) && M.vhb_w > 0)
 		flyer_vs_flyer = TRUE
-		al = 1 + (M.x-1)*32 + M.step_x + 16 + M.vhb_ox - M.vhb_w/2
-		ab = 1 + (M.y-1)*32 + M.step_y + 16 + M.vhb_oy - M.vhb_h/2
+		al = 1 + (M.x-1)*world.icon_size + M.step_x + 16 + M.vhb_ox - M.vhb_w/2
+		ab = 1 + (M.y-1)*world.icon_size + M.step_y + 16 + M.vhb_oy - M.vhb_h/2
 		aw = M.vhb_w
 		ah = M.vhb_h
 	else if(ismob(A))
@@ -727,8 +727,8 @@ proc/InkOverlap(atom/movable/F, atom/A, wl, wb, wr, wt, list/P = null)
 	if(!FM && !P)
 		return TRUE
 	var/s = F.hb_scale || 1
-	var/ftcx = 1 + (F.x-1)*32 + F.step_x + 16 + F.vhb_ax
-	var/ftcy = 1 + (F.y-1)*32 + F.step_y + 16 + F.vhb_ay
+	var/ftcx = 1 + (F.x-1)*world.icon_size + F.step_x + 16 + F.vhb_ax
+	var/ftcy = 1 + (F.y-1)*world.icon_size + F.step_y + 16 + F.vhb_ay
 	if(glob.PIXEL_DEBUG)
 		var/aminfo = "n"
 		if(P)
@@ -759,14 +759,20 @@ proc/MaskBitAt(list/M, cx, cy)
 //true circle test
 proc/CircleHitsBounds(cx, cy, r, atom/A)
 	if(!A) return FALSE
-	var/nx = max(A.LowerX(), min(cx, A.LowerX() + A.Width()))
-	var/ny = max(A.LowerY(), min(cy, A.LowerY() + A.Height()))
+	var/list/q = ReachBox(A)
+	var/ql = q[1] + 1
+	var/qb = q[2] + 1
+	var/nx = max(ql, min(cx, ql + q[3]))
+	var/ny = max(qb, min(cy, qb + q[4]))
 	return (nx-cx)*(nx-cx) + (ny-cy)*(ny-cy) <= r*r
 
 proc/SquareHitsBounds(cx, cy, r, atom/A)
 	if(!A) return FALSE
-	var/nx = max(A.LowerX(), min(cx, A.LowerX() + A.Width()))
-	var/ny = max(A.LowerY(), min(cy, A.LowerY() + A.Height()))
+	var/list/q = ReachBox(A)
+	var/ql = q[1] + 1
+	var/qb = q[2] + 1
+	var/nx = max(ql, min(cx, ql + q[3]))
+	var/ny = max(qb, min(cy, qb + q[4]))
 	return abs(nx-cx) <= r && abs(ny-cy) <= r
 
 proc/CircleHitsBody(cx, cy, r, mob/m)

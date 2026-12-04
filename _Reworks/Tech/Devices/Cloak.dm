@@ -140,7 +140,7 @@ mob/Players/EMPHit(strength)
 		usr.CloakToggle(src)
 
 /obj/Items/Tech/Cloak
-	desc = "A personal cloaking rig. Click it to bend light around you; its skill can also go on your hotbar. It spends 1 charge a minute and drops when a fight starts or an EMP hits you. A Power Pack recharges it."
+	desc = "A personal cloaking rig that bends light around you; its skill can also go on your hotbar. It spends 1 charge a minute and drops when a fight starts or an EMP hits you. A Power Pack recharges it."
 	UpdatesDescription = 1
 	var
 		Uses = DEV_CLOAK_USES

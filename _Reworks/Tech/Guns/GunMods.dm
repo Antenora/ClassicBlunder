@@ -2,7 +2,7 @@
 
 /obj/Items/GunMod
 	name = "Gun Mod"
-	desc = "A gun attachment. Click it with a gun equipped to fit it into a free mod socket."
+	desc = "A gun attachment. It fits into a free mod socket of the gun you have equipped."
 	var/mod_short = "Mod"
 
 	Click()
@@ -79,7 +79,7 @@
 /obj/Items/GunMod/Ballistic_Weave
 	name = "Ballistic Weave"
 	mod_short = "Weave"
-	desc = "Tough fiber for lining armor. Click it with an Armored Vest in your pack to weave the vest against bullets. A woven vest takes a quarter less damage from gunfire."
+	desc = "Tough fiber for lining armor. Woven into an Armored Vest in your pack, it makes the vest take a quarter less damage from gunfire."
 	icon = 'Tech.dmi'
 	icon_state = "Fiber Bond"
 

@@ -16,17 +16,15 @@ Options/
     var/oldZanzo = FALSE
     var/soundOn = 1
     var/zoom2x = 0          // off = 1x (default), on = 2x map zoom
-    var/autoEdge = 1
-    var/blendEdges = 1
-    var/cliffStyle = ""
     var/graphicsQuality = "High"
     var/reducedMotion = 0
     var/reducedFlashes = 0
     var/foregroundFade = 1
     var/reflections = 1
     var/lightShafts = 1
-    var/farBlur = 0         // far-field blur, opt-in
+    var/farFieldBlur = 1
     var/vignette = 1
+    var/list/graphicsSettings
     var/cmPanX = 0          // saved menu drag offsets (px) from each panel's default anchor
     var/cmPanY = 0
     var/optPanX = 0
@@ -59,6 +57,14 @@ Options/
     var/shPanX = 0
     var/shPanY = 0
     var/shSizes = ""
+    var/gdPanX = 0
+    var/gdPanY = 0
+    var/logPanX = 0
+    var/logPanY = 0
+    var/ahPanX = 0
+    var/ahPanY = 0
+    var/oppPanX = 0
+    var/oppPanY = 0
     var/arChapter = "Spells"
     var/chatGeom = null
     var/chatLock = 0
@@ -87,7 +93,7 @@ Options/
     var/logLock = 0
     var/logFold = 0
     var/list/disableInnovate = list()
-    var/list/savableVars = list("oldZanzo","soundOn","zoom2x","graphicsQuality","reducedMotion","reducedFlashes","foregroundFade","reflections","lightShafts","farBlur","vignette","cmPanX","cmPanY","optPanX","optPanY","invPanX","invPanY","skPanX","skPanY","ppPanX","ppPanY","ttPanX","ttPanY","descPanX","descPanY","aqPanX","aqPanY","lsPanX","lsPanY","stPanX","stPanY","arPanX","arPanY","acPanX","acPanY","arChapter","seePronouns", "usePronouns", "useSupporter", "useDonator", "disableLoginAlert", "currentFontFamily", "currentFontSize", "ShowOOC", "LOOCinIC", "AllTabOOC", "LOOCinAll", "AdminAlerts", "CombatMessagesInIC", "disableInnovate", "chatGeom", "chatLock", "chatFold", "adminGeom", "adminLock", "adminFold", "adminTab", "adminFavs", "adminRecent", "rpGeom", "rpLock", "rpFold", "rpMode", "rpKeep", "rpThird", "rpSlot", "rpColors", "rpDrafts", "rpHistory", "rpSnippets", "displayMode", "faceGeom", "chatFonts", "logGeom", "logLock", "logFold", "autoEdge", "blendEdges", "cliffStyle", "npPanX", "npPanY", "npMsgW", "npMsgH", "npRecentColors", "shPanX", "shPanY", "shSizes")
+    var/list/savableVars = list("oldZanzo","soundOn","zoom2x","graphicsQuality","reducedMotion","reducedFlashes","foregroundFade","reflections","lightShafts","farFieldBlur","vignette","graphicsSettings","cmPanX","cmPanY","optPanX","optPanY","invPanX","invPanY","skPanX","skPanY","ppPanX","ppPanY","ttPanX","ttPanY","descPanX","descPanY","aqPanX","aqPanY","lsPanX","lsPanY","stPanX","stPanY","arPanX","arPanY","acPanX","acPanY","arChapter","seePronouns", "usePronouns", "useSupporter", "useDonator", "disableLoginAlert", "currentFontFamily", "currentFontSize", "ShowOOC", "LOOCinIC", "AllTabOOC", "LOOCinAll", "AdminAlerts", "CombatMessagesInIC", "disableInnovate", "chatGeom", "chatLock", "chatFold", "adminGeom", "adminLock", "adminFold", "adminTab", "adminFavs", "adminRecent", "rpGeom", "rpLock", "rpFold", "rpMode", "rpKeep", "rpThird", "rpSlot", "rpColors", "rpDrafts", "rpHistory", "rpSnippets", "displayMode", "faceGeom", "chatFonts", "logGeom", "logLock", "logFold", "npPanX", "npPanY", "npMsgW", "npMsgH", "npRecentColors", "shPanX", "shPanY", "shSizes", "bpanX", "bpanY", "gdPanX", "gdPanY", "logPanX", "logPanY", "ahPanX", "ahPanY", "oppPanX", "oppPanY")
     proc/savePrefs(ckey)
         . = list()
         for(var/opt in savableVars - autoAttacking)

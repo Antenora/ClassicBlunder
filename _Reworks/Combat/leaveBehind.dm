@@ -117,7 +117,7 @@
         else
             on_tick()
             if(owner.Target)
-                step_towards(src, owner.Target, 32)
+                step_towards(src, owner.Target, world.icon_size)
 
 /obj/leftOver/LingeringTornado
     icon = 'Tornado.dmi'
@@ -125,8 +125,8 @@
     lifetime = 60 SECONDS
     pixel_x = -32
     pixel_y = -32
-    bound_height = 32
-    bound_width = 32
+    bound_height = TILE_PX
+    bound_width = TILE_PX
     alpha = 255
     var/tornado_damage = 0.5
     var/tmp/mob/chase_target

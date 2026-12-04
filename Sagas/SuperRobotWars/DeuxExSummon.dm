@@ -188,7 +188,7 @@ obj/Items/Mech/proc/DimensionalHangarInReach(mob/M)
 		return FALSE
 
 	var/list/row = MechRow()
-	var/size = row && isnum(row["size"]) ? row["size"] : world.icon_size
+	var/size = row && isnum(row["size"]) ? row["size"] : 32
 	var/reach = max(1, -round(-(size / (world.icon_size * 2))))
 
 	return get_dist(M, src) <= reach
@@ -223,7 +223,7 @@ obj/Effects/DimensionalMechArrival
 		alpha = 255
 
 		var/icon/art = icon(icon, "")
-		pixel_x = round((world.icon_size - art.Width()) / 2)
+		pixel_x = round((32 - art.Width()) / 2)
 		pixel_y = 0
 
 		flick("", src)

@@ -61,7 +61,7 @@ proc/_ImpactScreenPx(client/C, turf/T)
 	var/turf/E = get_turf(C.eye ? C.eye : C.mob)
 	if(!E || E.z != T.z) return null
 	var/list/vt = GfxCameraViewTiles(C)
-	return list(vt[1] * 16 + (T.x - E.x) * 32, vt[2] * 16 + (T.y - E.y) * 32, vt[1] * 32, vt[2] * 32)
+	return list(vt[1] * world.icon_size / 2 + (T.x - E.x) * world.icon_size, vt[2] * world.icon_size / 2 + (T.y - E.y) * world.icon_size, vt[1] * world.icon_size, vt[2] * world.icon_size)
 
 proc/_ImpactScreenPxMag(client/C, atom/A)
 	var/atom/movable/V = C.eye ? C.eye : C.mob
@@ -72,9 +72,9 @@ proc/_ImpactScreenPxMag(client/C, atom/A)
 	var/mag = C.world_mag || 1
 	var/vw = vt[1] * world.icon_size
 	var/vh = vt[2] * world.icon_size
-	var/ax = ismovable(A) ? GfxCameraWorldX(A) : (T.x - 1) * world.icon_size + world.icon_size / 2
-	var/ay = ismovable(A) ? GfxCameraWorldY(A) : (T.y - 1) * world.icon_size + world.icon_size / 2
-	return list(vw / 2 + (ax - GfxCameraWorldX(V)) * mag, vh / 2 + (ay - GfxCameraWorldY(V)) * mag, vw, vh, mag)
+	var/ax = ismovable(A) ? GfxCameraWorldX(A) - world.icon_size / 2 + 16 : (T.x - 1) * world.icon_size + 16
+	var/ay = ismovable(A) ? GfxCameraWorldY(A) - world.icon_size / 2 + 16 : (T.y - 1) * world.icon_size + 16
+	return list(vw / 2 + (ax - GfxEyeCenterX(C)) * mag, vh / 2 + (ay - GfxEyeCenterY(C)) * mag, vw, vh, mag)
 
 proc/FxImpactInkClient(client/C, turf/T)
 	if(!C || world.time < C._if_until) return

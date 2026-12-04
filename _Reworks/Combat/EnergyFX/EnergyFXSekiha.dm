@@ -24,7 +24,7 @@ proc/SekihaBit(list/L, i)
 	return (L[w] >> (i % 24)) & 1
 
 proc/SekihaCenter(atom/movable/A)
-	return list((A.x - 1) * 32 + A.step_x + 16, (A.y - 1) * 32 + A.step_y + 16)
+	return list((A.x - 1) * world.icon_size + A.step_x + 16, (A.y - 1) * world.icon_size + A.step_y + 16)
 
 proc/EnergyFXSkinLocked(obj/Skills/S)
 	if(!istype(S, /obj/Skills/Projectile)) return 0
@@ -433,7 +433,7 @@ proc/SekihaFiltM(list/c)
 			O.fx_h = sp[5]
 			O.alpha = 0
 			objs[key] = O
-		if(!O.loc || abs(sp[7] - O.fx_bx) > 48 || abs(sp[8] - O.fx_by) > 48)
+		if(!O.loc || abs(sp[7] - O.fx_bx) > world.icon_size * 3 / 2 || abs(sp[8] - O.fx_by) > world.icon_size * 3 / 2)
 			if(!EnergyFXPlace(O, sp[7], sp[8], zz))
 				SekihaFree(O)
 				objs -= key

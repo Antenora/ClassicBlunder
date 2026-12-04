@@ -12,6 +12,7 @@
 			continue
 		T.FlyOverAble = T.Roof ? FALSE : TRUE
 		hit++
+	CbPathForgetSpots(snap)
 	M << "Roof pass done: [hit] custom turfs updated."
 
 /mob/Admin3/verb/ADMINSetallRoofsToDense()

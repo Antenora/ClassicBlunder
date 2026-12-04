@@ -287,9 +287,9 @@ client/proc/OBloc(dx, dyTop, h = 0)
 	var/py = OB_H - dyTop - h
 	var/ax = dx + opp_pan_x
 	var/ay = py + opp_pan_y
-	var/axp = ((ax % 32) + 32) % 32
-	var/ayp = ((ay % 32) + 32) % 32
-	return "[opp_atx + (ax - axp) / 32]:[axp],[opp_aty + (ay - ayp) / 32]:[ayp]"
+	var/axp = ((ax % world.icon_size) + world.icon_size) % world.icon_size
+	var/ayp = ((ay % world.icon_size) + world.icon_size) % world.icon_size
+	return "[opp_atx + (ax - axp) / world.icon_size]:[axp],[opp_aty + (ay - ayp) / world.icon_size]:[ayp]"
 
 client/proc/ObAdd(atom/movable/o)
 	opp_hud += o
@@ -318,8 +318,8 @@ client/proc/OpenOppMenu()
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
 	if(isnull(vw)) vw = 20
 	if(isnull(vh)) vh = 15
-	var/mtw = round(OB_W / 32); if(mtw * 32 < OB_W) mtw++
-	var/mth = round(OB_H / 32); if(mth * 32 < OB_H) mth++
+	var/mtw = round(OB_W / world.icon_size); if(mtw * world.icon_size < OB_W) mtw++
+	var/mth = round(OB_H / world.icon_size); if(mth * world.icon_size < OB_H) mth++
 	opp_atx = max(1, round((vw - mtw) / 2) + 1)
 	opp_aty = max(1, round((vh - mth) / 2) + 1)
 	opp_pan_x = getPref("oppPanX"); if(isnull(opp_pan_x)) opp_pan_x = 0
@@ -495,12 +495,12 @@ client/proc/OppPanBounds()
 	var/list/vd = splittext("[view]", "x")
 	var/vw = (vd.len >= 1) ? text2num(vd[1]) : 20
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
-	var/bx = (opp_atx - 1) * 32
-	var/by = (opp_aty - 1) * 32
+	var/bx = (opp_atx - 1) * world.icon_size
+	var/by = (opp_aty - 1) * world.icon_size
 	var/minx = -bx; if(minx > 0) minx = 0
-	var/maxx = vw * 32 - OB_W - bx; if(maxx < 0) maxx = 0
+	var/maxx = vw * world.icon_size - OB_W - bx; if(maxx < 0) maxx = 0
 	var/miny = -by; if(miny > 0) miny = 0
-	var/maxy = vh * 32 - OB_H - by; if(maxy < 0) maxy = 0
+	var/maxy = vh * world.icon_size - OB_H - by; if(maxy < 0) maxy = 0
 	return list(minx, maxx, miny, maxy)
 
 client/proc/OppShiftLive(dpx, dpy)

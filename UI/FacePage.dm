@@ -60,7 +60,7 @@ client/proc/FacePageHTML()
  #foot .k{color:#7ec8f0}
  #foot .d{color:#b8b8d9}
  #foot .dv{display:inline-block;width:1px;height:8px;background:#6096c8;margin:0 9px 0 8px;vertical-align:top;position:relative;top:4px}
- :root{--cur:url('lc_cur_neutral.png') 2 0, auto;--cur-text:url('lc_cur_ibeam.png') 2 5, text;--cur-drag:url('lc_cur_drag.png') 4 5, move}
+ :root{--cur:url('lc_cur_neutral.png') 3 1, auto;--cur-text:url('lc_cur_ibeam.png') 3 6, text;--cur-drag:url('lc_cur_drag.png') 6 7, move}
  *{cursor:var(--cur) !important}
  #hdr.dragok{cursor:var(--cur-drag) !important}
  </style></head><body>
@@ -85,7 +85,7 @@ client/proc/FacePageHTML()
  var shell=document.getElementById('shell'), hdr=document.getElementById('hdr'), grid=document.getElementById('grid'), frame=document.getElementById('frame'), foott=document.getElementById('foott');
  var PREVIEW=false;
  var CTL='mapwindow.faceoverlay', PW=352, PH=350;
- function applyCursor(){ var two=(Z>=2); var r=document.documentElement.style; r.setProperty('--cur',two?"url('lc_cur_neutral2.png') 5 1, auto":"url('lc_cur_neutral.png') 2 0, auto"); r.setProperty('--cur-text',two?"url('lc_cur_ibeam2.png') 5 11, text":"url('lc_cur_ibeam.png') 2 5, text"); r.setProperty('--cur-drag',two?"url('lc_cur_drag2.png') 9 11, move":"url('lc_cur_drag.png') 4 5, move"); }
+ function applyCursor(){ var two=(Z>=2); var r=document.documentElement.style; r.setProperty('--cur',two?"url('lc_cur_neutral2.png') 7 2, auto":"url('lc_cur_neutral.png') 3 1, auto"); r.setProperty('--cur-text',two?"url('lc_cur_ibeam2.png') 6 12, text":"url('lc_cur_ibeam.png') 3 6, text"); r.setProperty('--cur-drag',two?"url('lc_cur_drag2.png') 12 14, move":"url('lc_cur_drag.png') 6 7, move"); }
  var Z=2, OP=0.85, G={x:0,y:0,w:704,h:700}, B=null, live=false, tab='all';
  var states=\[], defIdx=0, liveIdx=0, hold=false;
  function clampNum(v,lo,hi){ if(hi<lo) hi=lo; if(v<lo) return lo; if(v>hi) return hi; return v; }
@@ -314,7 +314,7 @@ client/proc/SignPageHTML()
  #foot .t{position:absolute;left:8px;top:2px}
  #foot .k{color:#7ec8f0}
  #foot .dv{display:inline-block;width:1px;height:8px;background:#6096c8;margin:0 9px 0 8px;vertical-align:top;position:relative;top:4px}
- :root{--cur:url('lc_cur_neutral.png') 2 0, auto}
+ :root{--cur:url('lc_cur_neutral.png') 3 1, auto}
  *{cursor:var(--cur) !important}
  </style></head><body>
  <div id='shell'>
@@ -327,7 +327,7 @@ client/proc/SignPageHTML()
  <script>
  var shell=document.getElementById('shell'), frame=document.getElementById('frame'), ttl=document.getElementById('ttl'), text=document.getElementById('text');
  var CTL='mapwindow.signoverlay', PW=336, PH=240, Z=2, OP=0.85, live=false;
- function applyCursor(){ var two=(Z>=2); document.documentElement.style.setProperty('--cur',two?"url('lc_cur_neutral2.png') 5 1, auto":"url('lc_cur_neutral.png') 2 0, auto"); }
+ function applyCursor(){ var two=(Z>=2); document.documentElement.style.setProperty('--cur',two?"url('lc_cur_neutral2.png') 7 2, auto":"url('lc_cur_neutral.png') 3 1, auto"); }
  function dec(v){ try{ return decodeURIComponent(String(v).split('+').join(' ')); }catch(e){ return String(v); } }
  function topic(p){ p.signpage=p.signpage||''; if(window.BYOND) BYOND.topic(p); }
  function focusMap(){ if(window.BYOND) BYOND.winset('mapwindow.map',{focus:true}); }

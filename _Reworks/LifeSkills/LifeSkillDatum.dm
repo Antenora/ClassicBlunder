@@ -26,7 +26,7 @@
 			if("Smithing", "Technology") stat = M.Intelligence
 			if("Cooking", "Thaumaturgy") stat = M.Imagination
 		if(stat <= 1) return base
-		return max(1, round(base * clamp(1 - 0.15 * (stat - 1), 0.1, 1)))
+		return max(1, round(base * clamp(100 - 15 * (stat - 1), 10, 100) / 100))
 
 	proc/CanRankUp(mob/M)
 		if(rank >= LIFE_MAX_RANK) return 0

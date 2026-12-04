@@ -49,7 +49,7 @@ mob/Players/proc/Shadowbringer_ShouldCastShadow()
 			overlays += O
 		var/icon/I = icon(owner.icon, owner.icon_state, owner.dir)
 		var/h = I.Height()
-		if(!h) h = world.icon_size
+		if(!h) h = 32
 		var/w = I.Width()
 		var/bottom_gap = 0
 		for(var/y = 1 to h)

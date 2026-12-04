@@ -139,8 +139,8 @@ proc/EnergyFXBendClass(fam)
 	var/list/a0 = BeamFXDirVec(d0)
 	var/list/ah = BeamFXDirVec(dh)
 	var/ext = ENERGYFX_BEND_EXT
-	var/list/VX = list(px[1] - a0[1] * 32 * ext) + px + list(px[n] + ah[1] * 32 * ext)
-	var/list/VY = list(py[1] - a0[2] * 32 * ext) + py + list(py[n] + ah[2] * 32 * ext)
+	var/list/VX = list(px[1] - a0[1] * world.icon_size * ext) + px + list(px[n] + ah[1] * world.icon_size * ext)
+	var/list/VY = list(py[1] - a0[2] * world.icon_size * ext) + py + list(py[n] + ah[2] * world.icon_size * ext)
 	var/list/U = list(-ext)
 	for(var/i = 0 to n - 1)
 		U += i
@@ -370,7 +370,7 @@ proc/EnergyFXBendClass(fam)
 	SJ = td - F.D - R * tan(22.5)
 	var/list/dv = BeamFXDirVec(F.d)
 	var/list/dv2 = BeamFXDirVec(EnergyFXDirOfVec(dv[1] * cos(45) - dv[2] * sin(45), dv[1] * sin(45) + dv[2] * cos(45)))
-	var/d2 = (dv2[1] && dv2[2]) ? 32 * sqrt(2) : 32
+	var/d2 = (dv2[1] && dv2[2]) ? world.icon_size * sqrt(2) : world.icon_size
 	k1 = d2 / F.D
 	er = R * 3.14159265 / 4
 	es = list()
@@ -607,7 +607,7 @@ proc/EnergyFXBendClass(fam)
 
 /datum/beamfx/proc/CarObj(datum/efx_car/CD)
 	if(CD.O) return CD.O
-	var/turf/T = locate(floor(CD.vx / 32) + 1, floor(CD.vy / 32) + 1, z)
+	var/turf/T = locate(floor(CD.vx / world.icon_size) + 1, floor(CD.vy / world.icon_size) + 1, z)
 	if(!T) return null
 	var/obj/energyfx/carrier/O = EnergyFXGet(/obj/energyfx/carrier, src)
 	if(!O) return null
@@ -619,8 +619,8 @@ proc/EnergyFXBendClass(fam)
 	O.layer = CD.paint ? CD.minzl - 0.000003 : 1
 	O.filters = CD.flt
 	O.loc = T
-	O.pixel_x = CD.bx - (T.x - 1) * 32
-	O.pixel_y = CD.by - (T.y - 1) * 32
+	O.pixel_x = CD.bx - (T.x - 1) * world.icon_size
+	O.pixel_y = CD.by - (T.y - 1) * world.icon_size
 	CD.O = O
 	if(logging) world.log << "BFXK[log_tag] [CD.key]|[CD.plane]|[CD.blend]|[CD.bx]|[CD.by]|[CD.logline]"
 	return O
@@ -799,21 +799,21 @@ proc/EnergyFXBendFeed(datum/beam/B, datum/beamfx/F)
 		if(idx < 1 || idx > B.path.len) break
 		var/turf/T = B.path[idx]
 		if(!T) break
-		F.bh_x += (T.x - 1) * 32 + 16 + B.ox
-		F.bh_y += (T.y - 1) * 32 + 16 + B.oy
+		F.bh_x += (T.x - 1) * world.icon_size + 16 + B.ox
+		F.bh_y += (T.y - 1) * world.icon_size + 16 + B.oy
 	F.BendGeoUpdate(BeamFXDirText(B.hdir))
 	if(!F.BendOn() || !B.blocked || B.frozen) return
 	var/px
 	var/py
 	if(F.target_mob)
 		var/mob/m = F.target_mob
-		px = (m.x - 1) * 32 + m.step_x + m.bound_x + m.bound_width / 2
-		py = (m.y - 1) * 32 + m.step_y + m.bound_y + m.bound_height / 2
+		px = ReachCenterX(m)
+		py = ReachCenterY(m)
 	else
 		var/obj/Skills/Projectile/_Projectile/pb = BeamFXBeamBlocker(B)
 		if(!pb || (pb.beam_owner && pb.beam_owner.fx)) return
-		px = (pb.x - 1) * 32 + pb.step_x + pb.bound_x + pb.bound_width / 2
-		py = (pb.y - 1) * 32 + pb.step_y + pb.bound_y + pb.bound_height / 2
+		px = (pb.x - 1) * world.icon_size + pb.step_x + pb.bound_x + pb.bound_width / 2
+		py = (pb.y - 1) * world.icon_size + pb.step_y + pb.bound_y + pb.bound_height / 2
 	var/datum/efx_piece/P = F.bgeo.pieces[F.bgeo.pieces.len]
 	F.target_d = F.bgeo.DofS(P.S0 + (px - P.x0) * P.ex + (py - P.y0) * P.ey)
 

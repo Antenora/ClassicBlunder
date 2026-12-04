@@ -938,9 +938,9 @@ mob
 				return 1
 			if(passive_handler.Get("KiControlMastery"))
 				return 1
-			if(src.race in list(DEMON, WILDER, MAKAIOSHIN))
+			if(src.isRace(DEMON)||src.isRace(MAKAIOSHIN))
 				return 1
-			if(src.race in list(HUMAN, MAKYO)&&src.AscensionsAcquired)
+			if((src.isRace(HUMAN)||src.isRace(MAKYO))&&src.AscensionsAcquired)
 				return 1
 			return 0
 		GetKiControlMastery()
@@ -2611,6 +2611,8 @@ mob
 				return 1
 			return 0
 		HasAdaptation()
+			if(passive_handler.Get("Zeal"))
+				return 1
 			if(src.StyleActive in list("Balance", "Metta Sutra", "West Star", "Shaolin"))
 				return 1
 			if(src.UsingYinYang())
@@ -2982,6 +2984,8 @@ mob
 			if(src.KO)
 				return 0
 			if(src.Frozen)
+				return 0
+			if(src.load_hold)
 				return 0
 			if(src.Stunned)
 				return 0

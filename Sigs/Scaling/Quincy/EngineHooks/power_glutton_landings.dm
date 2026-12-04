@@ -12,7 +12,7 @@ obj/Skills/Projectile/_Projectile/QuincyFinish()
 	if(!istype(fs, /obj/Skills/Projectile/Quincy/Spork) && !istype(fs, /obj/Skills/Projectile/Quincy/Thrown_Thing))
 		return ..()
 	var/turf/t = get_turf(src)
-	var/turf/c = locate(round((src.CenterX() + src.vhb_ax - 1) / 32) + 1, round((src.CenterY() + src.vhb_ay - 1) / 32) + 1, src.z)
+	var/turf/c = locate(round((src.CenterX() + src.vhb_ax - 1) / world.icon_size) + 1, round((src.CenterY() + src.vhb_ay - 1) / world.icon_size) + 1, src.z)
 	var/mob/o = src.Owner
 	. = ..()
 	if(c && !c.density)

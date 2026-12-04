@@ -43,7 +43,7 @@ race
 				user.AddSkill(new /obj/Skills/Projectile/Zone_Attacks/Desperation/MagicHour)
 				user.ImaginaryKeyblade()
 				user.NobodyOrigin()
-				passives = list("ImbuedSoul" = 1, , "EnergyGeneration" = 2, "ManaGeneration" = 2, "DrainlessPUSpike" = 1)
+				passives = list("ImbuedSoul" = 1, "EnergyGeneration" = 2, "ManaGeneration" = 2, "DrainlessPUSpike" = 1)
 			if(user.Class=="Reaper")
 				passives = list("CriticalDamage" = 0.25, "SoulSteal" = 0.1)
 				user.AddSkill(new /obj/Skills/AutoHit/Desperation/Deathscythe)
@@ -55,6 +55,7 @@ race
 	var/choice
 	var/confirm
 	while(confirm!="Yes")
+		if(!client) return
 		choice=Ask(src, "Nobodies are born from those with a powerful Heart passing away. To whom did it belong?", "Nobody Origin", null, "pick", Choices, 0)
 		switch(choice)
 			if("Prideful Heart")
@@ -75,6 +76,7 @@ race
 	var/choice
 	var/confirm
 	while(confirm!="Yes")
+		if(!client) return
 		choice=Ask(src, "A weapon is engraved upon every heart.  What lies within yours?", "Keyblade Awakening", null, "pick", Choices, 0)
 		switch(choice)
 			if("A Sword of Courage")

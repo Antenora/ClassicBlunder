@@ -3,7 +3,7 @@ var/_emp_audit_boot = EmplacementAuditBoot()
 proc/EmplacementAuditBoot()
 	spawn(0)
 		if(TECH_AUDIT_EXCLUDE)
-			TECH_AUDIT_EXCLUDE[/obj/Items/Gear/Field_Gadget] = "abstract parent of the three field gadgets, brief 21"
+			TECH_AUDIT_EXCLUDE[/obj/Items/Gear/Field_Gadget] = "abstract parent of the three field gadgets"
 	return 1
 
 /datum/craft_recipe/lifecraft/tech/placed/sentry_turret

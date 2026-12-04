@@ -381,13 +381,11 @@ obj/Hairs
 		if(A.IconClicked==0)
 			A.IconClicked=1
 			var/Color=Ask(A, "Choose color", "", null, "color", null, 1)
-			if(Color) src.icon+=Color
 			A.Hair_Base=initial(icon)
 			A.Hair_Color=Color
 			A.Hairz("Add")
 			A.IconClicked=0
 			winshow(usr,"Grid1",0)
-			src.icon=initial(icon)
 	Click() Hair_Click(usr)
 	No_Change
 		Click()
@@ -1380,7 +1378,7 @@ obj/Blast_Icons
 		icon='Beam12.dmi'
 		icon_state="head"
 	Beam_13
-		icon='Beam13.dmi'
+		icon='Icons/Beams/Beam13.dmi'
 		icon_state="head"
 	Beam_14
 		icon='Beam14.dmi'

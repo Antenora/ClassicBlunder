@@ -66,36 +66,49 @@
 		derivatives[key] = R
 		return R
 
+	proc/ScaledSources(level)
+		if(!scales) scales = list()
+		var/list/cache = scales["[level]"]
+		if(cache) return cache
+		var/width = w * (2 ** level)
+		var/height = h * (2 ** level)
+		cache = new/list(width * height)
+		if(!level)
+			for(var/i = 1, i <= pixels.len, i++) cache[i] = i
+		else
+			var/list/previous = ScaledSources(level - 1)
+			var/pw = width / 2
+			var/ph = height / 2
+			for(var/y = 0, y < ph, y++)
+				var/row = y * pw
+				var/above = max(0, y - 1) * pw
+				var/below = min(ph - 1, y + 1) * pw
+				var/dest = 1 + y * width * 2
+				for(var/x = 0, x < pw, x++)
+					var/b = previous[1 + x + above]
+					var/d = previous[1 + max(0, x - 1) + row]
+					var/e = previous[1 + x + row]
+					var/f = previous[1 + min(pw - 1, x + 1) + row]
+					var/j = previous[1 + x + below]
+					if(pixels[b] != pixels[j] && pixels[d] != pixels[f])
+						cache[dest] = pixels[d] == pixels[b] ? d : e
+						cache[dest + 1] = pixels[b] == pixels[f] ? f : e
+						cache[dest + width] = pixels[d] == pixels[j] ? d : e
+						cache[dest + width + 1] = pixels[j] == pixels[f] ? f : e
+					else
+						cache[dest] = e
+						cache[dest + 1] = e
+						cache[dest + width] = e
+						cache[dest + width + 1] = e
+					dest += 2
+		scales["[level]"] = cache
+		return cache
+
 	proc/SourceAt(level, x, y)
 		var/width = w * (2 ** level)
 		var/height = h * (2 ** level)
-		x = clamp(x, 0, width - 1)
-		y = clamp(y, 0, height - 1)
-		var/i = 1 + x + y * width
-		if(!level) return i
-		if(!scales) scales = list()
-		var/list/cache = scales["[level]"]
-		if(!cache)
-			cache = new/list(width * height)
-			scales["[level]"] = cache
-		if(cache[i]) return cache[i]
-		var/px = round(x / 2)
-		var/py = round(y / 2)
-		var/b = SourceAt(level - 1, px, py - 1)
-		var/d = SourceAt(level - 1, px - 1, py)
-		var/e = SourceAt(level - 1, px, py)
-		var/f = SourceAt(level - 1, px + 1, py)
-		var/j = SourceAt(level - 1, px, py + 1)
-		var/result = e
-		if(pixels[b] != pixels[j] && pixels[d] != pixels[f])
-			if(!(y % 2))
-				if(!(x % 2) && pixels[d] == pixels[b]) result = d
-				else if((x % 2) && pixels[b] == pixels[f]) result = f
-			else
-				if(!(x % 2) && pixels[d] == pixels[j]) result = d
-				else if((x % 2) && pixels[j] == pixels[f]) result = f
-		cache[i] = result
-		return result
+		var/list/cache = ScaledSources(level)
+		return cache[1 + clamp(x, 0, width - 1) + clamp(y, 0, height - 1) * width]
 
 	proc/Outline(list/eligible)
 		var/datum/character_rig_raster/R = Copy()
@@ -159,19 +172,19 @@
 
 /proc/CharacterRigWarp(datum/character_rig_raster/source, list/mapping)
 	var/datum/character_rig_raster/R = new(48, 40)
+	var/list/indices = source.ScaledSources(3)
 	for(var/list/pair in mapping)
-		var/i = pair[2] - 1
-		R.pixels[pair[1]] = source.pixels[source.SourceAt(3, i % 256, round(i / 256))]
+		R.pixels[pair[1]] = source.pixels[indices[pair[2]]]
 	return R
 
 /proc/CharacterRigGather(datum/character_rig_raster/source, list/mapping)
 	var/datum/character_rig_raster/R = new(48, 40)
 	R.uv = new/list(48 * 40)
+	var/list/indices = source.ScaledSources(3)
 	for(var/list/pair in mapping)
 		var/destination = pair[1]
 		for(var/k = 2, k <= pair.len, k++)
-			var/i = pair[k] - 1
-			var/u = source.SourceAt(3, i % 256, round(i / 256))
+			var/u = indices[pair[k]]
 			var/c = source.pixels[u]
 			if(!c) continue
 			R.pixels[destination] = c

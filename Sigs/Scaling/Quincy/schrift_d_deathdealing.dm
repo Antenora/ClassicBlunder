@@ -154,9 +154,10 @@ var/list/QuincyGiftRings
 /proc/QuincyMoveTile(mob/m, turf/T, sx, sy)
 	if(!isturf(T))
 		return null
-	var/px = (T.x - 1) * 32 + sx + m.bound_x + m.bound_width / 2
-	var/py = (T.y - 1) * 32 + sy + m.bound_y + m.bound_height / 2
-	return locate(round(px / 32) + 1, round(py / 32) + 1, T.z)
+	var/list/r = ReachRect(m)
+	var/px = (T.x - 1) * world.icon_size + sx + r[1] + r[3] / 2
+	var/py = (T.y - 1) * world.icon_size + sy + r[2] + r[4] / 2
+	return locate(round(px / world.icon_size) + 1, round(py / world.icon_size) + 1, T.z)
 
 /proc/QuincyGiftRingsLive()
 	if(!QuincyGiftRings)

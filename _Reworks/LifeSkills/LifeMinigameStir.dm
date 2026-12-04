@@ -112,8 +112,8 @@
 		if(!t || t.len < 2) return
 		var/col = round((t[1] + 1) / 2) + pad_fallback_col
 		var/row = 1 + pad_fallback_row
-		cx = (col - 1) * 32 + pad_size / 2 + pad_center_dx
-		cy = (row - 1) * 32 + pad_size / 2 + pad_center_dy
+		cx = (col - 1) * world.icon_size + pad_size / 2 + pad_center_dx
+		cy = (row - 1) * world.icon_size + pad_size / 2 + pad_center_dy
 		have_center = 1
 
 	proc/StirCenterFromPress(mob/M, list/p, params)

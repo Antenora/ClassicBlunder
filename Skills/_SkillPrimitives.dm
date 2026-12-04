@@ -220,7 +220,7 @@ obj/Skills/Projectile/_Projectile
 	var/tmp/kick_px
 	var/tmp/kick_py
 
-var/list/KICK_PATH = list("r0" = 32, "v0" = 1000, "v1" = 640, "tau" = 0.06, "delay" = 0.05, "turn" = 1000, "hit_r" = 8, "t_max" = 0.45, "dt" = 0.0025)
+var/list/KICK_PATH = list("r0" = world.icon_size, "v0" = 1000 * world.icon_size / 32, "v1" = 640 * world.icon_size / 32, "tau" = 0.06, "delay" = 0.05, "turn" = 1000, "hit_r" = 8, "t_max" = 0.45, "dt" = 0.0025)
 
 proc/ProjectilePushBack(obj/Skills/Projectile/_Projectile/nova, obj/Skills/Projectile/_Projectile/other)
 	if(!nova || nova.Killed || !nova.loc)

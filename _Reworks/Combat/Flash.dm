@@ -573,7 +573,7 @@ proc/FlashGrabClinch(mob/A, mob/V)
 	var/turf/Ta = get_step(A, 0)
 	var/turf/Tv = get_step(V, 0)
 	if(Ta && Tv && Ta.z == Tv.z)
-		KenShockwave(V, Size = 0.45, PixelX = (Ta.x - Tv.x) * 16, PixelY = (Ta.y - Tv.y) * 16, Blend = 2, Time = 3)
+		KenShockwave(V, Size = 0.45, PixelX = (Ta.x - Tv.x) * world.icon_size / 2, PixelY = (Ta.y - Tv.y) * world.icon_size / 2, Blend = 2, Time = 3)
 	Footfall(A)
 	var/list/v = FlashDirPx(get_dir(A, V) || A.dir)
 	animate(A, pixel_x = v[1]*3, pixel_y = v[2]*3, time = 1, flags = ANIMATION_RELATIVE | ANIMATION_PARALLEL)
@@ -712,8 +712,8 @@ proc/FlashDragonClash(mob/A, mob/B)
 	var/turf/TA = get_step(A, 0)
 	var/turf/TB = get_step(B, 0)
 	if(!TA || !TB || TA.z != TB.z) return
-	var/px = (TB.x - TA.x) * 16
-	var/py = (TB.y - TA.y) * 16
+	var/px = (TB.x - TA.x) * world.icon_size / 2
+	var/py = (TB.y - TA.y) * world.icon_size / 2
 	var/list/v = FlashDirPx(get_dir(A, B) || A.dir)
 	KenShockwave(A, Size = 0.6, PixelX = px, PixelY = py, Blend = 2, Time = 3)
 	var/obj/fx_clashlight/Bulb = FlashGlow(A, "#ffffff", matrix()*0.5, 170)
@@ -750,8 +750,8 @@ proc/KOCameraPan(client/C, turf/T, hold)
 	if(world.time < C._ko_pan_until) return
 	var/turf/E = get_step(C.eye ? C.eye : C.mob, 0)
 	if(!E || E.z != T.z) return
-	var/dx = clamp((T.x - E.x) * 32, -96, 96)
-	var/dy = clamp((T.y - E.y) * 32, -72, 72)
+	var/dx = clamp((T.x - E.x) * world.icon_size, -96, 96)
+	var/dy = clamp((T.y - E.y) * world.icon_size, -72, 72)
 	if(!dx && !dy) return
 	var/ox = round(dx * 0.4)
 	var/oy = round(dy * 0.4)

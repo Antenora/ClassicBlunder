@@ -16,6 +16,9 @@ obj/Skills/Queue/Antares
 	HitSparkIcon='Hit Effect Vampire.dmi'
 	ActiveMessage="raises their sting to execute a sure kill technique!"
 	Cooldown=-1
+	Use(mob/user, noGCD = FALSE)
+		src.MortalBlow = user.Target ? (user.Target.SenseRobbed*0.2) : 0
+		return ..()
 	verb/Antares()
 		set category="Skills"
 		src.MortalBlow=(usr.Target.SenseRobbed*0.2)

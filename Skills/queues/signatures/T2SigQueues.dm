@@ -64,6 +64,7 @@ obj
 				Counter=1
 				UnarmedOnly=1
 				EnergyCost=12
+				NeedsHealth=35
 				name="Defiance"
 				verb/Defiance()
 					set category="Skills"
@@ -238,7 +239,7 @@ obj
 				HitSparkSize=1.1
 				HitStep=/obj/Skills/Queue/Omnislash2
 				adjust(mob/p)
-					if(p.isInnovative(HUMAN, "Any") && !isInnovationDisable(p) && p.Class == "Heroic")
+					if(p.isInnovative(HUMAN, "Any") && !isInnovationDisable(p))
 						name="Furioso"
 						ActiveMessage="takes aim with a pair of pistols..."
 						HitMessage="opens up their assault with a burst of fire!"
@@ -270,6 +271,9 @@ obj
 						HitSparkTurns=1
 						HitSparkSize=1.1
 						HitStep=/obj/Skills/Queue/Omnislash2
+				Use(mob/user, noGCD = FALSE)
+					adjust(user)
+					return ..()
 				verb/Omnislash()
 					set category="Skills"
 					adjust(usr)

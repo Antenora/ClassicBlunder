@@ -57,36 +57,10 @@ proc/FxCasterCentre(mob/p, size)
 	var/cy = (p.hurt_h > 0) ? (p.hurt_oy + p.hurt_h / 2 - size / 2) : ((wh[2] - size) / 2)
 	return list(round(cx), round(cy))
 
-var/list/_fx_half_masks = list()
+var/list/_fx_half_masks = list("96:-1:-1" = BAKED_FX_HALFMASK_96_M1_M1, "96:-1:0" = BAKED_FX_HALFMASK_96_M1_0, "96:-1:1" = BAKED_FX_HALFMASK_96_M1_1, "96:0:-1" = BAKED_FX_HALFMASK_96_0_M1, "96:0:1" = BAKED_FX_HALFMASK_96_0_1, "96:1:-1" = BAKED_FX_HALFMASK_96_1_M1, "96:1:0" = BAKED_FX_HALFMASK_96_1_0, "96:1:1" = BAKED_FX_HALFMASK_96_1_1, "160:-1:-1" = BAKED_FX_HALFMASK_160_M1_M1, "160:-1:0" = BAKED_FX_HALFMASK_160_M1_0, "160:-1:1" = BAKED_FX_HALFMASK_160_M1_1, "160:0:-1" = BAKED_FX_HALFMASK_160_0_M1, "160:0:1" = BAKED_FX_HALFMASK_160_0_1, "160:1:-1" = BAKED_FX_HALFMASK_160_1_M1, "160:1:0" = BAKED_FX_HALFMASK_160_1_0, "160:1:1" = BAKED_FX_HALFMASK_160_1_1)
 
-proc/FxHalfMask(icon/base, size, nx, ny)
-	var/key = "[size]:[nx]:[ny]"
-	var/icon/I = _fx_half_masks[key]
-	if(I) return I
-	I = new(base, null, SOUTH, 1)
-	I.DrawBox(null, 1, 1, size, size)
-	var/mid = size / 2 + 0.5
-	var/len = sqrt(nx * nx + ny * ny)
-	for(var/j = 1, j <= size, j++)
-		var/uy = j - mid
-		var/run_a = 0
-		var/run_x = 1
-		for(var/i = 1, i <= size + 1, i++)
-			var/a = 0
-			if(i <= size)
-				var/s = ((i - mid) * nx + uy * ny) / len
-				a = round(128 + s * 96)
-				if(a < 0) a = 0
-				if(a > 255) a = 255
-			if(i == 1)
-				run_a = a
-				continue
-			if(a != run_a || i > size)
-				if(run_a > 0) I.DrawBox(rgb(255, 255, 255, run_a), run_x, j, i - 1, j)
-				run_a = a
-				run_x = i
-	_fx_half_masks[key] = I
-	return I
+proc/FxHalfMask(size, nx, ny)
+	return _fx_half_masks["[size]:[nx > 0 ? 1 : (nx < 0 ? -1 : 0)]:[ny > 0 ? 1 : (ny < 0 ? -1 : 0)]"]
 
 obj/fx_rider
 	plane = 0
@@ -276,7 +250,7 @@ obj/fx_rider/spellart
 			else if(fx_dir & WEST) fx = -1
 			if(fx_dir & NORTH) fy = 1
 			else if(fx_dir & SOUTH) fy = -1
-			filters = list(filter(type = "alpha", icon = FxHalfMask(icon, fx_size, fy * fx_half, -fx * fx_half)))
+			filters = list(filter(type = "alpha", icon = FxHalfMask(fx_size, fy * fx_half, -fx * fx_half)))
 
 	proc/Kill()
 		spent = 1
@@ -365,7 +339,7 @@ mob/proc/SpellWeave(obj/Skills/S, held = 0)
 		return
 	var/beat = glob.SPELL_WEAVE_BEAT
 	if(HasQuickCast())
-		beat = round(beat / max(1, GetQuickCast()))
+		beat = round(beat / (GetQuickCast() + 1))
 	if(beat <= 0) return
 	var/was = Frozen
 	if(Frozen < 2) Frozen = 2

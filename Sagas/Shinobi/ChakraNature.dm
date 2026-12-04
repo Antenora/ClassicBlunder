@@ -101,7 +101,7 @@ mob/proc/offerChakraSpecialization()
 	src.ChakraAffinityPending++
 	var/done = FALSE
 	while(!done)
-		var/choice = Ask(src, "Your bond with [nature] runs deep, and you may now choose to specialize in it. Specializing PERMANENTLY forsakes all other chakra natures - no further affinities, by chance or training. In exchange, your [nature] jutsu cost half as much, they gain 18 Haste (~15% faster cooldowns, diminishing with other Haste), and your Jutsu pick capacity is doubled. This offer will not come again.", "Chakra Specialization", null, "confirm", null, 1, "Specialize", "Decline")
+		var/choice = Ask(src, "Your bond with [nature] runs deep, and you may now choose to specialize in it. Specializing permanently forsakes all other chakra natures - no further affinities, by chance or training. In exchange, your [nature] jutsu cost half as much, they gain 18 Haste (~15% faster cooldowns, diminishing with other Haste), and your Jutsu pick capacity is doubled. This offer will not come again.", "Chakra Specialization", null, "confirm", null, 1, "Specialize", "Decline")
 		if(choice == "Specialize")
 			if(Ask(src, "Specializing in [nature] cannot be undone. Are you certain?", "Chakra Specialization", null, "confirm", null, 1, "Yes", "No") == "Yes")
 				src.ChakraSpecialization = nature

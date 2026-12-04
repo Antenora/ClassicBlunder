@@ -44,7 +44,7 @@ proc/MoonRise()
 mob
 	proc
 		MoonWarning()
-			if(src.Tail&&(src.isRace(SAIYAN)||src.isRace(HALFSAIYAN)))
+			if(src.Tail&&(src.isRace(SAIYAN)||src.isRace(HALFSAIYAN)||(src.isRace(HUMAN)&&src.SaiyanNum>=1)))
 				src << "You feel the moon begin to rise... "
 			if(src.AdvancedTransmissionTechnologyUnlocked>0)
 				src << "Your observation devices are warning you about full moon... "

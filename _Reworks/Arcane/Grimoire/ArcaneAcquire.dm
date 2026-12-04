@@ -245,9 +245,9 @@ client/proc/ACloc(dx, dyTop, h = 0)
 	var/py = AC_H - dyTop - h
 	var/ax = dx + ac_pan_x
 	var/ay = py + ac_pan_y
-	var/axp = ((ax % 32) + 32) % 32
-	var/ayp = ((ay % 32) + 32) % 32
-	return "[ac_atx + (ax - axp) / 32]:[axp],[ac_aty + (ay - ayp) / 32]:[ayp]"
+	var/axp = ((ax % world.icon_size) + world.icon_size) % world.icon_size
+	var/ayp = ((ay % world.icon_size) + world.icon_size) % world.icon_size
+	return "[ac_atx + (ax - axp) / world.icon_size]:[axp],[ac_aty + (ay - ayp) / world.icon_size]:[ayp]"
 
 client/proc/ACPanBounds()
 	var/list/vd = splittext("[view]", "x")
@@ -255,12 +255,12 @@ client/proc/ACPanBounds()
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
 	if(isnull(vw)) vw = 20
 	if(isnull(vh)) vh = 15
-	var/lx = (ac_atx - 1) * 32
-	var/by = (ac_aty - 1) * 32
+	var/lx = (ac_atx - 1) * world.icon_size
+	var/by = (ac_aty - 1) * world.icon_size
 	var/minx = -lx
-	var/maxx = vw * 32 - AC_W - lx
+	var/maxx = vw * world.icon_size - AC_W - lx
 	var/miny = -by
-	var/maxy = vh * 32 - AC_H - by
+	var/maxy = vh * world.icon_size - AC_H - by
 	if(maxx < minx)
 		var/tx = minx
 		minx = maxx
@@ -284,11 +284,11 @@ client/proc/ShiftScreenLocs(list/L, dpx, dpy)
 		var/xt = text2num(xp[1])
 		var/yt = text2num(yp[1])
 		if(isnull(xt) || isnull(yt)) continue
-		var/ax = (xt - 1) * 32 + text2num(xp[2]) + dpx
-		var/ay = (yt - 1) * 32 + text2num(yp[2]) + dpy
-		var/axp = ((ax % 32) + 32) % 32
-		var/ayp = ((ay % 32) + 32) % 32
-		o.screen_loc = "[(ax - axp) / 32 + 1]:[axp],[(ay - ayp) / 32 + 1]:[ayp]"
+		var/ax = (xt - 1) * world.icon_size + text2num(xp[2]) + dpx
+		var/ay = (yt - 1) * world.icon_size + text2num(yp[2]) + dpy
+		var/axp = ((ax % world.icon_size) + world.icon_size) % world.icon_size
+		var/ayp = ((ay % world.icon_size) + world.icon_size) % world.icon_size
+		o.screen_loc = "[(ax - axp) / world.icon_size + 1]:[axp],[(ay - ayp) / world.icon_size + 1]:[ayp]"
 
 client/proc/AcquireLiveObjs()
 	var/list/all = list()
@@ -393,10 +393,10 @@ client/proc/OpenArcaneAcquire(element)
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
 	if(isnull(vw)) vw = 20
 	if(isnull(vh)) vh = 15
-	var/mtw = round(AC_W / 32)
-	if(mtw * 32 < AC_W) mtw++
-	var/mth = round(AC_H / 32)
-	if(mth * 32 < AC_H) mth++
+	var/mtw = round(AC_W / world.icon_size)
+	if(mtw * world.icon_size < AC_W) mtw++
+	var/mth = round(AC_H / world.icon_size)
+	if(mth * world.icon_size < AC_H) mth++
 	ac_atx = max(1, round((vw - mtw) / 2) + 1)
 	ac_aty = max(1, round((vh - mth) / 2) + 1)
 	ac_aty = max(ac_aty, min(4, vh - mth + 1))

@@ -118,7 +118,7 @@ mob/proc/CookGrantMeat(tier, perf, q)
 
 /obj/Items/Edibles/Dish
 	icon = COOKING_DISH_ICON
-	desc = "A cooked dish. Click it to eat - a full belly leaves you Well Fed."
+	desc = "A cooked dish, ready to eat."
 	Stackable = 1
 	Pickable = 1
 	Cost = 0

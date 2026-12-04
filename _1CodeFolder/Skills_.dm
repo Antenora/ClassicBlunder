@@ -73,10 +73,12 @@ mob/proc/HasteCDMult(obj/Skills/Z)
 	return 100 / (100 + GetHaste(Z)) * MaimMult("Cooldown")
 obj/Skills/proc/Cooldown(var/modify=1, var/Time, mob/p, var/announce_cd=1)
 	var/mob/m=src.loc
+	LoadSkillUsed(ismob(p) ? p : (ismob(m) ? m : null))
 	if(p)
 		m = p
 	if(ismob(m) && !Time && !istype(src, /obj/Skills/Buffs))
 		m.last_skill_fire_time = world.time
+		BalanceCast(m, src)
 	if(!Time && ismob(m) && !istype(src, /obj/Skills/Buffs))
 		m.StartGCD(src)
 	if(!Time && ismob(m) && src.IsSpell && !src.SilentCast)
@@ -151,6 +153,7 @@ obj/Skills/proc/Cooldown(var/modify=1, var/Time, mob/p, var/announce_cd=1)
 			cooldown_start = world.realtime
 			cooldown_start_wt = world.time
 			var/start_time = world.time
+			if(ismob(m) && m.client) m.client.GameUIHudSkillEvent(src)
 			if(announce_cd && m.cooldownAnnounce && Time/10 > 0 && (AlwaysAnnounceCooldown || Time/10 > 5))
 				m << "[src] has gone on Cooldown ([Time/10] Seconds)"
 			spawn(Time)
@@ -182,6 +185,7 @@ obj/Skills/proc/Recharge(Time, mob/m)
 		Charges = min(Charges + 1, MaxCharges)
 		if(Charges > 0)
 			Using = 0
+		if(ismob(m) && m.client) m.client.GameUIHudSkillEvent(src)
 		if(m && m.cooldownAnnounce)
 			m << "<font color='white'><b>[src] charge restored. ([Charges]/[MaxCharges])</b></font color>"
 
@@ -234,7 +238,7 @@ mob/proc/SkillX(var/Wut,var/obj/Skills/Z,var/bypass=0,var/noGCD=0,var/TempoBypas
 		return  FALSE
 	if(!noGCD && GCDBlocked(Z))
 		return FALSE
-	if(Z.Using && !TempoBypass && Wut!="Zanzoken")
+	if(Z.Using && !TempoBypass && Wut!="Zanzoken" && !(Wut=="Grab" && src.Grab))
 		return FALSE
 	if(Z.MagicNeeded&&!src.HasLimitlessMagic())
 		if(src.HasMechanized()&&src.HasLimitlessMagic()!=1)
@@ -398,7 +402,7 @@ mob/proc/SkillX(var/Wut,var/obj/Skills/Z,var/bypass=0,var/noGCD=0,var/TempoBypas
 				else
 					src.OMessage(10,"[src] dashes away from [src.Target]!","<font color=red>[src]([src.key]) used  Back Dash.")
 				var/pm = PmActive()
-				var/pm_budget = Distance * 32 //total dash distance in px (pixel path)
+				var/pm_budget = Distance * world.icon_size //total dash distance in px (pixel path)
 				var/pm_px = src.PmDashPx()
 				var/flash_rd = glob.FLASH_MOVE && src.Target
 				var/turf/rd_from = get_turf(src)
@@ -557,7 +561,7 @@ mob/proc/SkillX(var/Wut,var/obj/Skills/Z,var/bypass=0,var/noGCD=0,var/TempoBypas
 					if(src.CheckSlotless("East Strength"))
 						if(!src.AttackQueue)
 							src.SetQueue(new/obj/Skills/Queue/East_Rush)
-					var/mob/dash_hit = (src.Target && ismob(src.Target) && src.Target.z == src.z && bounds_dist(src, src.Target) <= 20) ? src.Target : null
+					var/mob/dash_hit = (src.Target && ismob(src.Target) && src.Target.z == src.z && ReachDist(src, src.Target) <= world.icon_size * 5 / 8) ? src.Target : null
 					if(dash_hit)
 						FlashDashArrive(src, dash_hit)
 					src.Melee1(1, 5, forcedTarget = dash_hit, accmulti=1.125+(src.GetSuperDash()/4), BreakAttackRate=1)

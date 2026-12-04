@@ -1,63 +1,21 @@
 obj/KatieObj/Door_Obj
-	Door_0
-		icon='BrickDoor.png'
-	Door_1
-		icon='LabDoor.png'
 	Door_2
 		icon='Lab_18.png'
 	Door_3
 		icon='Lab_18Rotated.png'
 	Door_4
 		icon='Lab_18_Flipped.png'
-	Door_5
-		icon='Temple Door.png'
-	Door_6
-		icon='Temple DoorOpen.png'
 turf/KatieTurf/Floor
-	Floor_0
-		icon='Basement FLoor.png'
-	Floor_1
-		icon='Black Regal Floor.png'
-	Floor_2
-		icon='BlackFloor.png'
-	Floor_3
-		icon='BlueTiledFloor.png'
-	Floor_4
-		icon='CaveFloor.png'
-	Floor_5
-		icon='CaveHole.png'
-	Floor_6
-		icon='Checker_Carpet.dmi'
 	Floor_7
 		icon='CyberFloorBottom.png'
-	Floor_8
-		icon='Dark Stone.png'
 	Floor_9
 		icon='FactoryFloor.png'
-	Floor_10
-		icon='Floor Tiling.png'
-	Floor_11
-		icon='Floor Tiling2.png'
-	Floor_12
-		icon='Floor.png'
-	Floor_13
-		icon='Gambling Floor.png'
-	Floor_14
-		icon='GlowFloor Gold.dmi'
-	Floor_15
-		icon='Gold Tile.png'
-	Floor_16
-		icon='Grass Dirty.png'
 	Floor_17
 		icon='Grate.png'
 	Floor_18
 		icon='GratedFLoor.png'
 	Floor_19
 		icon='GrateFloor.png'
-	Floor_20
-		icon='Grey Tile.png'
-	Floor_21
-		icon='GreyTile.png'
 	Floor_22
 		icon='Grill Floor.png'
 	Floor_23
@@ -66,181 +24,11 @@ turf/KatieTurf/Floor
 		icon='MedicalFlooring.png'
 	Floor_25
 		icon='Metal Tile.png'
-	Floor_26
-		icon='Pink Floor Tile.png'
-	Floor_27
-		icon='PinkFloor.png'
-	Floor_28
-		icon='Red Carpet Tile.png'
-	Floor_29
-		icon='Rest of FLoor.png'
-	Floor_30
-		icon='Rustic Floor.png'
-	Floor_31
-		icon='Stone Floring.png'
-	Floor_32
-		icon='Stone Tile.png'
-	Floor_33
-		icon='StoneFloor3.png'
-	Floor_34
-		icon='TempleTile.png'
-	Floor_35
-		icon='TempleTileHole.png'
-	Floor_36
-		icon='Test Stone Tile.png'
-	Floor_37
-		icon='Tile_1.dmi'
-	Floor_38
-		icon='Tile_2.dmi'
-	Floor_39
-		icon='Tile_4.dmi'
-	Floor_40
-		icon='water_tile.dmi'
-	Floor_41
-		icon='White Pure Tile.png'
-	Floor_42
-		icon='White Tile.png'
-	Floor_43
-		icon='White Tiled Floor.png'
-	Floor_44
-		icon='Wooden Floor 2.png'
-	Floor_45
-		icon='Wooden Floor Light.png'
-	Floor_46
-		icon='Wooden Floor.png'
 obj/KatieObj/Furniture
-	Furniture_0
-		icon='Bar Desk.png'
-	Furniture_1
-		icon='Basic Unit.png'
-	Furniture_2
-		icon='Bath Base 2.png'
-	Furniture_3
-		icon='Bath Overlay 2.png'
-	Furniture_4
-		icon='Bath Overlay.png'
-	Furniture_5
-		icon='Bath Tub.png'
-	Furniture_6
-		icon='Bath Underlay.png'
-	Furniture_7
-		icon='Bed Base.png'
-	Furniture_8
-		icon='Bed Black.png'
-	Furniture_9
-		icon='Bed Floor.png'
 	Furniture_10
 		icon='Bed Lab.png'
-	Furniture_11
-		icon='Bed North.png'
-	Furniture_12
-		icon='Bed Right.png'
-	Furniture_13
-		icon='Bed Topper.png'
-	Furniture_14
-		icon='Bed White.png'
-	Furniture_15
-		icon='Beheader.png'
-	Furniture_16
-		icon='Bench Right.png'
-	Furniture_17
-		icon='bench.png'
-	Furniture_18
-		icon='Black Bed.png'
-	Furniture_19
-		icon='Black Drawers.png'
-	Furniture_20
-		icon='Black Sofa North.png'
-	Furniture_21
-		icon='Black Sofa Right.png'
-	Furniture_A1
-		icon='SofaBrownEast.png'
-	Furniture_A2
-		icon='SofaBrownWest.png'
-	Furniture_A3
-		icon='SofaBrownSouth.png'
-	Furniture_22
-		icon='Black White rug.png'
-	Furniture_23
-		icon='Bottom of Spa.png'
-	Furniture_24
-		icon='Box Stack Single.png'
-	Furniture_25
-		icon='Box Stacks.png'
-	Furniture_26
-		icon='Boxes.png'
-	Furniture_27
-		icon='Brown Bed.png'
-	Furniture_28
-		icon='Bunkbeds.dmi'
-	Furniture_29
-		icon='Cabinet1.png'
-	Furniture_30
-		icon='Cabinet2.png'
-	Furniture_31
-		icon='Cabinet3.png'
-	Furniture_32
-		icon='Cabinet4.png'
-	Furniture_33
-		icon='CabinetSet.png'
-	Furniture_34
-		icon='Candlestick.png'
-	Furniture_35
-		icon='Casino table.png'
-	Furniture_A4
-		icon='CoffeeTableV.png'
-	Furniture_A5
-		icon='CoffeeTableH.png'
-	Furniture_36
-		icon='Chains.png'
 	Furniture_37
 		icon='Chair Electric.png'
-	Furniture_38
-		icon='Chair Horizontal.png'
-	Furniture_39
-		icon='Chair Left.png'
-	Furniture_40
-		icon='Chair North.png'
-	Furniture_41
-		icon='Chair Right.png'
-	Furniture_42
-		icon='Chair White Righ.png'
-	Furniture_43
-		icon='Chair White.png'
-	Furniture_44
-		icon='Chair.png'
-	Furniture_45
-		icon='Chair1.png'
-	Furniture_46
-		icon='ChairWhite Up.png'
-	Furniture_47
-		icon='Chandaleer.png'
-	Furniture_48
-		icon='Chapel Tall Red Carpet.png'
-	Furniture_49
-		icon='Clock.png'
-	Furniture_50
-		icon='Cooker.png'
-	Furniture_51
-		icon='Couch_3.5.dmi'
-	Furniture_52
-		icon='Counter top.png'
-	Furniture_53
-		icon='Cupboard 1.png'
-	Furniture_54
-		icon='Cupboard 2.png'
-	Furniture_55
-		icon='Cupboard Warden Office.png'
-	Furniture_56
-		icon='Cute Stools.png'
-	Furniture_57
-		icon='Double Bed Blue.png'
-	Furniture_58
-		icon='Drawers.png'
-	Furniture_59
-		icon='Fancy Chair 1.png'
-	Furniture_60
-		icon='Fireplace.png'
 	Furniture_61
 		icon='Fish Tank Side.png'
 	Furniture_62
@@ -249,10 +37,6 @@ obj/KatieObj/Furniture
 		icon='Fridge.png'
 	Furniture_64
 		icon='Future Table.png'
-	Furniture_65
-		icon='Ghetto Bed.png'
-	Furniture_66
-		icon='Glass Table.png'
 	Furniture_67
 		icon='Lab_02.png'
 	Furniture_68
@@ -275,266 +59,16 @@ obj/KatieObj/Furniture
 		icon='Lab_47.png'
 	Furniture_77
 		icon='Lab_48.png'
-	Furniture_78
-		icon='Large Front Desk.png'
-	Furniture_79
-		icon='Left of Spa.png'
-	Furniture_80
-		icon='Library Shelf 1.png'
-	Furniture_81
-		icon='Library Shelf 2.png'
-	Furniture_82
-		icon='Library Shelf 3.png'
-	Furniture_83
-		icon='Library Shelf 4.png'
-	Furniture_84
-		icon='Long Bench.png'
 	Furniture_85
 		icon='Medical Bed.png'
 	Furniture_86
 		icon='Microphone Stand.png'
-	Furniture_87
-		icon='Orb Table.png'
-	Furniture_88
-		icon='Piano Stool.png'
-	Furniture_89
-		icon='Piano.png'
-	Furniture_90
-		icon='Ping Rug.png'
-	Furniture_91
-		icon='Pink Bed Rich.png'
-	Furniture_92
-		icon='Pink Bed Single.png'
-	Furniture_93
-		icon='PinkBed.png'
-	Furniture_94
-		icon='Plant.png'
-	Furniture_95
-		icon='Potted_Tree.dmi'
-	Furniture_96
-		icon='Puffe.png'
-	Furniture_97
-		icon='Purple Bed.png'
-	Furniture_98
-		icon='Purple Carpet.png'
-	Furniture_99
-		icon='PurpleBed.png'
-	Furniture_100
-		icon='Red Banner.png'
-	Furniture_101
-		icon='Red Bed.png'
-	Furniture_102
-		icon='Red Bed2.png'
-	Furniture_103
-		icon='Red Chair Left.png'
-	Furniture_104
-		icon='Red Chair Right.png'
-	Furniture_105
-		icon='Red Chair.png'
-	Furniture_106
-		icon='Red Sofa Right.png'
-	Furniture_107
-		icon='Red Throne.png'
-	Furniture_108
-		icon='RedBed.png'
-	Furniture_109
-		icon='Rug Red.png'
-	Furniture_110
-		icon='Rug.png'
-	Furniture_111
-		icon='Shelves.png'
-	Furniture_112
-		icon='Shower Area.png'
-	Furniture_113
-		icon='Sink Right.png'
-	Furniture_114
-		icon='Sink.png'
 	Furniture_115
 		icon='Slot Machines.png'
-	Furniture_116
-		icon='Small Table.png'
-	Furniture_117
-		icon='Sofa Green.png'
-	Furniture_118
-		icon='Sofa Left.png'
-	Furniture_119
-		icon='Sofa North.png'
-	Furniture_120
-		icon='SofaWhite1.png'
-	Furniture_121
-		icon='SofaWhite2.png'
-	Furniture_122
-		icon='SofaWhite3.png'
-	Furniture_123
-		icon='Spa Right.png'
-	Furniture_124
-		icon='Steampunk Chair East.png'
-	Furniture_125
-		icon='Steampunk Cupboard 2.png'
-	Furniture_126
-		icon='Steampunk Cupboard.png'
-	Furniture_127
-		icon='Steampunk Cutlery.png'
-	Furniture_128
-		icon='Steampunk Dresser.png'
-	Furniture_129
-		icon='Steampunk Misc Cabinet.png'
-	Furniture_130
-		icon='Steampunk Side Table 2.png'
-	Furniture_131
-		icon='Steampunk Side Table.png'
-	Furniture_132
-		icon='Steampunk Sink.png'
-	Furniture_133
-		icon='Steampunk Stove.png'
-	Furniture_134
-		icon='Steampunk Table 2.png'
-	Furniture_135
-		icon='Steampunk Table Flower.png'
-	Furniture_136
-		icon='Steampunk Table.png'
 	Furniture_137
 		icon='Steel Table.png'
-	Furniture_138
-		icon='Stoold.png'
-	Furniture_139
-		icon='Table Horizontal Varient1.png'
-	Furniture_140
-		icon='Table Horizontal.png'
-	Furniture_141
-		icon='Table Veritcal Varient 1.png'
-	Furniture_142
-		icon='Table Veritcal Varient2.png'
-	Furniture_143
-		icon='Table Veritcal.png'
-	Furniture_144
-		icon='Table Wood.png'
-	Furniture_145
-		icon='Table.png'
-	Furniture_146
-		icon='Table1.png'
-	Furniture_147
-		icon='Throne_1.dmi'
-	Furniture_148
-		icon='Toilet.png'
-	Furniture_149
-		icon='Top of Spa.png'
-	Furniture_150
-		icon='Torture Bed.png'
-	Furniture_151
-		icon='Torture Post.png'
-	Furniture_152
-		icon='Turn Sofa.png'
-	Furniture_153
-		icon='Wall Bed.png'
-	Furniture_154
-		icon='Wall White.png'
-	Furniture_155
-		icon='Wardrobe Fancy.png'
-	Furniture_156
-		icon='Wardrobe.png'
-	Furniture_157
-		icon='WhiteDesk.png'
-	Furniture_158
-		icon='Wooden Desk.png'
 obj/KatieObj/Misc
 	Savable=0
-	Misc_0
-		icon='Asorted Foods.png'
-	Misc_1
-		icon='Beams Down.png'
-	Misc_2
-		icon='BigHouse.png'
-	Misc_3
-		icon='Blood Floor.png'
-	Misc_4
-		icon='Blood Floor2.png'
-	Misc_5
-		icon='Border RightBlank.png'
-	Misc_6
-		icon='Boulder.png'
-	Misc_7
-		icon='Bridge Right.png'
-	Misc_8
-		icon='Bridge Side Left.png'
-	Misc_9
-		icon='Bridge Side Right.png'
-	Misc_10
-		icon='Bridge.png'
-	Misc_11
-		icon='Bridgeoverlay.png'
-	Misc_12
-		icon='BrokenBuilding.png'
-	Misc_13
-		icon='Building Broken.png'
-	Misc_14
-		icon='Castle Stairs.png'
-	Misc_15
-		icon='Chapel Angel Statue Right.png'
-	Misc_16
-		icon='Chapel Angel Statue.png'
-	Misc_17
-		icon='Chapel Front Statue.png'
-	Misc_18
-		icon='Chocolate Bar.png'
-	Misc_19
-		icon='Crate of coke.png'
-	Misc_20
-		icon='cratercopy.png'
-	Misc_21
-		icon='Crystal.png'
-	Misc_22
-		icon='Decripid Building.png'
-	Misc_23
-		icon='Demon Gate.png'
-	Misc_24
-		icon='Drink Stand.png'
-	Misc_25
-		icon='Fan.png'
-	Misc_26
-		icon='Fence.png'
-	Misc_27
-		icon='FenceLeft.png'
-	Misc_28
-		icon='FenceRight.png'
-	Misc_29
-		icon='Flower Bin 2.png'
-	Misc_30
-		icon='Flower Bin.png'
-	Misc_31
-		icon='Fountain.png'
-	Misc_32
-		icon='Grass Overlay 2.png'
-	Misc_33
-		icon='Grass Overlay.png'
-	Misc_34
-		icon='Grass ROck.png'
-	Misc_35
-		icon='Grass Roots.png'
-	Misc_36
-		icon='Grave 1.png'
-	Misc_37
-		icon='Grave Dirty.png'
-	Misc_38
-		icon='Grave.png'
-	Misc_39
-		icon='Grave2.png'
-	Misc_40
-		icon='Greenhouse Flower Bin.png'
-	Misc_41
-		icon='Greenhouse Flower Desk.png'
-	Misc_42
-		icon='Greenhouse.png'
-	Misc_43
-		icon='Hanging Stand.png'
-	Misc_44
-		icon='Harp.png'
-	Misc_45
-		icon='Heaven Plaza Statue.png'
-	Misc_46
-		icon='Hole in floor.png'
-	Misc_47
-		icon='Jail Wall.png'
 	Misc_48
 		icon='Lab_24.png'
 	Misc_49
@@ -543,279 +77,11 @@ obj/KatieObj/Misc
 		icon='Lab_41.png'
 	Misc_51
 		icon='Lab_52.png'
-	Misc_52
-		icon='Ladder.png'
-	Misc_53
-		icon='Lamp Overlay.png'
-	Misc_54
-		icon='Lamp Underlay.png'
-	Misc_55
-		icon='Large Chapel bit.png'
-	Misc_56
-		icon='Large Counter.png'
-	Misc_57
-		icon='Money.dmi'
-	Misc_58
-		icon='Netted Fence.png'
-	Misc_59
-		icon='Overlay Teepee.png'
 	Misc_60
 		icon='PowerLamp.png'
-	Misc_61
-		icon='Purple Flower.png'
-	Misc_62
-		icon='Railings.png'
-	Misc_63
-		icon='Red Carpet.png'
-	Misc_64
-		icon='Red Flower.png'
-	Misc_65
-		icon='Ruin Wall.png'
-	Misc_66
-		icon='Ruined Pillar.png'
-	Misc_67
-		icon='Ruined Rubble.png'
-	Misc_68
-		icon='Sign10.png'
-	Misc_69
-		icon='sign11.png'
-	Misc_70
-		icon='sign12.png'
-	Misc_71
-		icon='sign13.png'
-	Misc_72
-		icon='sign14.png'
-	Misc_73
-		icon='sign15.png'
-	Misc_74
-		icon='sign16.png'
-	Misc_75
-		icon='sign17.png'
-	Misc_76
-		icon='Sign18.png'
-	Misc_77
-		icon='sign19.png'
-	Misc_78
-		icon='Sign2.png'
-	Misc_79
-		icon='sign20.png'
-	Misc_80
-		icon='sign21.png'
-	Misc_81
-		icon='sign22.png'
-	Misc_82
-		icon='sign23.png'
-	Misc_83
-		icon='sign24.png'
-	Misc_84
-		icon='sign25.png'
-	Misc_85
-		icon='Sign3.png'
-	Misc_86
-		icon='Sign4.png'
-	Misc_87
-		icon='Sign5.png'
-	Misc_88
-		icon='Sign6.png'
-	Misc_89
-		icon='sign7.png'
-	Misc_90
-		icon='Sign8.png'
-	Misc_91
-		icon='sign9.png'
-	Misc_92
-		icon='Small Grass Rock.png'
-	Misc_93
-		icon='Sol Statue.png'
-	Misc_94
-		icon='Stairs Left.png'
 	Misc_95
 		icon='Stairs.png'
-	Misc_96
-		icon='Statue.png'
-	Misc_97
-		icon='Stonefloor.png'
-	Misc_98
-		icon='Stop.png'
-	Misc_99
-		icon='Tarnished Wall Gate.png'
-	Misc_100
-		icon='TempleAlter1.png'
-	Misc_101
-		icon='TempleAlter2.png'
-	Misc_102
-		icon='Tile Training.png'
-	Misc_103
-		icon='Torch.png'
-	Misc_104
-		icon='Tower Lower Entrance.png'
-	Misc_105
-		icon='Tree Park.png'
-	Misc_106
-		icon='Under Construction.png'
-	Misc_107
-		icon='Vault.png'
-	Misc_108
-		icon='Walk Ways.png'
-	Misc_109
-		icon='Water Tank.png'
-	Misc_110
-		icon='Well.png'
 turf/KatieTurf/Roof
-	Roof_0
-		icon='Beams Bottom2.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_1
-		icon='Beams Top.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_2
-		icon='Black.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_3
-		icon='Border Left 2.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_4
-		icon='Border Right 2.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_5
-		icon='Border Right.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_6
-		icon='Chapel North Topper.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_7
-		icon='Chapel Topper Bottom.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_8
-		icon='Chapel Topper Left.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_9
-		icon='Chapel Topper Right.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_10
-		icon='Gold Beams Bottom.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_11
-		icon='Gold Beams Top.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_12
-		icon='Golden Beams Left.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_13
-		icon='Golden Beams Right.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_14
-		icon='GrungeOuterEast.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_15
-		icon='GrungeOuterSouth.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_16
-		icon='GrungeOuterWest.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_17
-		icon='GrungeOutterNorth.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_18
-		icon='Heavel Wall Right Topper.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_19
-		icon='Heaven Wall Left Topper.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_20
-		icon='Heaven Wall Right Topper.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_21
-		icon='Heaven Wall Topper.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
 	Roof_22
 		icon='Metal Bottom.png'
 		density=1
@@ -844,93 +110,7 @@ turf/KatieTurf/Roof
 		Enter(atom/A)
 			if(FlyOverAble) return ..()
 			else return
-	Roof_26
-		icon='RoofEast.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_27
-		icon='RoofSouth.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_28
-		icon='RoofWest.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_29
-		icon='TempleWallbottom.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_30
-		icon='TempleWallLeft.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_31
-		icon='TempleWallRight.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_32
-		icon='Wall Side Left.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_33
-		icon='Wall Side.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_34
-		icon='Wall Top Left.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_35
-		icon='Wall Topper North.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
-	Roof_36
-		icon='WallTopper.png'
-		density=1
-		opacity=1
-		Enter(atom/A)
-			if(FlyOverAble) return ..()
-			else return
 turf/KatieTurf/Roof_Obj
-	Roof_0
-		icon='Blue Roof Thin.png'
-		density=1
-	Roof_1
-		icon='Blue Roof.png'
-		density=1
-	Roof_2
-		icon='Chapel North Topper Blank.png'
-		density=1
 	Roof_3
 		icon='Cyber Roof 1.png'
 		density=1
@@ -945,21 +125,6 @@ turf/KatieTurf/Roof_Obj
 		density=1
 	Roof_7
 		icon='Metal Blue roof.png'
-		density=1
-	Roof_8
-		icon='Outside Roof.png'
-		density=1
-	Roof_9
-		icon='Roof Eastt.png'
-		density=1
-	Roof_10
-		icon='Roof North.png'
-		density=1
-	Roof_11
-		icon='Roof SOuth.png'
-		density=1
-	Roof_12
-		icon='Roof West.png'
 		density=1
 	Roof_13
 		icon='Tech Roof.png'
@@ -1127,110 +292,11 @@ obj/KatieObj/Tech
 	Tech_75
 		icon='Wires.png'
 turf/KatieTurf/Wall
-	Wall_0
-		icon='Brick Wall.png'
-		density=1
-	Wall_1
-		icon='Brickwork.png'
-		density=1
-	Wall_2
-		icon='brickwork2.png'
-		density=1
-	Wall_3
-		icon='Brickwork3.png'
-		density=1
-	Wall_4
-		icon='Brickwork4.png'
-		density=1
-	Wall_5
-		icon='brickwork5.png'
-		density=1
-	Wall_6
-		icon='Brickwork6.png'
-		density=1
-	Wall_7
-		icon='CavePurple.png'
-		density=1
 	Wall_8
 		icon='Cyber Wall.png'
 		density=1
-	Wall_9
-		icon='Grunge Higher.png'
-		density=1
-	Wall_10
-		icon='Grunge Lower.png'
-		density=1
-	Wall_11
-		icon='Heaven Left Wall Top.png'
-		density=1
-	Wall_12
-		icon='Heaven Wall Base.png'
-		density=1
-	Wall_13
-		icon='Heaven Wall Left Bottom.png'
-		density=1
-	Wall_14
-		icon='Heaven Wall Left.png'
-		density=1
-	Wall_15
-		icon='Heaven Wall Right Bottom.png'
-		density=1
-	Wall_16
-		icon='Heaven Wall Right Top.png'
-		density=1
-	Wall_17
-		icon='Heaven Wall Right.png'
-		density=1
-	Wall_18
-		icon='Heaven Wall Top.png'
-		density=1
-	Wall_19
-		icon='Heaven Wall.png'
-		density=1
-	Wall_20
-		icon='Pink Wall Small.png'
-		density=1
-	Wall_21
-		icon='PinkRock.png'
-		density=1
-	Wall_22
-		icon='PinkWall.png'
-		density=1
-	Wall_23
-		icon='Roof5.png'
-		density=1
-	Wall_24
-		icon='roofbottom.png'
-		density=1
-	Wall_25
-		icon='RoofBottomLeft.png'
-		density=1
-	Wall_26
-		icon='roofbottomright.png'
-		density=1
-	Wall_27
-		icon='roofleft.png'
-		density=1
-	Wall_28
-		icon='RoofRight.png'
-		density=1
 	Wall_29
 		icon='rooftarmac.png'
-		density=1
-	Wall_30
-		icon='rooftop.png'
-		density=1
-	Wall_31
-		icon='rooftopleft.png'
-		density=1
-	Wall_32
-		icon='rooftopright.png'
-		density=1
-	Wall_33
-		icon='Short Rustic Wall.png'
-		density=1
-	Wall_34
-		icon='Stone Roof.png'
 		density=1
 	Wall_35
 		icon='TechSkyscraper.png'
@@ -1244,193 +310,32 @@ turf/KatieTurf/Wall
 	Wall_38
 		icon='TechSkyScraperFloor2.png'
 		density=1
-	Wall_39
-		icon='Wall Tile Rock.png'
-		density=1
-	Wall_40
-		icon='Wall.png'
-		density=1
-	Wall_41
-		icon='Wallpaper Red.png'
-		density=1
 obj/KatieObj/Wall_Obj
 	layer=MOB_LAYER-1
 	density=1
 	bound_height=64
-	Wall_Obj_0
-		icon='Back Wall.png'
 	Wall_Obj_1
 		icon='Blue Roof Thin Metalic.png'
 	Wall_Obj_2
 		icon='Blue Wall Metalic Thin.png'
 	Wall_Obj_3
 		icon='Blue Wall Metalic.png'
-	Wall_Obj_4
-		icon='Blue Wall.png'
-	Wall_Obj_5
-		icon='Broken Blue Wall.png'
-	Wall_Obj_6
-		icon='Broken Wall.png'
-	Wall_Obj_7
-		icon='Chapel Stained Window.png'
-	Wall_Obj_8
-		icon='Chapel Wall Left.png'
-	Wall_Obj_9
-		icon='Chapel Wall Right.png'
-	Wall_Obj_10
-		icon='Chapel Wall.png'
-	Wall_Obj_11
-		icon='Curtairs Hiding.png'
-	Wall_Obj_12
-		icon='Demon Wall.png'
-	Wall_Obj_13
-		icon='Drinks Bar.png'
-	Wall_Obj_14
-		icon='Flower shop Window.png'
-	Wall_Obj_15
-		icon='Flower_Paper.dmi'
-	Wall_Obj_16
-		icon='GatedDoor.png'
 	Wall_Obj_17
 		icon='GratedWall.png'
-	Wall_Obj_18
-		icon='Grime Wall Tall.png'
-	Wall_Obj_19
-		icon='Inside Wall 1.png'
-	Wall_Obj_20
-		icon='Kitchen Wall.png'
-	Wall_Obj_21
-		icon='Lava.png'
-	Wall_Obj_22
-		icon='Mafia Outside Wall.png'
 	Wall_Obj_23
 		icon='Medical wall.png'
 	Wall_Obj_24
 		icon='Metal Wall.png'
-	Wall_Obj_25
-		icon='MossWall.png'
-	Wall_Obj_26
-		icon='Old Wall.png'
 	Wall_Obj_27
 		icon='Outside Tech Walls 1.png'
 	Wall_Obj_28
 		icon='Outside Tech Walls.png'
-	Wall_Obj_29
-		icon='Outside Wall.png'
-	Wall_Obj_30
-		icon='Pink Wall 3.png'
-	Wall_Obj_31
-		icon='Pink Wall.png'
-	Wall_Obj_32
-		icon='PinkWallTall.png'
-	Wall_Obj_33
-		icon='Red Wall Thick 2.png'
-	Wall_Obj_34
-		icon='Red Wall Thick.png'
-	Wall_Obj_35
-		icon='Red Wall Thin 2.png'
-	Wall_Obj_36
-		icon='Red Wall Thin.png'
-	Wall_Obj_37
-		icon='Rich Fireplace.png'
-	Wall_Obj_38
-		icon='Rustic Rooftop.png'
-	Wall_Obj_39
-		icon='setamwalls (7).png'
-	Wall_Obj_40
-		icon='Stone Wall Tall.png'
-	Wall_Obj_41
-		icon='Stone Wall.png'
-	Wall_Obj_42
-		icon='Tall Wall.png'
-	Wall_Obj_43
-		icon='Tarnished Wall.png'
 	Wall_Obj_44
 		icon='Tech Wall Outside.png'
-	Wall_Obj_45
-		icon='Wall Fire.png'
-	Wall_Obj_46
-		icon='Wall Thin.png'
-	Wall_Obj_47
-		icon='Walls.png'
-	Wall_Obj_48
-		icon='White Outside Wall.png'
-	Wall_Obj_49
-		icon='White Wall Rich Large.png'
-	Wall_Obj_50
-		icon='White Wall Rich Thin.png'
-	Wall_Obj_51
-		icon='White Wall Thin.png'
 	Wall_Obj_52
 		icon='Window Tech.png'
-	Wall_Obj_53
-		icon='Window.png'
-	Wall_Obj_54
-		icon='Windows1.png'
-	Wall_Obj_55
-		icon='Windows2.png'
-	Wall_Obj_56
-		icon='Windows3.png'
-	Wall_Obj_57
-		icon='windows4.png'
-	Wall_Obj_58
-		icon='windows5.png'
-	WallBar
-		icon='WallBar.png'
-	WallBrickBrown
-		icon='WallBrickBrown.png'
-	WallBrickStone
-		icon='WallBrickStone.png'
-	WallBrickStoneBlue
-		icon='WallBrickStoneBlue.png'
-	WallBrickStoneBlueDark
-		icon='WallBrickStoneBlueDark.png'
-	WallFancy
-		icon='WallFancy.png'
-	WallFancyBlue
-		icon='WallFancyBlue.png'
 	WallMetalPrefab
 		icon='WallMetalPrefab.png'
-	WallPaperFlower
-		icon='WallPaperFlower.png'
-	WallReliefGold
-		icon='WallReliefGold.png'
-	WallReliefGreen
-		icon='WallReliefGreen.png'
-	WallReliefRedDark
-		icon='WallReliefRedDark.png'
-	WallRugardome
-		icon='WallRugardome.png'
-	WallSaintOutside
-		icon='WallSaintOutside.png'
-	WallStoneBlue
-		icon='WallStoneBlue.png'
-	WallStoneGold
-		icon='WallStoneGold.png'
-	WallStoneGreenLime
-		icon='WallStoneGreenLime.png'
-	WallStoneRed
-		icon='WallStoneRed.png'
-	WallStoneTeal
-		icon='WallStoneTeal.png'
-	WallStripedBlue
-		icon='WallStripedblue.png'
-	WallWoodBlack
-		icon='WallWoodBlack.png'
-	WallWoodBlue
-		icon='WallWoodBlue.png'
-	WallWoodGold
-		icon='WallWoodGold.png'
-	WallWoodGreen
-		icon='WallWoodGreen.png'
-	WallWoodH
-		icon='WallWoodH.png'
-	WallWoodPolished
-		icon='WallWoodPolished.png'
-	WallWoodV
-		icon='WallWoodV.png'
-	WallWoodV2
-		icon='WallWoodV2.png'
 
 obj/KatieObj/Space/Atmos
 	Atmos_0

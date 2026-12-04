@@ -64,7 +64,7 @@
     blankHolder.vis_contents+=dorkness
 
     var/obj/animationobj/bleh = new(s_loc = "CENTER+1,CENTER+1", appear_flags = PIXEL_SCALE | KEEP_TOGETHER, appear_take = src.appearance)
-    bleh.screen_loc = "CENTER+1,CENTER+1" // ????
+    bleh.screen_loc = "1:[672 / 2 + 16],1:[672 / 2 + 16]" // ????
     bleh.layer = FLY_LAYER
     bleh.dir = SOUTH
     bleh.transform = matrix().Scale(4)
@@ -116,12 +116,14 @@
     lightness.alpha = 0
     GfxReleaseAtom(dorkness)
     GfxReleaseAtom(test)
-    plane_master.screen_loc = "CENTER,CENTER"
+    plane_master.screen_loc = "1:[672 / 2 - 16],1:[672 / 2 - 16]"
     animate(plane_master, transform=matrix())
     var/obj/animationobj/aura = new(i = 'Super Amazing Beast Aura.dmi', _px = -32, _py = 32,  appear_flags = PIXEL_SCALE )
     aura.transform = matrix().Scale(1.75)
     bleh.overlays += aura
     var/datum/effect/Test2/t = new(bleh, 250)
+    t.emitters[1].pixel_w = 16 - world.icon_size / 2
+    t.emitters[1].pixel_z = 16 - world.icon_size / 2
     t.emitters[1].alpha = 155
     animate(t.emitters[1], alpha = 255, time = 20)
     sleep(75)

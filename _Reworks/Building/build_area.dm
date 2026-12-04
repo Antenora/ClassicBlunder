@@ -2,6 +2,7 @@
 #define BUILD_COMMIT_CHUNK 400
 #define BUILD_BOOT_PUMP 4
 #define AREA_PAINT_FILE "Saves/AreaPaint.txt"
+#define AREA_PAINT_STAMP "map48"
 
 var/global/list/areaPaintMap
 var/global/areaPaintDirty = 0
@@ -15,6 +16,7 @@ area/MapperZone
 	name = "mapper zone"
 
 area/MapperZone/var/zoneKey = ""
+area/MapperZone/var/tmp/list/ambient_zone
 
 /datum/build_zone_def
 	var
@@ -27,6 +29,7 @@ area/MapperZone/var/zoneKey = ""
 		windMult = 1
 		dnMode = ""
 		moon = 0
+		list/ambient
 		area/MapperZone/inst
 
 /proc/BuildZoneUid()
@@ -62,6 +65,7 @@ area/MapperZone/var/zoneKey = ""
 	D.inst.sees_sky = D.sees_sky
 	D.inst.env_profile_id = D.profile
 	D.inst.zone_wind_mult = D.windMult
+	D.inst.ambient_zone = D.ambient
 	var/dnOld = D.inst.dn_fixed
 	var/moonOld = D.inst.zone_moon
 	D.inst.dn_fixed = D.sees_sky ? D.dnMode : ""
@@ -140,6 +144,8 @@ area/MapperZone/Entered(atom/movable/O, atom/oldloc)
 			D.dnMode = BuildZoneTimeValid(f[8])
 		if(f.len >= 9)
 			D.moon = text2num(f[9]) || 0
+		if(f.len >= 10)
+			D.ambient = AmbientZoneParse(f[10])
 		BuildZoneApply(D)
 		zoneDefs += D
 		zoneDefsByName[D.name] = D
@@ -151,7 +157,7 @@ area/MapperZone/Entered(atom/movable/O, atom/oldloc)
 		return
 	var/list/lines = list()
 	for(var/datum/build_zone_def/D in zoneDefs)
-		lines += jointext(list(BuildDmmEscape(D.name), D.creator, "[D.sees_sky]", BuildDmmEscape(D.wx_kind), BuildDmmEscape(D.profile), "[D.windMult]", D.uid, D.dnMode, "[D.moon]"), "\t")
+		lines += jointext(list(BuildDmmEscape(D.name), D.creator, "[D.sees_sky]", BuildDmmEscape(D.wx_kind), BuildDmmEscape(D.profile), "[D.windMult]", D.uid, D.dnMode, "[D.moon]", AmbientZoneText(D.ambient)), "\t")
 	if(fexists("Saves/MapperZones.txt"))
 		fdel("Saves/MapperZones.txt")
 	text2file(jointext(lines, "\n"), "Saves/MapperZones.txt")
@@ -237,18 +243,32 @@ area/MapperZone/Entered(atom/movable/O, atom/oldloc)
 	if(!fexists(AREA_PAINT_FILE))
 		return areaPaintMap
 	var/t = file2text(AREA_PAINT_FILE)
-	for(var/line in splittext(t, "\n"))
-		var/list/f = splittext(line, "\t")
-		if(f.len < 2)
-			continue
-		areaPaintMap[f[1]] = f[2]
+	var/first = findtext(t, "\n")
+	if(replacetext(copytext(t, 1, first ? first : 0), ascii2text(13), "") != AREA_PAINT_STAMP)
+		var/aside = MapDataSetAside(AREA_PAINT_FILE)
+		world.log << "BOOT area paint: [AREA_PAINT_FILE] predates the 48 px map, so its areas are not used; [aside ? "moved to [aside]" : "it could not be moved and stays in place"]"
+		return areaPaintMap
+	var/n = length(t)
+	var/p = first + 1
+	while(p <= n)
+		var/e = findtext(t, "\n", p)
+		if(!e)
+			e = n + 1
+		var/tb = findtext(t, "\t", p, e)
+		if(tb)
+			var/k = copytext(t, p, tb)
+			if(isnull(areaPaintMap[k]))
+				areaPaintMap += k
+			var/vend = findtext(t, "\t", tb + 1, e)
+			areaPaintMap[k] = copytext(t, tb + 1, vend ? vend : e)
+		p = e + 1
 	return areaPaintMap
 
 /proc/BuildAreaPaintSave()
 	if(!areaPaintMap || !areaPaintDirty)
 		return
 	areaPaintDirty = 0
-	var/list/lines = list()
+	var/list/lines = list(AREA_PAINT_STAMP)
 	for(var/k in areaPaintMap)
 		lines += "[k]\t[areaPaintMap[k]]"
 	if(fexists(AREA_PAINT_FILE))
@@ -257,6 +277,18 @@ area/MapperZone/Entered(atom/movable/O, atom/oldloc)
 		areaPaintDirty = 1
 		worldSaveRefused = 1
 		Log("Mapper", "AREA PAINT SAVE FAILED: could not rewrite [AREA_PAINT_FILE]; it will be retried at the next save and the build journal was kept.", 1)
+
+/proc/MapDataSetAside(path)
+	var/base = copytext(path, 1, length(path) - 3)
+	var/dst = "[base]-pre48.txt"
+	var/n = 1
+	while(fexists(dst))
+		n++
+		dst = "[base]-pre48-[n].txt"
+	if(!fcopy(path, dst))
+		return null
+	fdel(path)
+	return dst
 
 /proc/BuildAreaExisting(path)
 	var/area/AR = locate(path)
@@ -370,7 +402,8 @@ mob/Mapper/verb/Zone_Settings()
 		var/wx = length(D.wx_kind) ? D.wx_kind : "clear"
 		var/tm = BuildZoneTimeLabel(D.dnMode)
 		var/fm = D.moon ? "ON" : "OFF"
-		var/list/menu = list("Sky: [sky]", "Time: [tm]", "Full moon: [fm]", "Weather: [wx]", "Profile: [D.profile]", "Wind: [D.windMult * 100]%", "Rename", "Done")
+		var/amb = AmbientZoneSummary(D.ambient)
+		var/list/menu = list("Sky: [sky]", "Time: [tm]", "Full moon: [fm]", "Weather: [wx]", "Profile: [D.profile]", "Ambient: [amb]", "Wind: [D.windMult * 100]%", "Rename", "Done")
 		var/choice = Ask(usr, "Zone \"[D.name]\" - pick a setting.", "Zone Settings", null, "pick", menu, 1)
 		if(!choice || choice == "Done")
 			break
@@ -401,6 +434,8 @@ mob/Mapper/verb/Zone_Settings()
 			if(!p)
 				continue
 			D.profile = options[p]
+		else if(choice == "Ambient: [amb]")
+			AmbientZoneMenu(usr, D)
 		else if(choice == "Wind: [D.windMult * 100]%")
 			spawn
 				var/w = usr.HUDNumPrompt("Wind percent (100 = normal)", D.windMult * 100)

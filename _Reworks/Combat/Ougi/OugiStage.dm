@@ -1,6 +1,6 @@
 #define OUGI_NOTICE_DS 10
 
-/mob/gfx_camera/ougi_camera
+/obj/gfx_camera/ougi_camera
 	name = "ougi camera"
 
 /obj/ougi_screen
@@ -147,7 +147,7 @@ proc/OugiBackdropById(id)
 		mob/target
 		obj/Skills/Ougi/ougi
 		datum/ougi_room/room
-		mob/gfx_camera/ougi_camera/camera
+		obj/gfx_camera/ougi_camera/camera
 		list/watchers = list()
 		list/locked = list()
 		list/actors = list()
@@ -423,8 +423,9 @@ proc/OugiDefaultPrelude()
 	var/turf/home = MarkTurf(actors[M])
 	var/turf/dest = MarkTurf(ArgText(a, "to", actors[M]))
 	if(!home || !dest) return
-	var/px = round(M.ougi_return_pixel_x + (dest.x - home.x) * world.icon_size + ArgNum(a, "dx", 0), 1)
-	var/py = round(M.ougi_return_pixel_y + (dest.y - home.y) * world.icon_size + ArgNum(a, "dy", 0), 1)
+	var/list/mk = room.MarkPx(dest)
+	var/px = round(M.ougi_return_pixel_x + mk[1] - ((home.x - 1) * world.icon_size + 16) + ArgNum(a, "dx", 0), 1)
+	var/py = round(M.ougi_return_pixel_y + mk[2] - ((home.y - 1) * world.icon_size + 16) + ArgNum(a, "dy", 0), 1)
 	if(ArgNum(a, "walk", 0))
 		ActorWalk(M, home, px - M.pixel_x, py - M.pixel_y, Ds(ArgNum(a, "time", 3)))
 		return
@@ -505,13 +506,18 @@ proc/OugiDefaultPrelude()
 	return G
 
 /datum/ougi_scene/proc/CamWorldX()
-	return camera ? GfxCameraWorldX(camera) : 0
+	return camera ? GfxCameraWorldX(camera) - OugiEyeShiftPx() : 0
 
 /datum/ougi_scene/proc/CamWorldY()
-	return camera ? GfxCameraWorldY(camera) : 0
+	return camera ? GfxCameraWorldY(camera) - OugiEyeShiftPx() : 0
 
-proc/OugiCamPlace(mob/gfx_camera/G, wx, wy, z)
+proc/OugiEyeShiftPx()
+	return (OUGI_FRAME_TILES * 32 / world.icon_size) % 2 ? 0 : world.icon_size / 2
+
+proc/OugiCamPlace(obj/gfx_camera/G, wx, wy, z)
 	if(!G || !z) return 0
+	wx += OugiEyeShiftPx()
+	wy += OugiEyeShiftPx()
 	var/tx = clamp(floor(wx / world.icon_size) + 1, 1, world.maxx)
 	var/ty = clamp(floor(wy / world.icon_size) + 1, 1, world.maxy)
 	var/turf/T = locate(tx, ty, z)
@@ -536,8 +542,9 @@ proc/OugiCamPlace(mob/gfx_camera/G, wx, wy, z)
 			ex = mp[1]
 			ey = mp[2]
 		else if(T)
-			ex = (T.x - 1) * world.icon_size + world.icon_size / 2
-			ey = (T.y - 1) * world.icon_size + world.icon_size / 2
+			var/list/mk = room.MarkPx(T)
+			ex = mk[1]
+			ey = mk[2]
 	ex += ArgNum(a, "dx", 0)
 	ey += ArgNum(a, "dy", 0)
 	var/ticks = max(1, round(Ds(ArgNum(a, "time", 4)) / world.tick_lag))
@@ -640,6 +647,8 @@ proc/OugiClientSharpFx(client/C, on)
 /datum/ougi_scene/proc/OpLight(list/a)
 	var/turf/T = MarkTurf(ArgText(a, "at", "camera"))
 	if(!T) return
+	var/list/mk = room.MarkPx(T)
+	T = locate(floor(mk[1] / world.icon_size) + 1, floor(mk[2] / world.icon_size) + 1, T.z) || T
 	var/datum/lightsource/L = AddLightSource(T, ArgNum(a, "radius", 5), ArgText(a, "color", "#ffffff"), ArgNum(a, "alpha", 0))
 	if(!L) return
 	temp_lights += L
@@ -665,6 +674,8 @@ proc/OugiClientSharpFx(client/C, on)
 	if(M && T == M.loc)
 		F.step_x = M.step_x
 		F.step_y = M.step_y
+	else if(room)
+		room.MarkPlace(F, T)
 	F.blend_mode = ArgNum(a, "blend", BLEND_DEFAULT)
 	var/fc = ArgText(a, "color", null)
 	if(fc)
@@ -779,10 +790,10 @@ proc/OugiHitSpark(mob/M)
 		OugiActorEnter(M, room.Mark(actors[M]), room, actors[M] == "target")
 	attacker.dir = EAST
 	target.dir = WEST
-	if(!camera) camera = new /mob/gfx_camera/ougi_camera
+	if(!camera) camera = new /obj/gfx_camera/ougi_camera
 	camera.glide_size = 64
 	var/turf/C = room.Mark("camera")
-	OugiCamPlace(camera, (C.x - 1) * world.icon_size + world.icon_size / 2, (C.y - 1) * world.icon_size + world.icon_size / 2, C.z)
+	OugiCamPlace(camera, (C.x - 1) * world.icon_size + 16, (C.y - 1) * world.icon_size + 16, C.z)
 	backdrop = room.stage ? OugiBackdropById(room.stage.backdrop) : null
 	if(backdrop)
 		bd_rest_x = GfxCameraWorldX(camera)
@@ -795,7 +806,7 @@ proc/OugiRoomHorizonPx(datum/ougi_room/R)
 	var/gt = (R && R.stage) ? R.stage.ground_top : 0
 	var/turf/C = R ? R.Mark("camera") : null
 	if(R && R.gy && C) gt = R.gy - C.y
-	return (OUGI_ROOM_HALF + gt + 1) * world.icon_size
+	return OUGI_FRAME_TILES * 32 / 2 - 16 + (gt + 1) * world.icon_size
 
 /datum/ougi_scene/proc/BackdropLoop()
 	var/g = bd_loop_gen
@@ -960,8 +971,8 @@ proc/OugiScreenPos(client/C, atom/movable/A)
 	var/mag = C.world_mag || 1
 	var/hx = (vt[1] % 2) ? 0 : world.icon_size / 2
 	var/hy = (vt[2] % 2) ? 0 : world.icon_size / 2
-	var/sx = vp[1] / 2 + (hx + GfxCameraWorldX(A) + A.pixel_x - GfxCameraWorldX(V)) * mag
-	var/sy = vp[2] / 2 + (hy + GfxCameraWorldY(A) + A.pixel_y + A.pixel_z - GfxCameraWorldY(V)) * mag
+	var/sx = vp[1] / 2 + (hx + (A.x - 1) * world.icon_size + A.step_x + 16 + A.pixel_x - GfxEyeCenterX(C)) * mag
+	var/sy = vp[2] / 2 + (hy + (A.y - 1) * world.icon_size + A.step_y + 16 + A.pixel_y + A.pixel_z - GfxEyeCenterY(C)) * mag
 	if(sx < 0 || sy < 0 || sx > vp[1] || sy > vp[2]) return null
 	return list(sx, sy)
 
@@ -1229,7 +1240,7 @@ proc/OugiClientFence(client/C)
 proc/OugiClientEaseStart(client/C)
 	if(!C || !C.ougi_cut_px) return
 	var/z = C.view_fit_last_zoom || 1
-	var/s0 = max(1, C.ougi_cut_px / (OUGI_FRAME_TILES * world.icon_size * z))
+	var/s0 = max(1, C.ougi_cut_px / (OUGI_FRAME_TILES * 32 * z))
 	if(abs(s0 - (C.world_mag || 1)) < 0.02) return
 	var/matrix/M = matrix()
 	M.Scale(s0)
@@ -1385,7 +1396,7 @@ proc/OugiPlateIcon(color, bw)
 	var/title = ArgText(a, "text", ougi ? ougi.name : "Ougi")
 	var/cat = ArgText(a, "category", ougi ? ougi.OugiCategory : category)
 	var/bw = OugiPlateWidth(title)
-	var/fw = OUGI_FRAME_TILES * world.icon_size
+	var/fw = OUGI_FRAME_TILES * 32
 	nameplate.icon = OugiPlateIcon(OugiPlateColor(cat), bw)
 	nameplate.screen_loc = "1:[round((fw - bw) / 2)],1:[fw - glob.OUGI_PLATE_TOP_GAP - OUGI_PLATE_H]"
 	nameplate.maptext_width = bw

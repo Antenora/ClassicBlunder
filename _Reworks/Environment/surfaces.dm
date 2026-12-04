@@ -17,7 +17,6 @@ atom
 		sp_light_off_y //(+y = up) e.g. a street lamp emits from its head, not its post
 		sp_light_cookie //light_cookies.dmi state - the pool takes that shape instead of the plain radial
 		sp_light_shaft //god-ray beam on a window light: null = auto (directional cookies beam), 0 = off
-		sp_shaft //trees/canopy: 1 = drop a sun shaft column (day, open sky, clear weather)
 		sp_wind_pivot //pixels below center to bend around; null = profile default
 		sp_exempt_dark
 		sp_recolor //"blue"/"green": permute channels so saturated art matches its light
@@ -28,12 +27,12 @@ atom/movable/var/tmp/obj/gfx_screen_glow/gfx_screen_glow
 atom/movable/var/tmp/obj/gfx_canopy/gfx_canopy_obj
 
 var/list/_sp_type_cache = list() //type -> profile id
+var/list/_sp_auto_cache = list()
 var/list/_sp_profiles
 var/list/_sp_light_types
 
 //pinned type profiles
 obj/Turfs/Edges/surface_profile = "drop_edge"
-turf/Edges/surface_profile = "drop_edge"
 
 proc/SurfaceProfiles()
 	if(_sp_profiles) return _sp_profiles
@@ -45,6 +44,7 @@ proc/SurfaceProfiles()
 		"flat_decal" = list("occl" = OCCLUDE_NONE, "len" = 0, "wind" = 0, "exempt" = 0),
 		//mountings: all cast no shadow, but they are NOT interchangeable with each other
 		"wall_mounted" = list("occl" = OCCLUDE_NONE, "len" = 0, "wind" = 0, "exempt" = 0),
+		"cliff_cover" = list("occl" = OCCLUDE_NONE, "len" = 0, "wind" = 0, "exempt" = 0),
 		"tabletop" = list("occl" = OCCLUDE_NONE, "len" = 0, "wind" = 0, "exempt" = 0),
 		"ground_flat" = list("occl" = OCCLUDE_NONE, "len" = 0, "wind" = 0, "exempt" = 0),
 		//edge trim: casts off its own named side only (see SurfaceEdgeDir)
@@ -61,7 +61,7 @@ proc/SurfaceProfiles()
 		"canopy" = list("occl" = OCCLUDE_DAPPLE, "len" = 1.2, "wind" = 0.45, "exempt" = 0, "fg" = 1), //overhead leaves/awnings (objs only): above-actor layer + player-behind fade, no filters
 		"water" = list("occl" = OCCLUDE_NONE, "len" = 0, "wind" = 0, "exempt" = 0),
 		"emissive_hazard" = list("occl" = OCCLUDE_NONE, "len" = 0, "wind" = 0, "exempt" = 0),
-		"light_source" = list("occl" = OCCLUDE_PARTIAL, "len" = 1.2, "wind" = 0, "exempt" = 0),
+		"light_source" = list("occl" = OCCLUDE_NONE, "len" = 1.2, "wind" = 0, "exempt" = 0),
 		"actor" = list("occl" = OCCLUDE_FULL, "len" = 2.6, "wind" = 0, "exempt" = 0))
 	return _sp_profiles
 
@@ -111,7 +111,7 @@ proc/SurfaceAutoClassify(atom/A)
 	if(isturf(A))
 		return (A.opacity || A.density) ? "wall" : "floor"
 	if(A.opacity) return "wall"
-	if(!A.density) return "prop_medium"
+	if(!A.density) return "ground_flat"
 	if(findtext(p, "statue") || findtext(p, "pillar") || findtext(p, "column") || findtext(p, "console") \
 	   || findtext(p, "door") || findtext(p, "drawer") || findtext(p, "couch") || findtext(p, "bed") \
 	   || findtext(p, "stove") || findtext(p, "wagon") || findtext(p, "cart"))
@@ -126,8 +126,11 @@ proc/SurfaceProfileOf(atom/A)
 	if(A.surface_profile) return A.surface_profile
 	var/p = _sp_type_cache["[A.type]"]
 	if(p) return p
+	var/k = "[A.type]|[A.density]|[A.opacity]"
+	p = _sp_auto_cache[k]
+	if(p) return p
 	p = SurfaceAutoClassify(A)
-	_sp_type_cache["[A.type]"] = p
+	_sp_auto_cache[k] = p
 	return p
 
 proc/SurfaceProp(atom/A, key)
@@ -157,6 +160,22 @@ proc/SurfaceEdgeDir(atom/A)
 	if(!A) return 0
 	var/pr = SurfaceProfileOf(A)
 	if(pr != "edge_tile" && pr != "drop_edge") return 0
+	var/pack = 0
+	var/side = 0
+	if(isturf(A))
+		var/turf/PT = A
+		pack = length(PT.m48_id)
+		side = PT.m48_side
+	else if(istype(A, /obj))
+		var/obj/PO = A
+		pack = length(PO.m48_id)
+		side = PO.m48_side
+	if(pack)
+		if(side & SOUTH) return SOUTH
+		if(side & NORTH) return NORTH
+		if(side & EAST) return EAST
+		if(side & WEST) return WEST
+		return 0
 	var/t = "[A.type]"
 	var/tail = copytext(t, findlasttext(t, "/") + 1)
 	//trailing cardinal wins (Edge4N, bridgeE); some sets spell it out
@@ -353,10 +372,11 @@ proc/SurfaceApply(atom/A)
 		S.gfx_wind_response = 0
 		S.gfx_wind_loop_id++
 		S.gfx_wind_loop_key = null
+		S.GfxLeafWindRest()
 		animate(S)
 		S.transform = S.gfx_wind_base_transform
 		for(var/atom/movable/V in S.vis_contents)
-			if(V == S.gfx_canopy_obj || V == S.gfx_canopy_shaft_obj) continue
+			if(V == S.gfx_canopy_obj) continue
 			animate(V)
 			V.transform = null
 	if(istype(A, /atom/movable))
@@ -364,8 +384,6 @@ proc/SurfaceApply(atom/A)
 	var/lt = A.sp_light_type
 	if(!lt && SurfaceProfileOf(A) == "light_source") lt = SurfaceDefaultLightType(A)
 	if(lt) SurfaceAttachLight(A, lt)
-	if(A.sp_shaft && istype(A, /atom/movable))
-		CanopyShaftAttach(A) //tick loop owns visibility, so attach is safe even with rays off
 
 proc/SurfaceDefaultLightType(atom/A)
 	var/p = lowertext("[A.type]")
@@ -378,6 +396,8 @@ proc/SurfaceDefaultLightType(atom/A)
 	return "torch"
 
 proc/SurfaceAttachLight(atom/A, ltype)
+	if(Map48LightAttach(A))
+		return
 	if(!A || !ltype) return
 	var/list/T = LightTypes()[ltype]
 	if(!T) return
@@ -389,7 +409,7 @@ proc/SurfaceAttachLight(atom/A, ltype)
 	var/ox = (A.sp_light_off_x != null) ? A.sp_light_off_x : 0
 	var/oy = (A.sp_light_off_y != null) ? A.sp_light_off_y : 0
 	var/ck = A.sp_light_cookie ? A.sp_light_cookie : T["ck"]
-	LightPropAttach(O, rad, col, T["a"], T["f"], ox, oy, ck, O.dir, A.sp_light_shaft)
+	LightPropAttach(O, rad, col, T["a"], T["f"], ox, oy, ck, O.dir)
 	if(T["em"] != 0) FxEmissiveAttach(O, EMISSIVE_REVEAL) //a lamp should never darken like an ordinary prop
 	//em = 0 types (post-heavy fixtures) skip the reveal: their off_y pool lights the head locally
 
@@ -530,34 +550,6 @@ var/_surface_boot = _SurfaceBoot()
 		src << "[O.name] pool -> [O.sp_light_cookie || "plain"] (takes effect once it has a light - Surface Set Light)."
 	Log("Admin", "[ExtractInfo(src)] set light cookie of [O.type] to [O.sp_light_cookie || "none"].")
 
-/mob/Admin2/verb/Surface_Set_Shaft()
-	set category = "Mapper"
-	set name = "Surface Set Shaft"
-	var/atom/A = PromptVerbAtom(usr, args, "Surface Set Shaft", 6)
-	if(!A || !istype(A, /atom/movable))
-		if(A) src << "Shafts ride objs: a tree gets a canopy sun column, a window light toggles its beam."
-		return
-	var/atom/movable/M = A
-	if(isobj(M))
-		var/obj/O = M
-		if(O.attached_light || O.sp_light_type) //a light: cycle its window beam auto/off
-			O.sp_light_shaft = (O.sp_light_shaft == 0) ? null : 0
-			if(O.attached_light)
-				LightPropDetach(O)
-				SurfaceAttachLight(O, O.sp_light_type || SurfaceDefaultLightType(O))
-			src << "[O.name] window beam -> [(O.sp_light_shaft == 0) ? "OFF" : "auto (panes/arch cookies beam)"]."
-			Log("Admin", "[ExtractInfo(src)] set window beam of [O.type] to [(O.sp_light_shaft == 0) ? "off" : "auto"].")
-			return
-	if(M.gfx_canopy_shaft_obj)
-		CanopyShaftDetach(M)
-		M.sp_shaft = null
-		src << "[M.name]: canopy shaft removed."
-	else
-		M.sp_shaft = 1
-		CanopyShaftAttach(M)
-		src << "[M.name]: canopy shaft attached (shows under open sky, daylight, clear weather; moon shafts if enabled)."
-	Log("Admin", "[ExtractInfo(src)] set canopy shaft of [M.type] to [M.sp_shaft ? "on" : "off"].")
-
 /mob/Admin2/verb/Surface_Set_Wind()
 	set category = "Mapper"
 	set name = "Surface Set Wind"
@@ -588,10 +580,6 @@ var/_surface_boot = _SurfaceBoot()
 	A.sp_light_radius = null
 	A.sp_light_cookie = null
 	A.sp_light_shaft = null
-	if(istype(A, /atom/movable))
-		var/atom/movable/AM = A
-		if(AM.gfx_canopy_shaft_obj) CanopyShaftDetach(AM)
-	A.sp_shaft = null
 	LightingRecomputeNear(get_turf(A))
 	src << "[A.name]: overrides cleared (now [SurfaceProfileOf(A)] by auto-classify)."
 
@@ -611,77 +599,17 @@ var/_surface_boot = _SurfaceBoot()
 //lava / molten ground: glows, never blocks light
 turf
 	IconsX
-		Icon7/surface_profile = "emissive_hazard" //molten lava
 		Icon31/surface_profile = "emissive_hazard" //banded lava
-		Icon55/surface_profile = "emissive_hazard" //molten lava
-		Icon8/surface_profile = "floor"
-		Icon56/surface_profile = "floor"
-	Dirt4R/surface_profile = "floor" 
 	MidgarTiles/MidgarRapeWindow/surface_profile = "fence" 
 	Special/midgarTrainPole/surface_profile = "fence" 
-	Misc4/surface_profile = "emissive_hazard"
-	Misc5/surface_profile = "emissive_hazard"
-	Misc6/surface_profile = "emissive_hazard"
-	Misc7/surface_profile = "emissive_hazard"
-	Misc8/surface_profile = "emissive_hazard"
-	Misc9/surface_profile = "emissive_hazard"
-	Misc10/surface_profile = "emissive_hazard"
-	Misc11/surface_profile = "emissive_hazard"
-	Misc12/surface_profile = "emissive_hazard"
-	Misc13/surface_profile = "emissive_hazard"
 
 obj/Turfs/IconsX
 	//plants, crops, flowers, grass - these sway
-	Icon90/surface_profile = "foliage"
-	Icon91/surface_profile = "foliage"
-	Icon92/surface_profile = "foliage"
-	Icon93/surface_profile = "foliage"
-	Icon94/surface_profile = "foliage"
-	Icon95/surface_profile = "foliage"
-	Icon96/surface_profile = "foliage"
-	Icon97/surface_profile = "foliage"
-	Icon98/surface_profile = "foliage"
-	Icon99/surface_profile = "foliage"
-	Icon104/surface_profile = "foliage"
-	Icon105/surface_profile = "foliage"
-	Icon106/surface_profile = "foliage"
-	Icon107/surface_profile = "foliage"
-	Icon109/surface_profile = "foliage"
-	Icon110/surface_profile = "foliage"
-	Icon111/surface_profile = "foliage"
-	Icon112/surface_profile = "foliage"
-	Icon114/surface_profile = "foliage"
-	Icon117/surface_profile = "foliage"
-	Icon118/surface_profile = "foliage"
-	Icon119/surface_profile = "foliage"
-	Icon120/surface_profile = "foliage"
-	Icon144/surface_profile = "foliage"
-	Icon130/surface_profile = "tree"
-	//small ground clutter
-	Icon102/surface_profile = "prop_low" //log pile
-	Icon103/surface_profile = "prop_low" //pebbles
-	Icon113/surface_profile = "prop_low" //fallen log
-	Icon121/surface_profile = "prop_low" //tree stump
-	Icon122/surface_profile = "prop_low" //boulders
-	Icon126/surface_profile = "prop_low" //white rocks
-	Icon131/surface_profile = "prop_low" //ice shards
-	Icon132/surface_profile = "prop_low" //basin
-	Icon142/surface_profile = "prop_low" //coal/black rock
-	Icon143/surface_profile = "prop_low" //rubble
 	//waist-height objects
 	Icon100/surface_profile = "prop_medium"
-	Icon115/surface_profile = "prop_medium" //hay pile
 	Icon116/surface_profile = "prop_medium" //stone block
-	Icon124/surface_profile = "prop_medium" //altar block
-	Icon127/surface_profile = "prop_medium" //barrel
-	Icon141/surface_profile = "prop_medium" //snowman
-	//tall silhouettes
-	Icon101/surface_profile = "prop_tall" //scarecrow
 	Icon108/surface_profile = "prop_tall" //stone arch
 	Icon123/surface_profile = "prop_tall" //stone arch
-	Icon125/surface_profile = "prop_tall" //well
-	Icon128/surface_profile = "prop_tall" //signpost
-	Icon129/surface_profile = "prop_tall" //monument
 	//fences let light through; the stone runs do not
 	Icon133/surface_profile = "fence"
 	Icon134/surface_profile = "fence"
@@ -693,104 +621,13 @@ obj/Turfs/IconsX
 	Icon140/surface_profile = "wall"
 
 obj/KatieObj/Furniture
-	Furniture_34 //Candlestick
-		surface_profile = "light_source"
-		sp_light_type = "candle"
-	Furniture_47 //Chandelier
-		surface_profile = "light_source"
-		sp_light_type = "candle"
-		sp_light_radius = 6
-	Furniture_60 //Fireplace
-		surface_profile = "light_source"
-		sp_light_type = "campfire"
-		sp_light_off_y = -15
-	Furniture_87 //Orb Table - red orb
-		surface_profile = "light_source"
-		sp_light_type = "lamp"
-		sp_light_color = "#ff6a6a"
-		sp_light_radius = 3
-		sp_light_off_y = 4
-	//trees in this family bend from the trunk, not the middle
-	Furniture_95/surface_profile = "tree" //Potted_Tree
 
 obj/KatieObj/Misc
-	Misc_53 //lamp heads (overlay half of a post lamp)
-		surface_profile = "light_source"
-		sp_light_type = "streetlamp"
-		sp_light_off_y = 4
-	Misc_54 //lamp post (underlay half) - emits from the heads at the top
-		surface_profile = "light_source"
-		sp_light_type = "streetlamp"
-		sp_light_off_y = 20
 	Misc_60 //PowerLamp - magenta orb
 		surface_profile = "light_source"
 		sp_light_type = "lamp"
 		sp_light_color = "#ffa8f0"
 		sp_light_off_y = 12
-	Misc_103 //Torch
-		surface_profile = "light_source"
-		sp_light_type = "torch"
-		sp_light_off_y = 10
-	Misc_72
-		surface_profile = "light_source"
-		sp_light_type = "streetlamp"
-		sp_light_color = "#dcecf5"
-		sp_light_off_y = 18
-	Misc_73
-		surface_profile = "light_source"
-		sp_light_type = "streetlamp"
-		sp_light_color = "#dcecf5"
-		sp_light_off_y = 18
-	Misc_74
-		surface_profile = "light_source"
-		sp_light_type = "streetlamp"
-		sp_light_color = "#dcecf5"
-		sp_light_off_x = 9
-		sp_light_off_y = 19
-	Misc_75
-		surface_profile = "light_source"
-		sp_light_type = "streetlamp"
-		sp_light_color = "#dcecf5"
-		sp_light_off_x = -9
-		sp_light_off_y = 19
-	Misc_76
-		surface_profile = "light_source"
-		sp_light_type = "streetlamp"
-		sp_light_color = "#dcecf5"
-		sp_light_off_x = 11
-		sp_light_off_y = 18
-	Misc_77
-		surface_profile = "light_source"
-		sp_light_type = "streetlamp"
-		sp_light_color = "#dcecf5"
-		sp_light_off_x = -11
-		sp_light_off_y = 18
-	//light comes from the head
-	Misc_79
-		surface_profile = "light_source"
-		sp_light_type = "streetlamp"
-		sp_light_off_y = 8
-	Misc_80
-		surface_profile = "light_source"
-		sp_light_type = "streetlamp"
-		sp_light_off_y = 8
-	Misc_81
-		surface_profile = "light_source"
-		sp_light_type = "streetlamp"
-		sp_light_off_y = 6
-	Misc_82
-		surface_profile = "light_source"
-		sp_light_type = "streetlamp"
-		sp_light_off_y = 6
-	Misc_83
-		surface_profile = "light_source"
-		sp_light_type = "streetlamp"
-		sp_light_off_y = 6
-	Misc_84
-		surface_profile = "light_source"
-		sp_light_type = "streetlamp"
-		sp_light_off_y = 6
-	Misc_105/surface_profile = "tree" //Tree Park
 
 obj/KatieObj/Tech
 	Tech_1 //Center Room Piece - purple gem on pedestal
@@ -843,15 +680,6 @@ obj/KatieObj/Tech
 		sp_light_off_y = 3
 
 obj/KatieObj/Wall_Obj
-	Wall_Obj_37 //Rich Fireplace
-		surface_profile = "light_source"
-		sp_light_type = "campfire"
-		sp_light_off_y = -6
-	Wall_Obj_45 //Wall Fire
-		surface_profile = "light_source"
-		sp_light_type = "torch"
-		sp_light_off_y = -9
-	WallPaperFlower/surface_profile = "prop_medium"
 
 obj/KatieObj/Door_Obj
 	Door_2/surface_profile = "wall_mounted"
@@ -859,12 +687,6 @@ obj/KatieObj/Door_Obj
 	Door_4/surface_profile = "wall_mounted"
 
 obj/KatieObj/Furniture
-	Furniture_1/surface_profile = "prop_medium" 
-	Furniture_112/surface_profile = "prop_medium" 
-	Furniture_127/surface_profile = "prop_medium" 
-	Furniture_15/surface_profile = "prop_medium" 
-	Furniture_151/surface_profile = "prop_medium" 
-	Furniture_50/surface_profile = "prop_medium" 
 	Furniture_67/surface_profile = "prop_medium" 
 	Furniture_68/surface_profile = "prop_medium" 
 	Furniture_69/surface_profile = "prop_medium" 
@@ -875,29 +697,11 @@ obj/KatieObj/Furniture
 	Furniture_75/surface_profile = "prop_medium" 
 	Furniture_76/surface_profile = "prop_medium" 
 	Furniture_86/surface_profile = "prop_medium" 
-	Furniture_96/surface_profile = "prop_medium" 
 
 obj/KatieObj/Misc
-	Misc_10/surface_profile = "prop_medium"
-	Misc_100/surface_profile = "prop_medium"
-	Misc_101/surface_profile = "prop_medium"
-	Misc_11/surface_profile = "prop_medium"
-	Misc_110/surface_profile = "prop_tall" //well
-	Misc_12/surface_profile = "prop_medium"
-	Misc_13/surface_profile = "prop_tall"
-	Misc_16/surface_profile = "prop_tall" //sign
-	Misc_2/surface_profile = "prop_tall"
-	Misc_22/surface_profile = "prop_medium"
-	Misc_24/surface_profile = "prop_medium"
-	Misc_25/surface_profile = "prop_medium"
-	Misc_42/surface_profile = "prop_tall"
-	Misc_43/surface_profile = "prop_tall" //gallows
 	Misc_48/surface_profile = "prop_medium"
 	Misc_49/surface_profile = "prop_medium"
 	Misc_50/surface_profile = "prop_medium"
-	Misc_55/surface_profile = "prop_medium"
-	Misc_59/surface_profile = "prop_medium"
-	Misc_6/surface_profile = "prop_low" //large pile of rocks
 
 obj/KatieObj/Space/Atmos
 	Atmos_14
@@ -951,151 +755,24 @@ obj/KatieObj/Tech
 	Tech_72/surface_profile = "prop_medium"
 
 obj/Turfs
-	Clock/surface_profile = "wall_mounted"
 	Console4/surface_profile = "emissive_screen"
 	Console5/surface_profile = "emissive_screen"
 	Console6L/surface_profile = "emissive_screen"
 	Console6R/surface_profile = "emissive_screen"
 	Console6R2/surface_profile = "emissive_screen"
-	HellRock
-		surface_profile = "light_source" //glowing magma at base: subtle orange, focused low
-		sp_light_type = "torch"
-		sp_light_color = "#ff7a3a"
-		sp_light_radius = 3
-		sp_light_off_y = -10
-	HellRock2
-		surface_profile = "light_source" //glowing magma at base: subtle orange, focused low
-		sp_light_type = "torch"
-		sp_light_color = "#ff7a3a"
-		sp_light_radius = 3
-		sp_light_off_y = -10
 	IconsXLBig/surface_profile = "prop_medium" //IconsXLBig is a prop, not flat
-	Jugs/surface_profile = "tabletop" //on tables
-	Pew_Bible/surface_profile = "prop_medium" //long seat
-	Pew_No_Bible/surface_profile = "prop_medium" //long seat
 	Phone/surface_profile = "wall_mounted"
-	Plant10/surface_profile = "prop_low" //actually a rock
-	Plant11/surface_profile = "prop_medium" //potted plant - prop, not foliage
-	Plant12/surface_profile = "prop_medium" //potted plant - prop, not foliage
-	Plant14/surface_profile = "tree"
-	Plant18/surface_profile = "tree"
-	Plant19/surface_profile = "prop_low"
-	Plant2/surface_profile = "prop_medium"
-	Plant20/surface_profile = "prop_low"
-	Plant6/surface_profile = "prop_low"
-	Plant7/surface_profile = "tree"
-	Plant8/surface_profile = "tree"
-	Plant9/surface_profile = "tree"
 	SignTech1/surface_profile = "emissive_hazard" //emissive, flat
 	SignTech2/surface_profile = "emissive_hazard" //emissive, flat
-	Surf/surface_profile = "edge_tile" //water edge; water-like but NO sparkles - too small
-	Towel_Rack/surface_profile = "wall_mounted"
-	bridgeE/surface_profile = "edge_tile"
-	bridgeN/surface_profile = "edge_tile"
-	bridgeS/surface_profile = "edge_tile"
-	bridgeW/surface_profile = "edge_tile"
-	firewood/surface_profile = "prop_medium" //just a wood pile, NOT a light
 
 obj/Turfs/IconsX
-	Icon1/surface_profile = "wall_mounted" //shelf on wall
-	Icon119/surface_profile = "ground_flat" //too flat for foliage
-	Icon126/surface_profile = "ground_flat" //stepping stones
-	Icon132/surface_profile = "ground_flat" //small crater
-	Icon142/surface_profile = "ground_flat"
-	Icon150/surface_profile = "ground_flat" //too flat for foliage
-	Icon162/surface_profile = "wall_mounted"
-	Icon163/surface_profile = "wall_mounted"
-	Icon164/surface_profile = "wall_mounted"
-	Icon165/surface_profile = "wall_mounted"
-	Icon166/surface_profile = "wall_mounted"
-	Icon167/surface_profile = "ground_flat"
-	Icon168/surface_profile = "ground_flat"
 	Icon173/surface_profile = "ground_flat" //stairs on floors
 	Icon174/surface_profile = "ground_flat" //stairs on floors
-	Icon27/surface_profile = "wall_mounted"
-	Icon28/surface_profile = "wall_mounted"
-	Icon29/surface_profile = "wall_mounted"
-	Icon3/surface_profile = "wall_mounted"
-	Icon30/surface_profile = "wall_mounted"
-	Icon38/surface_profile = "tabletop"
-	Icon39/surface_profile = "tabletop"
-	Icon4/surface_profile = "wall_mounted"
-	Icon40/surface_profile = "tabletop"
-	Icon5/surface_profile = "wall_mounted"
-	Icon56/surface_profile = "tabletop"
-	Icon57/surface_profile = "tabletop"
-	Icon58/surface_profile = "wall_mounted"
-	Icon59/surface_profile = "wall_mounted"
-	Icon60/surface_profile = "wall_mounted"
-	Icon61/surface_profile = "wall_mounted"
-	Icon64/surface_profile = "tabletop"
-	Icon65/surface_profile = "tabletop"
-	Icon66/surface_profile = "tabletop"
-	Icon67/surface_profile = "tabletop"
-	Icon68/surface_profile = "tabletop"
-	Icon69/surface_profile = "tabletop"
-	Icon74/surface_profile = "tabletop"
-	Icon75/surface_profile = "tabletop"
-	Icon76/surface_profile = "tabletop"
-	Icon77/surface_profile = "tabletop"
-	Icon79/surface_profile = "wall_mounted"
-	Icon8/surface_profile = "wall_mounted"
-	Icon80/surface_profile = "wall_mounted"
-	Icon81/surface_profile = "wall_mounted"
-	Icon82/surface_profile = "wall_mounted"
-	Icon87/surface_profile = "ground_flat"
-	Icon88/surface_profile = "ground_flat"
-	Icon89/surface_profile = "ground_flat"
-	Icon9/surface_profile = "wall_mounted"
-	Icon90/surface_profile = "ground_flat"
 
 obj/Turfs/IconsXLBig
-	Icon10/surface_profile = "prop_medium"
-	Icon11/surface_profile = "prop_medium"
-	Icon12/surface_profile = "prop_medium"
-	Icon13/surface_profile = "prop_medium"
-	Icon14/surface_profile = "prop_medium"
-	Icon15/surface_profile = "prop_medium"
-	Icon16/surface_profile = "prop_medium"
-	Icon17/surface_profile = "prop_medium"
-	Icon18/surface_profile = "prop_medium"
-	Icon19/surface_profile = "prop_medium"
-	Icon2/surface_profile = "prop_medium"
-	Icon20/surface_profile = "prop_medium"
-	Icon21/surface_profile = "prop_medium"
-	Icon22/surface_profile = "prop_medium"
-	Icon23/surface_profile = "prop_medium"
-	Icon24/surface_profile = "wall_mounted"
-	Icon25/surface_profile = "wall_mounted"
-	Icon26/surface_profile = "wall_mounted"
-	Icon27/surface_profile = "wall_mounted"
-	Icon28/surface_profile = "wall_mounted"
-	Icon29/surface_profile = "wall_mounted"
-	Icon3/surface_profile = "prop_medium" //prop, not flat
-	Icon30/surface_profile = "wall_mounted"
-	Icon31/surface_profile = "wall_mounted"
-	Icon32/surface_profile = "wall_mounted" //flat against wall
-	Icon34/surface_profile = "wall_mounted"
-	Icon35/surface_profile = "wall_mounted"
-	Icon36/surface_profile = "wall_mounted" //window with curtains closed
-	Icon37/surface_profile = "wall_mounted"
-	Icon59/surface_profile = "wall_mounted"
-	Icon6/surface_profile = "wall_mounted"
-	Icon60/surface_profile = "wall_mounted"
-	Icon7/surface_profile = "prop_medium" //bed
 
-obj/Turfs/LightProp
-	BlueLamp
-		surface_profile = "light_source" //flame art is orange but emits blue - RECOLOR ART
-		sp_recolor = "blue" //flame art matched to its light
-	GreenLamp
-		surface_profile = "light_source" //flame art is orange but emits green - RECOLOR ART
-		sp_recolor = "green" //flame art matched to its light
 
 //water-edge trim: reads as water but is far too small to carry a reflection sparkle
-obj/Turfs/Surf
-	surface_profile = "edge_tile"
-	gfx_reflectivity = 0
 
 // reports every gate wind has to pass, in order
 /mob/Admin2/verb/Wind_Debug()
@@ -1212,10 +889,6 @@ alpha=[V.alpha] px=[V.pixel_x],[V.pixel_y] visflags=[V.vis_flags] xf=[V.transfor
 	Log("Admin", "[ExtractInfo(src)] purged [doomed.len] exact duplicate props map-wide.")
 
 obj/Turfs/IconsXLBig
-	Icon72/surface_profile = "tree" //snow pine
-	Icon73/surface_profile = "tree" //palm
-	Icon74/surface_profile = "tree" //dead tree
-	Icon75/surface_profile = "tree" //pine
 	Icon49/surface_profile = "foliage" //ivy
 
 // more classifications
@@ -1223,49 +896,12 @@ obj/Turfs/IconsXLBig
 //the 53/54/55 fireplaces are unlit art - they stay props
 
 obj/KatieObj/Furniture
-	Furniture_13/surface_profile = "wall_decor" //Bed Topper
-	Furniture_100/surface_profile = "wall_decor" //Red Banner
 	Furniture_61/surface_profile = "emissive_screen" //Fish Tank Side
 	Furniture_62/surface_profile = "emissive_screen" //Fish Tank
 	Furniture_77/surface_profile = "emissive_screen" //lit panel
 	Furniture_115/surface_profile = "emissive_screen" //Slot Machines
-	Furniture_94/surface_profile = "foliage" //Plant
 
 obj/KatieObj/Misc
-	Misc_1/surface_profile = "ground_flat" //Beams Down - flat planking
-	Misc_21/surface_profile = "emissive_hazard" //Crystal - whole body glows
-	Misc_93/surface_profile = "emissive_screen" //Sol Statue - lit top only
-	Misc_26/surface_profile = "fence"
-	Misc_27/surface_profile = "fence"
-	Misc_28/surface_profile = "fence"
-	Misc_58/surface_profile = "fence"
-	Misc_62/surface_profile = "fence"
-	Misc_29/surface_profile = "foliage"
-	Misc_30/surface_profile = "foliage"
-	Misc_32/surface_profile = "foliage"
-	Misc_33/surface_profile = "foliage"
-	Misc_35/surface_profile = "foliage"
-	Misc_40/surface_profile = "foliage"
-	Misc_41/surface_profile = "foliage"
-	Misc_61/surface_profile = "foliage"
-	Misc_64/surface_profile = "foliage"
-	Misc_36/surface_profile = "tree" //gnarled tree
-	Misc_38/surface_profile = "prop_tall"
-	Misc_39/surface_profile = "prop_tall"
-	Misc_45/surface_profile = "prop_tall"
-	Misc_66/surface_profile = "prop_tall"
-	Misc_70/surface_profile = "prop_tall"
-	Misc_71/surface_profile = "prop_tall"
-	Misc_78/surface_profile = "prop_tall" //road sign
-	Misc_85/surface_profile = "prop_tall"
-	Misc_86/surface_profile = "prop_tall"
-	Misc_87/surface_profile = "prop_tall" //traffic-light SIGN - painted symbol, not a light
-	Misc_88/surface_profile = "prop_tall"
-	Misc_89/surface_profile = "prop_tall"
-	Misc_90/surface_profile = "prop_tall"
-	Misc_91/surface_profile = "prop_tall"
-	Misc_96/surface_profile = "prop_tall"
-	Misc_98/surface_profile = "prop_tall"
 
 obj/KatieObj/Tech //screens and holograms - glow, cast no light
 	Tech_5/surface_profile = "emissive_screen"
@@ -1285,12 +921,6 @@ obj/KatieObj/Tech //screens and holograms - glow, cast no light
 	Tech_51/surface_profile = "emissive_screen"
 
 obj/Turfs/IconsXLBig
-	Icon56/surface_profile = "wall_decor" //hanging banner
-	Icon57/surface_profile = "wall_decor" //hanging banner
-	Icon62/surface_profile = "wall_mounted"
-	Icon63/surface_profile = "wall_mounted"
-	Icon64/surface_profile = "wall_mounted"
-	Icon65/surface_profile = "wall_mounted" //stained glass window
 
 obj/Turfs/MidgarObj
 	TV/surface_profile = "emissive_screen"

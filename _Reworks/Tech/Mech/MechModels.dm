@@ -41,11 +41,11 @@ var/list/MECH_MODELS = list(\
 		"rise" = 0, "offset_x" = -32, "offset_y" = 0, "plating_n" = MECH_PLATING_MEDIUM, "wreck_color" = MECH_WRECK_TINT, "fly_accel" = 0.125, "fly_drag" = 0.32, "fly_vmax" = 1.2),\
 	"TV_Robot08" = list("name" = "Shark", "class" = "Medium", "size" = MECH_SIZE_MEDIUM, "icon" = MECH_ICON_TV08, "state" = "", "fly" = 1, "hover" = 0,\
 		"slots" = list("RArm", "RBack", "LBack"), "fixed" = list(), "internals" = MECH_INTERNALS_MEDIUM, "sockets" = MECH_SOCKETS_MEDIUM,\
-		"stats" = list(12, 12, 22, 17, 18, 12, 12), "move" = 1.25, "atk" = 1.00, "passive" = list("Afterburner", 1, "GunStrafe", 1), "baked" = list("/obj/Skills/Projectile/Mech/Strafing_Run"),\
+		"stats" = list(12, 12, 22, 17, 18, 12, 12), "move" = 1.25, "atk" = 1.00, "passive" = list("Afterburner", 1, "Strafe", 1), "baked" = list("/obj/Skills/Projectile/Mech/Strafing_Run"),\
 		"rise" = 4, "offset_x" = -32, "offset_y" = 0, "plating_n" = MECH_PLATING_MEDIUM, "wreck_color" = MECH_WRECK_TINT, "fly_accel" = 0.125, "fly_drag" = 0.32, "fly_vmax" = 1.2),\
 	"TV_Robot09" = list("name" = "Fighter", "class" = "Medium", "size" = MECH_SIZE_MEDIUM, "icon" = MECH_ICON_TV09, "state" = "", "fly" = 1, "hover" = 0,\
 		"slots" = list("RBack", "LBack", "RArm"), "fixed" = list("RArm"), "internals" = MECH_INTERNALS_MEDIUM, "sockets" = MECH_SOCKETS_MEDIUM,\
-		"stats" = list(8, 16, 14, 20, 20, 16, 18), "move" = 0.95, "atk" = 1.10, "passive" = list("Fire Control", 1, "GunRollingThunder", 1), "baked" = list("/obj/Skills/Projectile/Mech/Barrage_Lock"),\
+		"stats" = list(8, 16, 14, 20, 20, 16, 18), "move" = 0.95, "atk" = 1.10, "passive" = list("Fire Control", 1, "Rolling Thunder", 1), "baked" = list("/obj/Skills/Projectile/Mech/Barrage_Lock"),\
 		"rise" = 4, "offset_x" = -32, "offset_y" = 0, "plating_n" = MECH_PLATING_MEDIUM, "wreck_color" = MECH_WRECK_TINT, "fly_accel" = 0.125, "fly_drag" = 0.32, "fly_vmax" = 1.2),\
 	"TV_Robot10_01" = list("name" = "Cross", "class" = "Medium", "size" = MECH_SIZE_MEDIUM, "icon" = MECH_ICON_TV10A, "state" = "", "fly" = 1, "hover" = 0,\
 		"slots" = list("RBack", "LBack", "RArm"), "fixed" = list(), "internals" = MECH_INTERNALS_MEDIUM, "sockets" = MECH_SOCKETS_MEDIUM,\

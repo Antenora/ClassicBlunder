@@ -22,7 +22,7 @@ obj/Skills/Projectile/_Projectile
 		pm_substep = 0
 		if(PmActive() && Area != "Beam" && !Static && !StormFall)
 			pm_substep = max(1, round(Speed / world.tick_lag))
-			step_size = max(1, round(32 / pm_substep)) //step()'s px arg does nothing - step_size is what moves
+			step_size = max(1, round(world.icon_size / pm_substep)) //step()'s px arg does nothing - step_size is what moves
 		var/s = 1
 		if(Z.IconSize != 1)
 			s = Z.TempSize || Z.IconSize
@@ -188,8 +188,8 @@ obj/Skills/Projectile/_Projectile
 		var/sx = src.step_x
 		var/sy = src.step_y
 		var/mob/own = src.Owner
-		var/ocx = (src.x - 1) * 32 + src.step_x + 16 + src.vhb_ax
-		var/ocy = (src.y - 1) * 32 + src.step_y + 16 + src.vhb_ay
+		var/ocx = (src.x - 1) * world.icon_size + src.step_x + 16 + src.vhb_ax
+		var/ocy = (src.y - 1) * world.icon_size + src.step_y + 16 + src.vhb_ay
 		if((src.Killed || !isturf(at) || !own) && src.emit_last)
 			at = src.emit_last[1]
 			sx = src.emit_last[2]
@@ -216,13 +216,13 @@ obj/Skills/Projectile/_Projectile
 	proc/KickPlace(px, py)
 		var/gx = round(px - 16 - vhb_ax, 1)
 		var/gy = round(py - 16 - vhb_ay, 1)
-		var/tx = round(gx / 32) + 1
-		var/ty = round(gy / 32) + 1
+		var/tx = round(gx / world.icon_size) + 1
+		var/ty = round(gy / world.icon_size) + 1
 		var/turf/T = locate(tx, ty, src.z)
 		if(!T || T.density) return 0
 		src.loc = T
-		src.step_x = gx - (tx - 1) * 32
-		src.step_y = gy - (ty - 1) * 32
+		src.step_x = gx - (tx - 1) * world.icon_size
+		src.step_y = gy - (ty - 1) * world.icon_size
 		return 1
 
 	proc/KickLife()
@@ -230,8 +230,8 @@ obj/Skills/Projectile/_Projectile
 		var/mob/T = ismob(src.Homing) ? src.Homing : null
 		var/a = src.kick_angle
 		var/zz = src.z
-		var/px = (isnull(src.kick_px) ? (src.x - 1) * 32 + src.step_x + 16 + vhb_ax : src.kick_px) + cos(a) * K["r0"]
-		var/py = (isnull(src.kick_py) ? (src.y - 1) * 32 + src.step_y + 16 + vhb_ay : src.kick_py) + sin(a) * K["r0"]
+		var/px = (isnull(src.kick_px) ? (src.x - 1) * world.icon_size + src.step_x + 16 + vhb_ax : src.kick_px) + cos(a) * K["r0"]
+		var/py = (isnull(src.kick_py) ? (src.y - 1) * world.icon_size + src.step_y + 16 + vhb_ay : src.kick_py) + sin(a) * K["r0"]
 		src.kick_px = px
 		src.kick_py = py
 		if(!KickPlace(px, py)) return
@@ -248,13 +248,13 @@ obj/Skills/Projectile/_Projectile
 				t += dt
 				var/v = K["v1"] + (K["v0"] - K["v1"]) * 2.718281828 ** (-t / K["tau"])
 				if(T && t > K["delay"])
-					var/da = arctan((T.x - 1) * 32 + T.step_x + 16 - px, (T.y - 1) * 32 + T.step_y + 16 - py) - a
+					var/da = arctan((T.x - 1) * world.icon_size + T.step_x + 16 - px, (T.y - 1) * world.icon_size + T.step_y + 16 - py) - a
 					while(da >= 180) da -= 360
 					while(da < -180) da += 360
 					a += clamp(da, -turn, turn)
 				px += cos(a) * v * dt
 				py += sin(a) * v * dt
-				if(T && ((T.x - 1) * 32 + T.step_x + 16 - px) ** 2 + ((T.y - 1) * 32 + T.step_y + 16 - py) ** 2 <= K["hit_r"] ** 2)
+				if(T && ((T.x - 1) * world.icon_size + T.step_x + 16 - px) ** 2 + ((T.y - 1) * world.icon_size + T.step_y + 16 - py) ** 2 <= K["hit_r"] ** 2)
 					reached = 1
 					break
 				if(t >= K["t_max"]) break
@@ -388,7 +388,7 @@ obj/Skills/Projectile/_Projectile
 						var/ODir=src.dir
 						while(src.dir==ODir)
 							src.dir=pick(NORTH, NORTHEAST, NORTHWEST, EAST, WEST, SOUTHEAST, SOUTHWEST, SOUTH)
-				if(!src.Static&&!src.StormFall)
+				if(!src.Static&&(!src.StormFall||(src.StormFallHoming&&src.Homing&&src.pixel_z<=0)))
 					if(!isnull(src.FlightAngle))
 						AngleTravel()
 					else if(pm_substep)
@@ -397,7 +397,8 @@ obj/Skills/Projectile/_Projectile
 						PixelStep()
 						EnergyFXProjectileTick(src)
 				else
-					src.Distance--
+					if(!(src.StormFallHoming && src.Homing && src.pixel_z > 0))
+						src.Distance--
 					if(src.ContactFuse && src.Distance <= 0 && (!src.fuse_at || world.time < src.fuse_at))
 						if(!src.fuse_at)
 							src.fuse_at = world.time + src.ContactFuse
@@ -411,7 +412,7 @@ obj/Skills/Projectile/_Projectile
 				if(!src.clash_lock) //a clash formed mid-iteration: no extra step into the enemy beam
 					PixelStep() //32px per Speed sleep = old walk() rate
 			if(src.EmitChild && src.EmitCount > 0 && src.Owner && !src.Killed && isturf(src.loc))
-				src.emit_last = list(src.loc, src.step_x, src.step_y, src.Owner, (src.x - 1) * 32 + src.step_x + 16 + src.vhb_ax, (src.y - 1) * 32 + src.step_y + 16 + src.vhb_ay)
+				src.emit_last = list(src.loc, src.step_x, src.step_y, src.Owner, (src.x - 1) * world.icon_size + src.step_x + 16 + src.vhb_ax, (src.y - 1) * world.icon_size + src.step_y + 16 + src.vhb_ay)
 				for(var/e = 0, e < src.EmitEvery && src.EmitCount > 0, e++)
 					var/bi = src.emit_total - src.EmitCount
 					if(e && src.EmitStagger)

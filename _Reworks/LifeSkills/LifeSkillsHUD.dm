@@ -96,22 +96,9 @@ client/proc/LSloc(dx, dyTop, h = 0)
 	var/py = LS_H - dyTop - h
 	var/ax = dx + ls_pan_x
 	var/ay = py + ls_pan_y
-	var/axp = ((ax % 32) + 32) % 32
-	var/ayp = ((ay % 32) + 32) % 32
-	return "[ls_atx + (ax - axp) / 32]:[axp],[ls_aty + (ay - ayp) / 32]:[ayp]"
-
-client/proc/InitLifeSkillsButton()
-	btn_lifeskills = new('HUD/ui_icon_lifeskills.png')
-	btn_lifeskills.btn_id = "lifeskills"
-	RepositionTopStrip()
-	shud_parts += btn_lifeskills
-	btn_lifeskills_label = new
-	btn_lifeskills_label.maptext_width = 80
-	btn_lifeskills_label.SetText("Life Skills")
-	btn_lifeskills_label.pixel_x = -86
-	btn_lifeskills_label.pixel_y = 8
-	btn_lifeskills.label = btn_lifeskills_label
-	btn_lifeskills.vis_contents += btn_lifeskills_label
+	var/axp = ((ax % world.icon_size) + world.icon_size) % world.icon_size
+	var/ayp = ((ay % world.icon_size) + world.icon_size) % world.icon_size
+	return "[ls_atx + (ax - axp) / world.icon_size]:[axp],[ls_aty + (ay - ayp) / world.icon_size]:[ayp]"
 
 client/proc/ResetLifeSkillsHUD()
 	CloseLifeSkillsMenu()
@@ -141,8 +128,8 @@ client/proc/OpenLifeSkillsMenu()
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
 	if(isnull(vw)) vw = 20
 	if(isnull(vh)) vh = 15
-	var/mtw = round(LS_W / 32); if(mtw * 32 < LS_W) mtw++
-	var/mth = round(LS_H / 32); if(mth * 32 < LS_H) mth++
+	var/mtw = round(LS_W / world.icon_size); if(mtw * world.icon_size < LS_W) mtw++
+	var/mth = round(LS_H / world.icon_size); if(mth * world.icon_size < LS_H) mth++
 	ls_atx = max(1, round((vw - mtw) / 2) + 1)
 	ls_aty = max(1, round((vh - mth) / 2) + 1)
 	ls_pan_x = getPref("lsPanX"); if(isnull(ls_pan_x)) ls_pan_x = 0
@@ -494,15 +481,15 @@ client/proc/LSPanBounds()
 	var/list/vd = splittext("[view]", "x")
 	var/vw = (vd.len >= 1) ? text2num(vd[1]) : 20
 	var/vh = (vd.len >= 2) ? text2num(vd[2]) : 15
-	var/bx = (ls_atx - 1) * 32
-	var/by = (ls_aty - 1) * 32
+	var/bx = (ls_atx - 1) * world.icon_size
+	var/by = (ls_aty - 1) * world.icon_size
 	var/minx = -bx
 	if(minx > 0) minx = 0
-	var/maxx = vw * 32 - LS_W - bx
+	var/maxx = vw * world.icon_size - LS_W - bx
 	if(maxx < 0) maxx = 0
 	var/miny = -by
 	if(miny > 0) miny = 0
-	var/maxy = vh * 32 - LS_H - by
+	var/maxy = vh * world.icon_size - LS_H - by
 	if(maxy < 0) maxy = 0
 	return list(minx, maxx, miny, maxy)
 

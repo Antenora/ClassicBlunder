@@ -26,18 +26,6 @@ These are idealized values and if your app is denied when the wipe is around the
 
 
 ascension
-	Read(F)
-		..()
-		// death becomes u
-		if(!choiceSelected)
-			var/path = "[type]"
-			var/ascension/a = new path
-			for(var/x in a.passives)
-				passives[x] = a.passives[x]
-			if(isnull(passives))
-				world.log << "Hey. [src] didnt get passives."
-				passives = list()
-
 	var
 		powerAdd = 0
 		strength = 0

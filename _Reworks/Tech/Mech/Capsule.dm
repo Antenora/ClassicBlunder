@@ -2,7 +2,7 @@ proc/CapsuleGroundClear(turf/T, mob/M)
 	if(!T || T.density) return 0
 	for(var/atom/movable/A in T)
 		if(A.density && A != M) return 0
-	for(var/atom/movable/A in bounds(T))
+	for(var/atom/movable/A in ReachOverlaps(T))
 		if(A.density && A != M) return 0
 	return 1
 

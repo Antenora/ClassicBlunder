@@ -21,7 +21,9 @@ var/global/list/character_rig_recency = list()
 	while(character_rig_queue.len)
 		var/mob/M = character_rig_queue[1]
 		character_rig_queue.Cut(1, 2)
-		if(M && M.CharacterRigEligible()) M.CharacterRigBuild()
+		if(M && M.CharacterRigEligible())
+			if(M.OugiLock) character_rig_queue |= M
+			else M.CharacterRigBuild()
 		sleep(world.tick_lag)
 	character_rig_building = 0
 
@@ -44,7 +46,7 @@ var/global/list/character_rig_recency = list()
 /obj/Items/verb/Animation_Behavior()
 	set name = "Animation Behavior"
 	set src in usr.contents
-	var/choice = input(usr, "Choose how this clothing moves with a modular base.", "Animation Behavior", CharacterRigType) as null|anything in list("Auto", "Fitted", "Rigid armor", "Coat", "Back cloak", "Covering cloak", "Head", "Unchanged")
+	var/choice = Ask(usr, "Choose how this clothing moves with a modular base.", "Animation Behavior", CharacterRigType, "pick", list("Auto", "Fitted", "Rigid armor", "Coat", "Back cloak", "Covering cloak", "Head", "Unchanged"), 1)
 	if(!choice || !(src in usr.contents)) return
 	CharacterRigType = choice
 	usr.CharacterRigInvalidate()
@@ -131,7 +133,7 @@ var/global/list/character_rig_recency = list()
 			var/list/appearances = under ? M.underlays : M.overlays
 			for(var/entry in appearances)
 				var/image/A = entry
-				if(!A.icon) continue
+				if(!A || !A.icon) continue
 				var/behavior
 				var/layer_name
 				for(var/obj/Items/I in M)
@@ -217,7 +219,7 @@ var/global/list/character_rig_recency = list()
 				var/list/output = frames[motion]
 				var/list/delays = list()
 				for(var/n = 1, n <= recipes.len, n++)
-					if(!M || M.character_rig_generation != generation) return 0
+					if(!M || M.character_rig_generation != generation || M.OugiLock) return 0
 					var/list/recipe = recipes[n]
 					var/datum/character_rig_raster/R = is_side ? S.Render(recipe) : V.Render(recipe)
 					var/icon/frame = R.ToCanvas(flip)
@@ -239,7 +241,7 @@ var/global/list/character_rig_recency = list()
 		return 1
 
 /mob
-	var/CharacterRigMode = "Auto"
+	var/CharacterRigMode = "Off"
 	var/tmp/datum/character_rig_cache/character_rig_cache
 	var/tmp/character_rig_generation = 0
 	var/tmp/character_rig_token = 0
@@ -277,6 +279,10 @@ var/global/list/character_rig_recency = list()
 
 	proc/CharacterRigBuild()
 		if(!CharacterRigEligible()) return
+		if(OugiLock)
+			character_rig_queue |= src
+			CharacterRigQueue()
+			return
 		character_rig_working = 1
 		CharacterRigStop()
 		var/generation = character_rig_generation
@@ -309,6 +315,9 @@ var/global/list/character_rig_recency = list()
 				character_rig_shared -= character_rig_recency[1]
 				character_rig_recency.Cut(1, 2)
 		character_rig_working = 0
+		if(OugiLock)
+			character_rig_queue |= src
+			CharacterRigQueue()
 
 	proc/CharacterRigReady()
 		if(!CharacterRigEligible()) return 0
@@ -397,7 +406,7 @@ var/global/list/character_rig_recency = list()
 /mob/Players/verb/Modular_Animation_Settings()
 	set name = "Modular Animation Settings"
 	set category = "Other"
-	var/choice = input(src, "Auto enables the Frisky male family. Choose Frisky male only for a custom base with matching proportions and pixel placement.", "Modular Animation", CharacterRigMode) as null|anything in list("Auto", "Frisky male", "Off")
+	var/choice = Ask(src, "Auto enables the Frisky male family. Choose Frisky male only for a custom base with matching proportions and pixel placement.", "Modular Animation", CharacterRigMode, "pick", list("Auto", "Frisky male", "Off"), 1)
 	if(!choice) return
 	CharacterRigMode = choice
 	CharacterRigInvalidate()
@@ -405,7 +414,7 @@ var/global/list/character_rig_recency = list()
 /mob/Players/verb/Preview_Modular_Animation()
 	set name = "Preview Modular Animation"
 	set category = "Other"
-	var/motion = input(src, "Choose an animation to preview on your current appearance.", "Modular Animation") as null|anything in list("punch", "dash", "rotation")
+	var/motion = Ask(src, "Choose an animation to preview on your current appearance.", "Modular Animation", null, "pick", list("punch", "dash", "rotation"), 1)
 	if(!motion) return
 	if(!CharacterRigEligible())
 		src << "This base is not enabled for modular animations. Compatible custom bases can opt in through Modular Animation Settings."

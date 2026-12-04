@@ -100,7 +100,7 @@
 /mob/Player/AI/proc/NamekFleeStep()
 	if(!Move_Requirements() || next_move >= world.time)
 		return
-	step_away(src, src.NamekFearFrom, 20, PmActive() ? 0 : 32 * (5 / (AI_SPEED_TOTAL * (AI_MOVE_SPEED))))
+	step_away(src, src.NamekFearFrom, 20, PmActive() ? 0 : world.icon_size * (5 / (AI_SPEED_TOTAL * (AI_MOVE_SPEED))))
 	if(ismob(src.Target))
 		dir = get_dir(src, src.Target)
 	next_move = world.time + NamekFearMoveMult()

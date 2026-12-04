@@ -7,7 +7,7 @@ globalTracker/var
 	MECH_FLY_VMAX = 1.2
 	MECH_FLY_REVERSE_MULT = 2
 	MECH_FLY_SNAP = 0.5
-	MECH_FLY_STEP_MAX = 32
+	MECH_FLY_STEP_MAX = TILE_PX
 	MECH_FLY_DRAG_MIN = 0.02
 	MECH_FLY_DRAG_MAX = 0.9
 	MECH_FLY_LINE_GAP = 20
@@ -182,7 +182,7 @@ mob/proc/MechFlyBudget()
 		else
 			delay *= (1 + (glob.MAX_CRIPPLE_MULT * (Crippled / glob.CRIPPLE_DIVISOR)))
 	delay *= SlowMoDelayMult(src)
-	. = 32 * glob.PLAYER_SPEED_MULT / max(1, -round(-delay))
+	. = world.icon_size * glob.PLAYER_SPEED_MULT / max(1, -round(-delay))
 	if(!mech_air && Swim && getHoverChassis()) . *= glob.MECH_HOVER_SWIM
 
 mob/proc/MechVmax()
@@ -227,11 +227,11 @@ mob/proc/MechStepAxis(d, px)
 	var/horiz = (d == EAST || d == WEST)
 	while(px > 0)
 		var/use = min(px, glob.MECH_FLY_STEP_MAX)
-		var/b = horiz ? (x - 1) * 32 + step_x : (y - 1) * 32 + step_y
+		var/b = horiz ? (x - 1) * world.icon_size + step_x : (y - 1) * world.icon_size + step_y
 		step_size = use
 		dir = d
 		step(src, d)
-		var/got = abs((horiz ? (x - 1) * 32 + step_x : (y - 1) * 32 + step_y) - b)
+		var/got = abs((horiz ? (x - 1) * world.icon_size + step_x : (y - 1) * world.icon_size + step_y) - b)
 		. += got
 		if(got < use) break
 		px -= use
@@ -259,7 +259,7 @@ mob/proc/MechFlyMove(face)
 			mech_vy = 0
 			mech_ay = 0
 			mech_burst_vy = 0
-	step_size = 32
+	step_size = world.icon_size
 	dir = face
 	if(mx || my) gun_last_move = world.time
 	return mx + my
@@ -609,7 +609,7 @@ mob/proc/MechTouching(mob/M, pad)
 
 mob/proc/MechThrustContacts()
 	if(!(mech_thrust_attack || mech_thrust_ram) || !islist(mech_thrust_hits)) return
-	for(var/mob/M in HurtRangeMobs(src, 2, -round(-glob.MECH_THRUST_REACH / 32)))
+	for(var/mob/M in HurtRangeMobs(src, 2, -round(-glob.MECH_THRUST_REACH / world.icon_size)))
 		if(M == src || !M.density || M.Dead || (M in mech_thrust_hits)) continue
 		if(!MechTouching(M, glob.MECH_THRUST_REACH)) continue
 		mech_thrust_hits += M
@@ -623,12 +623,12 @@ mob/proc/MechStompHook()
 	var/turf/e = get_turf(src)
 	if(!mech || kb <= 0 || !e) return 0
 	var/r = glob.MECH_STOMP_RADIUS
-	var/cx = (e.x - 1) * 32 + 16
-	var/cy = (e.y - 1) * 32 + 16
+	var/cx = (e.x - 1) * world.icon_size + 16
+	var/cy = (e.y - 1) * world.icon_size + 16
 	var/found = 0
 	for(var/mob/M in view(r + 1, e) | BigBodiesNear(e, r + 1, TRUE))
 		if(M == src || !M.density || M.KO || M.Dead) continue
-		if(ZoneHitsMob(cx, cy, 32 * r, M))
+		if(ZoneHitsMob(cx, cy, world.icon_size * r, M))
 			found = 1
 			break
 	if(!found) return 0

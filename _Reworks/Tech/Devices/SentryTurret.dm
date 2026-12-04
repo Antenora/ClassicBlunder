@@ -94,7 +94,10 @@
 		if(!isturf(loc)) return
 		if(DeviceIsOwner(M))
 			if(turret_broken) . += "Repair"
-			else if(turret_gun) . += "Unload"
+			else if(turret_gun)
+				. += "Load ammo"
+				. += "Unload"
+			else . += "Load a gun"
 		. += GuardActions(M)
 
 	DeviceAct(mob/M, act)
@@ -105,6 +108,12 @@
 				return
 			if("Unload")
 				TurretUnload(M)
+				return
+			if("Load a gun")
+				TurretLoadFromPack(M, /obj/Items/Gun)
+				return
+			if("Load ammo")
+				TurretLoadFromPack(M, /obj/Items/Ammo)
 				return
 		..()
 
@@ -313,10 +322,30 @@
 		G.suffix = null
 		G.loc = src
 		turret_gun = G
-		M << "You mount [G] on [src]. Drag [G.Caliber] rounds onto it to feed it."
+		M << "You mount [G] on [src]. Load [G.Caliber] rounds into it from its menu."
 		if(M.client) M.client.BuildInvPage()
 		TurretSync()
 		DevicePowerCheck()
+
+	proc/TurretLoadFromPack(mob/M, kind)
+		var/list/opts = list()
+		for(var/obj/Items/I in M)
+			if(!istype(I, kind)) continue
+			if(istype(I, /obj/Items/Ammo) && turret_gun)
+				var/obj/Items/Ammo/A = I
+				if(A.Caliber != turret_gun.Caliber) continue
+			var/lab = "[I.name]"
+			var/n = 2
+			while(opts[lab])
+				lab = "[I.name] #[n]"
+				n++
+			opts[lab] = I
+		if(!opts.len)
+			M << (kind == /obj/Items/Gun ? "You carry no gun to mount." : "You carry no [turret_gun ? "[turret_gun.Caliber] " : ""]rounds for [src].")
+			return
+		var/pick = Ask(M, (kind == /obj/Items/Gun ? "Which gun do you mount on [src]?" : "Which rounds do you feed into [src]?"), "[src]", null, "pick", opts, 1)
+		if(isnull(pick) || !src || !opts[pick]) return
+		DeviceAcceptItem(M, opts[pick])
 
 	proc/TurretInsertAmmo(mob/M, obj/Items/Ammo/A)
 		if(!A || A.loc != M) return

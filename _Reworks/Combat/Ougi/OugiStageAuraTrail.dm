@@ -49,7 +49,7 @@
 		move_ox = p[1]
 		move_oy = p[2]
 		jump_px = S.ActorMoveRunning(M, world.time) ? max(world.maxx, world.maxy) * world.icon_size : initial(jump_px)
-		tail_min = MotionFast() ? world.icon_size * aurafx_tail_ticks : 0
+		tail_min = MotionFast() ? 32 * aurafx_tail_ticks : 0
 	..()
 	if(pose_own_dir && mode == AURAFX_M_FLY)
 		if(M.dir != pose_dir_set) pose_own_dir = 0
